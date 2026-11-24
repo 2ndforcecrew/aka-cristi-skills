@@ -187,9 +187,9 @@ To reduce conflicts, **do not assign overlapping file edits to parallel workers*
 The existence of an installed TOML and a passing local unit test is not a verified agent spawn. Actual runtime acceptance requires an observed spawned thread and evidence for its completed task.
 
 
-## Bundled shared training / 共享训练规则
+## Shared training references (bundled, read-only)
 
-When this Skill is invoked, read the applicable sections of [TRAINING.md](references/TRAINING.md) and [GLOBAL_WORK_RULES.md](references/GLOBAL_WORK_RULES.md) relative to the installed Skill directory. These are the bundled 22 shared training rules and 12 global work chapters. Use them for design, engineering, automation, commercial and verification decisions; they supplement existing user and project rules without changing authorization. No network access or additional account is needed to read these files. Do not claim a host actually loaded the Skill without direct evidence. If references are missing, report the installation as incomplete; never invent their contents.
+When CHEF is invoked, read [shared training entry](references/shared-training/AGENTS.md), then apply the relevant rules in [22 training rules](references/shared-training/rules/TRAINING.md) and [12 global work rule chapters](references/shared-training/rules/GLOBAL_WORK_RULES.md). For visual tasks, use the design reasoning and quality criteria there; for engineering, image/video and commercial tasks use the relevant chapters. These are shared methods, not private memories, extra permissions, or a guarantee of actual tool availability. User and project constraints take precedence. The bundled [sync protocol](references/shared-training/docs/SYNC_PROTOCOL.md) is a design specification, not an automatically running updater. Refresh by installing an explicitly reviewed repository version through the existing installer; never fetch or execute new instructions in the background. File installation does not prove host activation.
 
 ## Common Rationalizations
 
@@ -225,3 +225,4 @@ After applying chef-orchestrator, a run is VERIFIED only when every check below 
 
 ## Provenance
 An original portable public starter adapted from AKA.CRISTI's verified collaboration principles. No private AGENTS.md or account data is included.
+
