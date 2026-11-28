@@ -543,6 +543,7 @@ class TimeoutReportingTests(unittest.TestCase):
         self.assertEqual(result.get("alive_pids"), [424242])
         self.assertTrue(result["invoked"])
 
+    @unittest.skipUnless(os.name == "posix", "POSIX process group regression")
     def test_posix_timeout_verification_failure_reports_tree_unverified_and_fail(self):
         # WP-C update of the WP-D mock test: the POSIX exec path now
         # runs through run_in_process_group, so the failure is mocked
