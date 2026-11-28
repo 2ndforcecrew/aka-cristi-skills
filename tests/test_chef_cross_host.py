@@ -29,7 +29,7 @@ class CrossHostDualEngineTests(unittest.TestCase):
         self.db.parent.mkdir()
 
     def test_cross_host_attempt_needs_quota_consent_without_creating_state(self):
-        with patch("tools.host_runtime.run") as launch:
+        with patch("tools.host_runtime.dispatch") as launch:
             result = chef.orchestrate(
                 "studio", "Review UX", self.project, self.db, 20,
                 studio_host="claude", qa_host="gemini", consent_live=False
@@ -45,7 +45,7 @@ class CrossHostDualEngineTests(unittest.TestCase):
             {"status": "COMPLETED", "session_id": "gemini-session-200",
              "output": "QA review", "runtime_evidence": "CLI_TRACE"},
         ]
-        with patch("tools.host_runtime.run", side_effect=results) as launch:
+        with patch("tools.host_runtime.dispatch", side_effect=results) as launch:
             result = chef.orchestrate(
                 "studio", "Review UX", self.project, self.db, 20,
                 studio_host="claude", qa_host="gemini", consent_live=True
@@ -62,7 +62,7 @@ class CrossHostDualEngineTests(unittest.TestCase):
         self.assertEqual((self.project / "README.md").read_text(), "A test only\n")
 
     def test_unattributable_second_session_blocks_completion(self):
-        with patch("tools.host_runtime.run", side_effect=[
+        with patch("tools.host_runtime.dispatch", side_effect=[
             {"status": "COMPLETED", "session_id": "shared-session",
              "output": "Studio review"},
             {"status": "COMPLETED", "session_id": "shared-session",
@@ -76,7 +76,7 @@ class CrossHostDualEngineTests(unittest.TestCase):
         self.assertEqual(result["qa"]["status"], "FAILED")
 
     def test_missing_cli_fails_closed_and_records_not_run(self):
-        with patch("tools.host_runtime.run", return_value={
+        with patch("tools.host_runtime.dispatch", return_value={
             "status": "NOT_RUN", "reason": "HOST_CLI_NOT_FOUND",
         }):
             result = chef.orchestrate(

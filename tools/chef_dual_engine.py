@@ -12,6 +12,8 @@ import time
 import uuid
 from pathlib import Path
 
+from tools import host_runtime
+
 ROLES = {"factory": "Implement and test the requested change.", "studio": "Review user journey, visual quality and product intent.", "qa": "Independently audit the actual outputs and report concrete evidence."}
 
 def route(kind):
@@ -133,26 +135,51 @@ def _git(workspace, *args):
 
 
 def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
-                studio_host="codex", qa_host="codex", consent_live=False,
-                allow_host_permissions=False):
+                host="codex", authorize_inference=False, studio_host=None,
+                qa_host=None, consent_live=False, allow_host_permissions=False):
     """Durable isolated proposals; never grants release or QA acceptance.
 
     Recovery is explicit, limited to three attempts per role, and starts failed
     attempts from committed snapshots. A DB write lock prevents duplicate workers.
     Artifact directories are private; callers must retain them with the database.
+
+    Two calling styles, merged in the #45/#48 rebase:
+
+    * Single-host style: ``host`` + ``authorize_inference`` (merged #45).
+      One non-Codex host runs every non-Codex role via ``host_runtime.run``.
+    * Cross-host style: ``studio_host``/``qa_host`` + ``consent_live`` (#48).
+      Studio and QA may each use a different host CLI via
+      ``host_runtime.dispatch``; Factory always stays on Codex.
     """
     roles = route(kind) + ["qa"]
-    # Factory remains the guarded Codex workspace-write implementation.
-    # Studio/QA may use separate authorized host CLI sessions in isolated clones.
-    from tools import host_runtime
-    host_map = {"factory": "codex", "studio": studio_host, "qa": qa_host}
-    if studio_host not in ("codex", *host_runtime.HOSTS) or qa_host not in (
-        "codex", *host_runtime.HOSTS
-    ):
-        raise ValueError("Unknown host; no unsafe fallback")
-    if (studio_host != "codex" or qa_host != "codex") and not consent_live:
-        return {"status": "NOT_RUN", "reason": "EXPLICIT_LIVE_HOST_CONSENT_REQUIRED",
-                "qa": "NOT_RUN", "release": "BLOCKED"}
+    # Cross-host style keeps Factory on the guarded Codex workspace-write
+    # implementation; Studio/QA may use separate authorized host CLI sessions
+    # in isolated clones. Single-host style runs every role on the one host.
+    cross_host = (studio_host is not None or qa_host is not None
+                  or consent_live or allow_host_permissions)
+    studio = studio_host if studio_host is not None else host
+    qa = qa_host if qa_host is not None else host
+    # Single-host style runs every role (including Factory, as a read-only
+    # patch proposal) on the one host; cross-host style keeps Factory on
+    # Codex and only Studio/QA move to other host CLIs.
+    host_map = ({"factory": "codex", "studio": studio, "qa": qa} if cross_host
+                else {"factory": host, "studio": host, "qa": host})
+    if cross_host:
+        if studio not in ("codex", *host_runtime.HOSTS) or qa not in (
+            "codex", *host_runtime.HOSTS
+        ):
+            raise ValueError("Unknown host; no unsafe fallback")
+        if (studio != "codex" or qa != "codex") and not consent_live:
+            return {"status": "NOT_RUN", "reason": "EXPLICIT_LIVE_HOST_CONSENT_REQUIRED",
+                    "qa": "NOT_RUN", "release": "BLOCKED"}
+    else:
+        if host != "codex":
+            if host not in host_runtime.HOST_BIN:
+                raise ValueError("No verified host runtime adapter")
+            if not authorize_inference:
+                raise ValueError("Explicit --authorize-inference required for non-Codex hosts")
+            if timeout > 1800:
+                raise ValueError("Non-Codex host runtime timeout must not exceed 1800 seconds")
     if not 1 <= timeout <= 3600:
         raise ValueError("timeout must be 1..3600")
     workspace = Path(workspace).resolve(strict=True)
@@ -168,12 +195,16 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
     db.execute("CREATE TABLE IF NOT EXISTS tasks (task_id TEXT PRIMARY KEY, config TEXT, status TEXT)")
     db.execute("CREATE TABLE IF NOT EXISTS attempts (task_id TEXT, role TEXT, attempt INTEGER, result TEXT, PRIMARY KEY(task_id, role, attempt))")
     db.commit()
-    settings = dict(kind=kind, prompt=prompt, workspace=str(workspace), head=head, timeout=timeout)
-    # Keep legacy Codex task fingerprints exactly stable for existing resume IDs.
-    if studio_host != "codex" or qa_host != "codex":
-        settings.update(studio_host=studio_host, qa_host=qa_host,
-                        allow_host_permissions=bool(allow_host_permissions))
-    config = json.dumps(settings, sort_keys=True)
+    details = dict(kind=kind, prompt=prompt, workspace=str(workspace),
+                   head=head, timeout=timeout)
+    if cross_host:
+        # Keep legacy Codex task fingerprints exactly stable for existing resume IDs.
+        if studio != "codex" or qa != "codex":
+            details.update(studio_host=studio, qa_host=qa,
+                           allow_host_permissions=bool(allow_host_permissions))
+    elif host != "codex":
+        details["host"] = host
+    config = json.dumps(details, sort_keys=True)
     # Separate SQLite mutex permits durable checkpoints without duplicate dispatch.
     lock = None
     try:
@@ -212,8 +243,11 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
             attempt = len(rows) + 1
             # A crash before durable result leaves an orphan directory, never reused.
             target = root / (role + "-" + str(attempt) + "-" + uuid.uuid4().hex)
+            selected_host = host_map[role]
             handoff = dict(task_id=task_id, engine=kind, role=role, objective=prompt,
-                           scope=str(target), allowed_tools="local sandbox tools",
+                           scope=str(target), allowed_tools=(
+                               "local sandbox tools" if selected_host == "codex"
+                               else "read-only plan mode; text proposals only"),
                            prohibited_actions="No network, publishing, credential changes, merge, release, paid calls or sandbox escalation",
                            acceptance_criteria="Report commands, results and concrete evidence; never self-certify release",
                            timeout=timeout, retry_policy="explicit resume, maximum 3 attempts",
@@ -228,14 +262,11 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                 _git(target, "checkout", "--detach", "--quiet")
                 baseline = _git(target, "rev-parse", "HEAD").decode().strip()
                 text = json.dumps(handoff, ensure_ascii=False) + "\nInspect prior deliverables. " + prompt
-                selected_host = host_map[role]
                 if selected_host == "codex":
-                    result = run_codex(
-                        role, text, target, timeout,
-                        sandbox="workspace-write" if role == "factory" else "read-only",
-                    )
-                else:
-                    probe = host_runtime.run(
+                    result = run_codex(role, text, target, timeout,
+                                       sandbox="workspace-write" if role == "factory" else "read-only")
+                elif cross_host:
+                    probe = host_runtime.dispatch(
                         selected_host, role, text, target,
                         consent=consent_live,
                         allow_risky_host=allow_host_permissions,
@@ -251,6 +282,9 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                         "reason": probe.get("reason"),
                         "runtime_evidence": probe.get("runtime_evidence"),
                     }
+                else:
+                    result = host_runtime.run(selected_host, role, text, target,
+                                              timeout, authorized=authorize_inference)
                 result["workspace"] = str(target)
                 # Preserve untracked files and modifications in this private proposal clone.
                 _git(target, "add", "--all")
@@ -259,7 +293,7 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                 artifact.write_bytes(patch)
                 result["patch"] = str(artifact)
                 result["patch_sha256"] = hashlib.sha256(patch).hexdigest()
-                if role != "factory" and patch:
+                if (selected_host != "codex" or role != "factory") and patch:
                     result.update(status="FAILED", reason="read-only role modified deliverables")
                 if result["status"] == "COMPLETED":
                     ids = result.get("thread_ids", [])
@@ -270,7 +304,7 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                         _git(target, "-c", "user.name=CHEF proposal", "-c", "user.email=chef@example.invalid",
                              "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgSign=false", "commit", "--quiet", "--allow-empty", "-m", "CHEF isolated proposal")
                         result["snapshot"] = _git(target, "rev-parse", "HEAD").decode().strip()
-            except (OSError, subprocess.SubprocessError) as exc:
+            except (OSError, ValueError, subprocess.SubprocessError) as exc:
                 result = dict(status="FAILED", reason=type(exc).__name__, workspace=str(target))
             results[role] = result
             db.execute("UPDATE attempts SET result=? WHERE task_id=? AND role=? AND attempt=?", (json.dumps(result), task_id, role, attempt))
@@ -284,9 +318,17 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
         db.commit()
         return dict(task_id=task_id, status=status, results=results,
                     qa=results.get("qa", "NOT_RUN"), release="BLOCKED",
-                    evidence_kind=("independent_sequential_host_sessions_NOT_native_subagents"
-                                   if studio_host != "codex" or qa_host != "codex"
-                                   else "agent_invocation_requires_independent_acceptance"))
+                    host=(host if not cross_host else
+                          (studio if studio == qa else "multi-host")),
+                    native_child_agents=(
+                        "NOT_VERIFIED" if (studio != "codex" or qa != "codex")
+                        else "HOST_EVIDENCE_REQUIRED"),
+                    evidence_kind=(
+                        "independent_sequential_host_sessions_NOT_native_subagents"
+                        if cross_host and (studio != "codex" or qa != "codex") else
+                        "independent_host_turns_not_native_agent_spawns"
+                        if not cross_host and host != "codex" else
+                        "agent_invocation_requires_independent_acceptance"))
     except BaseException:
         db.rollback()
         raise
@@ -299,31 +341,39 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--kind", choices=["factory", "studio", "hybrid"], required=True)
-    parser.add_argument("--prompt", required=True)
-    parser.add_argument("--workspace", type=Path, default=Path.cwd())
-    parser.add_argument("--db", type=Path, default=None)
-    parser.add_argument("--timeout", type=int, default=300)
-    parser.add_argument("--resume", help="Explicitly retry a durable task ID (maximum 3 attempts per role)")
-    parser.add_argument("--studio-host", default="codex",
+    parser.add_argument("--host", choices=["codex", *host_runtime.HOST_BIN], default="codex")
+    parser.add_argument("--authorize-inference", action="store_true",
+                        help="required for non-Codex model usage; may consume credits")
+    parser.add_argument("--studio-host", default=None,
                         choices=("codex", "workbuddy", "claude", "gemini", "opencode", "hermes"))
-    parser.add_argument("--qa-host", default="codex",
+    parser.add_argument("--qa-host", default=None,
                         choices=("codex", "workbuddy", "claude", "gemini", "opencode", "hermes"))
     parser.add_argument("--allow-live", action="store_true",
                         help="authorize cross-provider model usage for this invocation")
     parser.add_argument("--allow-host-permissions", action="store_true",
                         help="separate high-risk host permission authorization for WorkBuddy/Hermes")
+    parser.add_argument("--prompt", required=True)
+    parser.add_argument("--workspace", type=Path, default=Path.cwd())
+    parser.add_argument("--db", type=Path, default=None)
+    parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument("--resume", help="Explicitly retry a durable task ID (maximum 3 attempts per role)")
     args = parser.parse_args()
     if not 1 <= args.timeout <= 3600:
         parser.error("timeout must be 1..3600")
+    cross_host = (args.studio_host is not None or args.qa_host is not None
+                  or args.allow_live or args.allow_host_permissions)
+    if not cross_host and args.host != "codex" and not args.authorize_inference:
+        parser.error("Non-Codex runtime requires --authorize-inference")
     db_path = args.db or args.workspace.resolve().parent / (args.workspace.resolve().name + ".chef-runtime.sqlite3")
-    result = orchestrate(
-        args.kind, args.prompt, args.workspace, db_path, args.timeout,
-        task_id=args.resume, studio_host=args.studio_host, qa_host=args.qa_host,
-        consent_live=args.allow_live,
-        allow_host_permissions=args.allow_host_permissions,
-    )
+    result = orchestrate(args.kind, args.prompt, args.workspace, db_path,
+                         args.timeout, task_id=args.resume, host=args.host,
+                         authorize_inference=args.authorize_inference,
+                         studio_host=args.studio_host, qa_host=args.qa_host,
+                         consent_live=args.allow_live,
+                         allow_host_permissions=args.allow_host_permissions)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["status"] == "REVIEW_REQUIRED" else 2
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
