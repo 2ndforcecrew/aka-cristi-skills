@@ -45,11 +45,11 @@ where they diverge, and where this repo is simply behind.
 | **Organizing principle** | A conductor (**CHEF**) routes work to 4 roles across Factory (maintenance) and Studio (experience/craft) lanes | SDLC **phases** (Define to Ship) behind a meta-skill router |
 | **Author** | AKA.CRISTI (personal repo) | Addy Osmani (Google Chrome team), with collaborators |
 | **Adoption** | 0 stars / 0 forks (public repo, checked 2026-11-26) | 120,411 stars / 12,524 forks (checked 2026-11-26) |
-| **Version** | 0.1.0 (`aka_skills.__version__`) | 0.6.18 (`plugin.json`) |
+| **Version** | 1.0.0 (`aka_skills.__version__`) | 0.6.18 (`plugin.json`) |
 | **License** | No LICENSE file in the repo | MIT |
 | **Skills** | 33 installable (8 native + 25 vendored; vendored `interview-me` reference-only) | 26 (25 lifecycle + 1 meta router) |
 | **Roles / personas** | 4 agent roles (`coding`, `qa`, `research`, `automation`) | 5 review personas (code, test, security, webperf, a11y) |
-| **Entry points** | `aka-skills` CLI (6 commands) + MCP server (7 tools) | 10 slash commands (`/spec` `/plan` `/build` `/test` `/review` `/ship` …) |
+| **Entry points** | `aka-skills` CLI (7 commands) + MCP server (7 tools) | 10 slash commands (`/spec` `/plan` `/build` `/test` `/review` `/ship` …) |
 | **Reference material** | 12 global rules, 22 shared-training sections, 58 design cases | 7 reference checklists |
 | **Verification** | 521 unit tests (see below); native evals + separate vendor evals | 3-tier eval framework in CI (structure, routing, behaviour) |
 | **Install** | `aka-skills install` / one-command `full_setup`, 7 hosts | `npx skills add`, 70+ agents |
@@ -118,8 +118,8 @@ skill directory, or registering a marketplace plugin.
 
 aka-cristi-skills ships executable tooling around the same Markdown:
 
-- **`aka-skills` CLI (6 commands, verified in `aka_skills/cli.py`):**
-  `install`, `verify`, `status`, `list-skills`, `validate`, `serve`.
+- **`aka-skills` CLI (7 commands, verified in `aka_skills/cli.py`):**
+  `install`, `verify`, `status`, `list-skills`, `validate`, `serve`, `update`.
   Install defaults to a zero-write preview; writing requires an explicit
   confirmation, and conflicts abort instead of overwriting.
 - **MCP server (7 tools, verified in `aka_skills/mcp_server.py`):**

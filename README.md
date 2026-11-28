@@ -482,8 +482,8 @@ Vendored skills（25 个）与原生 6 个走同一安装器，落盘路径与�
 | 真实跨宿主端到端验收 | 尚未全部完成 |
 | Visual Design 完整技术 Toolkit | 开发中（路线图，未建成） |
 | 后台自动更新与跨厂商自动调度 | 尚未完成 |
-| 历史 Beta 安装包 | v1.0.0-beta.3；不含 CLI / MCP 及之后新增内容；main 已有这些内容，尚未切新 beta |
-| 稳定版、独立用户 UAT、Windows 代码签名 | 尚未完成 |
+| 历史 Beta 安装包 | v1.0.0-beta.3 已被 v1.0.0 稳定版取代 |
+| 稳定版 | v1.0.0 已发布；独立用户 UAT 与 Windows 代码签名尚未完成（1.0.0 发布时由 owner 豁免，见 GitHub Release 说明） |
 
 验证报告应区分 `FILES_VERIFIED`、`PASS`、`FAIL`、`BLOCKED`、`NOT_RUN` 和 `INCONCLUSIVE`。真实模型调用需要宿主、登录、额度及另外授权。
 
