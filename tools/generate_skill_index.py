@@ -23,7 +23,7 @@ vendored interview-me (reference only — the native interview-me
 takes priority; see docs/dedup-decisions.md). The phase taxonomy
 mirrors the discovery flowchart in
 vendor/addy-agent-skills/skills/using-agent-skills/SKILL.md, with
-the six native skills slotted into their phases.
+the eight native skills slotted into their phases.
 """
 
 from __future__ import annotations
@@ -59,6 +59,7 @@ PHASES = {
     "native/interview-me": "Define",
     "native/feature-journey-map": "Plan",
     "native/verified-change-loop": "Verify",
+    "native/chef-control-center": "Verify",
     "native/skill-evaluation-gate": "Review",
     "native/visual-design": "Build",
     "vendor/accessibility-engineering": "Review",

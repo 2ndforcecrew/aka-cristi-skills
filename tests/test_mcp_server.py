@@ -29,7 +29,8 @@ from aka_skills import repo as repo_mod  # noqa: E402
 from tools import repo_update  # noqa: E402
 
 EXPECTED_SKILLS = {
-    # Native (7).
+    # Native (8).
+    "chef-control-center",
     "chef-orchestrator",
     "dual-engine-routing",
     "verified-change-loop",
@@ -111,7 +112,7 @@ class ToolFunctionTests(unittest.TestCase):
         else:
             os.environ["AKA_SKILLS_REPO_ROOT"] = self._old_env
 
-    def test_list_skills_returns_thirty_two_skills(self):
+    def test_list_skills_returns_thirty_three_skills(self):
         result = mcp_server.list_skills()
         self.assertNotIn("status", result)
         names = {s["name"] for s in result["skills"]}
