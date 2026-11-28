@@ -12,8 +12,8 @@ No LLM, no network, stdlib only. Two check families:
    skill that chef-orchestrator actually names. Parse basis: the
    whole text of skills/chef-orchestrator/SKILL.md is searched for
    the expected skill name (word-boundary match). Since PR #66 WP2,
-   chef-orchestrator carries a `## Routing` table naming all 32
-   capabilities (6 native + 26 vendored); the whole-file match is
+   chef-orchestrator carries a `## Routing` table naming all 34
+   capabilities (8 native + 26 vendored); the whole-file match is
    still the parse, and the table is what satisfies it. A match on
    the orchestrator's own name is an identity match (it IS the
    router), not a routing entry; the substantive signal is the other

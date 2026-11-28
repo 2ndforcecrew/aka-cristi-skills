@@ -195,7 +195,7 @@ def _rel(root: Path, path: Path) -> str:
 def list_skills(repo_root: str | Path | None = None) -> dict[str, object]:
     """Enumerate installable skills (native + vendored) with frontmatter.
 
-    Delegates to ``aka_skills.repo.list_skills`` (31 installable: 6 native
+    Delegates to ``aka_skills.repo.list_skills`` (33 installable: 8 native
     + 25 vendored; vendored interview-me is reference-only and excluded)
     and maps each entry to the MCP shape (``path`` is the SKILL.md file,
     relative to the repo root). Falls back to the legacy native-only scan

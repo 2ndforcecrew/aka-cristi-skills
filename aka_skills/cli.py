@@ -298,10 +298,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_install = sub.add_parser(
         "install",
-        help="preview (default) or install the 31 Skills (6 native + "
+        help="preview (default) or install the 33 Skills (8 native + "
         "25 vendored from Addy Osmani agent-skills; vendored "
         "interview-me excluded), global rules and 4 roles",
-        description="Preview (default) or install the 31 Skills (6 native "
+        description="Preview (default) or install the 33 Skills (8 native "
         "+ 25 vendored from Addy Osmani agent-skills; vendored "
         "interview-me is reference-only and excluded), global rules "
         "and 4 roles. Hooks are never installed. Non-Codex hosts also "
@@ -339,10 +339,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_status.set_defaults(func=_cmd_status)
 
     p_list = sub.add_parser(
-        "list-skills", help="list the 31 installable Skills shipped in "
-        "this repo (6 native + 25 vendored)",
-        description="List the 31 installable Skills shipped in this repo "
-        "(6 native + 25 vendored from Addy Osmani agent-skills; "
+        "list-skills", help="list the 33 installable Skills shipped in "
+        "this repo (8 native + 25 vendored)",
+        description="List the 33 installable Skills shipped in this repo "
+        "(8 native + 25 vendored from Addy Osmani agent-skills; "
         "vendored interview-me is reference-only and excluded).",
     )
     _add_shared_flags(p_list)

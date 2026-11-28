@@ -6,11 +6,11 @@
   form of these decisions; this file is the auditable record behind it.
 -->
 
-# Dedup decisions — native 6 + vendored 26 (PR #66, WP2)
+# Dedup decisions — native 8 + vendored 26 (PR #66, WP2; counts refreshed 2026-11-29)
 
 - Pinned vendor revision: `e997ac5b9a74eab332d5e9793bb38a38c8cfdd74` (v0.6.18)
 - Date: 2026-11-26
-- Counts: **32 capabilities** (6 native + 26 vendored), **31 installable**,
+- Counts: **34 capabilities** (8 native + 26 vendored), **33 installable**,
   **1 reference-only** (vendored `interview-me`)
 - Rule: on a near-identical duplicate, the native skill wins — it already
   carries this repo's format standard, evals routing, and stop tests.
@@ -28,7 +28,7 @@
 | `frontend-ui-engineering` / `accessibility-engineering` | `visual-design` | Web/UI and a11y overlap. Native visual-design is broader (brand, packaging, photography, motion, 58 design cases); vendored pair is engineering implementation and WCAG audit. | **Split by layer.** Brand / visual direction / layout / style judgement → native visual-design. Production UI implementation and a11y audit → vendored pair. Chainable: visual-design sets direction, frontend-ui-engineering builds it. |
 | `using-agent-skills` (meta) | `chef-orchestrator` | Both "route". Upstream AGENTS.md explicitly rejects a separate router persona; routing is the orchestrator's job. | **CHEF routes; no new persona.** `using-agent-skills` is referenced by CHEF only as the discovery flowchart (phase → skill). It is not a routing entity and never spawns reviewers. |
 
-## 2. Full verdict table (all 26 vendored + 6 native)
+## 2. Full verdict table (all 26 vendored + 8 native)
 
 Install = the skill is installed with its references/scripts and named
 in the CHEF routing table. Reference-only = kept in `vendor/` for
@@ -70,11 +70,13 @@ consultation, never installed, never routed to.
 |---|---|
 | `interview-me` | Near-verbatim duplicate of native `interview-me`. Native already has the repo format standard (10 sections, literal titles), evals routing, and the 95% stop test. Kept in `vendor/` as reference only. |
 
-### 2c. Native — stay (6)
+### 2c. Native — stay (8)
 
 | Skill | Phase | Note |
 |---|---|---|
 | `chef-orchestrator` | Orchestrate | The router. Owns the routing table; no new router persona is created. |
+| `dual-engine-routing` | Orchestrate | Routes tasks through Factory (engineering) and Studio (product) gates with evidence and independent review. Added after WP2; no vendored overlap. |
+| `chef-control-center` | Verify | Tracks real Agent work from portable task events; progress, failure, retry and evidence summaries, explicit approval for consequential actions. Added after WP2; no vendored overlap. |
 | `interview-me` | Define | Native priority over the vendored copy (see §1). |
 | `feature-journey-map` | Plan | Runs after planning-and-task-breakdown on user-facing paths. |
 | `verified-change-loop` | Verify | Runs after test-driven-development on reported defects and CI failures. |

@@ -6,7 +6,7 @@ Two layers:
    text prove the runner logic itself — section aliases, frontmatter
    parsing, routing matching, exit-code contract.
 
-2. Final-state gates for the real repo: 6 skills, each with all six
+2. Final-state gates for the real repo: 8 skills, each with all six
    structure concepts, and every routing case resolved by
    chef-orchestrator. These gates are green on main; a failure here
    is a todo list, not a broken runner — do not weaken the

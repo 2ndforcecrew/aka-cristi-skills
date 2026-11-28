@@ -27,7 +27,7 @@ where they diverge, and where this repo is simply behind.
 > vendors the full agent-skills tree under `vendor/addy-agent-skills/`
 > (273 files + 1 symlink from upstream e997ac5, 280 entries; 6 files
 > excluded). 25 of its 26 skills install through the same installer as the
-> 6 native skills (vendored `interview-me` stays reference-only; the native
+> 8 native skills (vendored `interview-me` stays reference-only; the native
 > one wins). The coverage gaps named below — no spec, TDD, code-review or
 > ship skill — are now closed by the vendored set *at file level*: the
 > vendored skills are imports, not native skills. They are exempt from this
@@ -47,11 +47,11 @@ where they diverge, and where this repo is simply behind.
 | **Adoption** | 0 stars / 0 forks (public repo, checked 2026-11-26) | 120,411 stars / 12,524 forks (checked 2026-11-26) |
 | **Version** | 0.1.0 (`aka_skills.__version__`) | 0.6.18 (`plugin.json`) |
 | **License** | No LICENSE file in the repo | MIT |
-| **Skills** | 31 installable (6 native + 25 vendored; vendored `interview-me` reference-only) | 26 (25 lifecycle + 1 meta router) |
+| **Skills** | 33 installable (8 native + 25 vendored; vendored `interview-me` reference-only) | 26 (25 lifecycle + 1 meta router) |
 | **Roles / personas** | 4 agent roles (`coding`, `qa`, `research`, `automation`) | 5 review personas (code, test, security, webperf, a11y) |
 | **Entry points** | `aka-skills` CLI (6 commands) + MCP server (7 tools) | 10 slash commands (`/spec` `/plan` `/build` `/test` `/review` `/ship` …) |
 | **Reference material** | 12 global rules, 22 shared-training sections, 58 design cases | 7 reference checklists |
-| **Verification** | 392 unit tests (see below); native evals + separate vendor evals | 3-tier eval framework in CI (structure, routing, behaviour) |
+| **Verification** | 521 unit tests (see below); native evals + separate vendor evals | 3-tier eval framework in CI (structure, routing, behaviour) |
 | **Install** | `aka-skills install` / one-command `full_setup`, 7 hosts | `npx skills add`, 70+ agents |
 | **Field validation** | Visual Design Skill V0.1 self-declares NOT FIELD-VALIDATED | Every skill ships with an eval |
 
@@ -150,8 +150,8 @@ instead of surfacing later as "why didn't the skill fire".
 This repo verifies the tooling with unit tests and the skills with
 field tests:
 
-- **Unit tests: 392 tests in `tests/`** (38 test files), run on this
-  branch: 361 passed, 31 skipped, 0 failed. They cover the
+- **Unit tests: 521 tests in `tests/`** (49 test files), run on this
+  branch: 490 passed, 31 skipped, 0 failed. They cover the
   installer, the CLI, the MCP server, and filesystem safety. Landing
   the new skill (`interview-me`) meant updating two list-skills tests
   whose expectations were hard-coded to five skills; the update is
@@ -368,14 +368,14 @@ depends on the work in front of you, not on star counts.
   <https://github.com/addyosmani/agent-skills> on 2026-11-26. Star/fork
   counts were read from GitHub the same day; they move daily.
 - **aka-cristi-skills figures** were counted from this repo at `main`
-  (84c2be0) plus this PR: 6 skills (`skills/`), 4 roles (`agents/*.toml`),
+  (375268e): 8 skills (`skills/`), 4 roles (`agents/*.toml`),
   12 global rules (numbered sections 01–12 in
   `shared-training/rules/GLOBAL_WORK_RULES.md`), 22 training sections
   (`##` headings in `shared-training/rules/TRAINING.md`), 58 design
   images (rows in the six `skills/visual-design/references/styles/*.md`
-  tables: 8 + 14 + 9 + 10 + 8 + 9), 6 CLI commands
-  (`aka_skills/cli.py`), 7 MCP tools (`aka_skills/mcp_server.py`), 392
-  unit tests run with `python3 -m unittest discover -s tests` (361
+  tables: 8 + 14 + 9 + 10 + 8 + 9), 7 CLI commands
+  (`aka_skills/cli.py`), 7 MCP tools (`aka_skills/mcp_server.py`), 521
+  unit tests run with `python3 -m unittest discover -s tests` (490
   passed, 31 skipped, 0 failed on this branch).
 - **Borrowing sources:** agent-skills `docs/skill-anatomy.md` and
   `docs/comparison.md` (anti-rationalization tables, Red Flags, and the
