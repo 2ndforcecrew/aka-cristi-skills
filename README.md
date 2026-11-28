@@ -18,15 +18,15 @@
 
 | SHARED TRAINING | GLOBAL RULES | SKILLS | AGENT ROLES |
 | :---: | :---: | :---: | :---: |
-| **22** | **12** | **32** | **04** |
-| 共享训练规则 | 全局工作规范 | 工作方法：7 原生 + 26 vendored，32 可安装 + 1 参考 | 专业角色配置 |
+| **22** | **12** | **34** | **04** |
+| 共享训练规则 | 全局工作规范 | 工作方法：8 原生 + 26 vendored，33 可安装 + 1 参考 | 专业角色配置 |
 
 | CLI 命令 | MCP 工具 |
 | :---: | :---: |
 | **07** | **07** |
 | 安装、验证、状态、调用 | 列出、读取、预览、验证 |
 
-**NEW — 2026-11-26 · PR #66 已合併**：Addy Osmani agent-skills 全量引入，32 个能力走同一安装器、同一路由、同一载入索引。
+**NEW — 2026-11-26 · PR #66 已合併**：Addy Osmani agent-skills 全量引入，34 个能力走同一安装器、同一路由、同一载入索引。
 
 </div>
 
@@ -56,6 +56,8 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($
 ~~~bash
 git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && python3 -m tools.quick_install --interactive
 ~~~
+
+> **Codex 用户注意 — `--skills-root`：** 上述命令默认把 skill 装进 Codex 的共享目录 `~/.agents/skills`（与该用户其他 Codex 配置共用一处；卸载／升级会影响同一目录下的其他内容）。要把本次安装隔离到单独目录，请给安装命令加 `--skills-root <目录>`，例如 `python3 -m tools.quick_install --interactive --skills-root ~/.agents/skills-aka-cristi`；`aka-skills install` / `verify` / `status` / `update` 同样接受 `--skills-root`，传了它就改用 directory 安装目标、不再走共享 Codex 目标。只想用共享目录时不用传。
 
 上述命令启动预览式核心安装器，审查计划后输入 `INSTALL`。其他宿主及可选个人 Workspace、真实 Agent 验收请使用 [跨宿主安装与完整向导](#quick-start)，不默认执行付费模型调用或云端写入。
 
@@ -127,7 +129,7 @@ aka-skills install --interactive  # 预览后输入 YES 才真正安装
 **第 4 步：看看装了什么**
 
 ~~~bash
-aka-skills list-skills             # 列出全部 32 个可安装 Skills
+aka-skills list-skills             # 列出全部 33 个可安装 Skills
 aka-skills validate visual-design  # 只读预检单个 Skill，不写文件
 aka-skills verify                  # 校验已安装的文件
 ~~~
@@ -369,7 +371,7 @@ Windows 将 `python3` 替换为 `py -3`。Claude CLI 使用 `--host claude`。�
 
 ### Hybrid Agent System（PR #66，已合併）
 
-6 个原生 skill + 25 个 vendored skill 走同一安装器、同一 CHEF 路由表、同一渐进式载入索引（`docs/skill-index.json`，脚本生成）。vendored `interview-me` 是参考（原生优先），永不安装；hooks 默认不接线；上游 Node 校验脚本只作参考。文件级验证已过：测试 393 个全过、原生 evals 6/6 + 18/18、vendor evals 26/26 + 26/26、隔离安装演练 31 个 skill 落盘、wheel 1,122 KB。但**没有一个真机宿主加载过**——7 宿主加载 / 调用一律 NOT_RUN，六道门禁仍 BLOCKED。详见 [去重裁决](docs/dedup-decisions.md) · [载入索引](docs/skill-index.json) · [跨宿主适配](docs/host-adaptation.md) · [导入状态](vendor/addy-agent-skills/IMPORT_STATUS.md)。
+8 个原生 skill + 25 个 vendored skill 走同一安装器、同一 CHEF 路由表、同一渐进式载入索引（`docs/skill-index.json`，脚本生成）。vendored `interview-me` 是参考（原生优先），永不安装；hooks 默认不接线；上游 Node 校验脚本只作参考。文件级验证已过：测试 521 个全过、原生 evals 8/8 + 18/18、vendor evals 26/26 + 26/26、隔离安装演练 33 个 skill 落盘、wheel 1,122 KB。但**没有一个真机宿主加载过**——7 宿主加载 / 调用一律 NOT_RUN，六道门禁仍 BLOCKED。详见 [去重裁决](docs/dedup-decisions.md) · [载入索引](docs/skill-index.json) · [跨宿主适配](docs/host-adaptation.md) · [导入状态](vendor/addy-agent-skills/IMPORT_STATUS.md)。
 
 ### 训练、标准与验收框架
 
@@ -471,11 +473,11 @@ Vendored skills（25 个）与原生 6 个走同一安装器，落盘路径与�
 | :--- | :--- |
 | 共享训练规则公开至 Skills 源码 | 已完成，PR #55 已合并 |
 | 训练 MD 随 CHEF Skill 分发 | 本次源码集成；安装回归见 PR #57 |
-| 核心安装器、32 个可安装 Skills（7 原生 + 25 vendored）、角色文件、CLI、MCP server | 已有本地实现；干净 venv 安装验证通过；wheel 1,122 KB |
+| 核心安装器、33 个可安装 Skills（8 原生 + 25 vendored）、角色文件、CLI、MCP server | 已有本地实现；干净 venv 安装验证通过；wheel 1,122 KB |
 | PR #63：借鉴 agent-skills 的 4 项机制 | 已合并（Rationalizations + Red Flags、interview-me、evals 框架、comparison.md） |
 | PR #64：Skill 格式统一 | 已合并（10 节固定顺序、字面标题、格式标准 docs/skill-format.md） |
 | PR #66：Addy Osmani agent-skills 全量引入 + Hybrid Agent System | 已合并（merge 97e4a25，2026-11-26）；vendor 273 文件 + 1 symlink（上游 e997ac5，280 项，排除 6 个）；全树扫描 235 项（180 误报、55 真问题为未 pin 版本 npx，低风险）；六道门禁仍 BLOCKED；真机加载 NOT_RUN |
-| 全量测试 | 393 个全过（31 跳过）；原生 evals：skills 6/6、路由 18/18；vendor evals：frontmatter 26/26、路由 26/26；0 软建议 |
+| 全量测试 | 521 个全过（31 跳过）；原生 evals：skills 8/8、路由 18/18；vendor evals：frontmatter 26/26、路由 26/26；0 软建议 |
 | Visual Design Skill | V0.1 已实现；实战验收 1 / 3（海报已做，网站和品牌系统待做） |
 | 真实跨宿主端到端验收 | 尚未全部完成 |
 | Visual Design 完整技术 Toolkit | 开发中（路线图，未建成） |

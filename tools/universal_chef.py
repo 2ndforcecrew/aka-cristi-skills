@@ -1,6 +1,6 @@
-"""CHEF portable project adapter: rules + 31 Skills + four role definitions.
+"""CHEF portable project adapter: rules + 33 Skills + four role definitions.
 
-Installs 6 native skills plus 25 vendored skills (Addy Osmani agent-skills,
+Installs 8 native skills plus 25 vendored skills (Addy Osmani agent-skills,
 MIT, vendored by PR #66) through the same path; vendored interview-me is
 reference-only and never installed. Also installs the upstream slash
 commands for the two hosts that define a commands directory (Claude Code:

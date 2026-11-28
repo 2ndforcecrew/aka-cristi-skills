@@ -135,7 +135,7 @@ def execute(*, apply=False, codex_home=None, skills_root=None):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="AKA.CRISTI CHEF 一键本地安装（默认预览）："
-        "31 个 Skills（6 原生 + 25 vendored），不装 hooks")
+        "33 个 Skills（8 原生 + 25 vendored），不装 hooks")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--apply", action="store_true", help="明确同意安装到当前用户")
     mode.add_argument("--interactive", action="store_true", help="先预览所有变更，再询问是否安装")

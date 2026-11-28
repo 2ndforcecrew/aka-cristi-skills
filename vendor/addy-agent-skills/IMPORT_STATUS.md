@@ -38,7 +38,7 @@ symlinks.
   on the upstream side, `.git` on the upstream side, and this file on the
   vendor side.
 - Per-file `cmp` on import (WP1a/WP1b): 156/156 + 66/66, 0 differences.
-- The vendor evals anchor the 32 `SKILL.md` files by sha256 in
+- The vendor evals anchor the 34 `SKILL.md` files by sha256 in
   `docs/skill-index.json` (`tools/generate_skill_index.py --check`).
 
 ## Excluded files (6)
@@ -82,11 +82,11 @@ Triage (every finding concluded, 0 inconclusive) — see
 
 ## Dedup, routing, install (Hybrid Agent System)
 
-- **Installable: 31 skills** (6 native + 25 vendored). Vendored
+- **Installable: 33 skills** (8 native + 25 vendored). Vendored
   `interview-me` is **reference-only, never installed** — the native
   `interview-me` wins (the two descriptions are nearly verbatim; the
   native one carries this repo's format standard and evals routing).
-  See `docs/dedup-decisions.md` for the per-pair rulings on all 32
+  See `docs/dedup-decisions.md` for the per-pair rulings on all 34
   capabilities.
 - **Routing**: CHEF routes by the table in
   `skills/chef-orchestrator/SKILL.md` §Routing. No new router persona
@@ -98,9 +98,10 @@ Triage (every finding concluded, 0 inconclusive) — see
   texts; never load all 26 vendored texts at once (WP4 measured one task
   at 2 files / 737 lines vs 7,552 lines for all 26 full texts).
 - **Unified installer**: `aka-skills install` / `quick_install` /
-  `full_setup` / `universal_chef` install all 31 skills the same way
-  (WP4 isolated drills: 31 skills on disk, 0 symlinks, installed
-  `interview-me` verified native bytes, idempotent re-run). Root
+  `full_setup` / `universal_chef` install all 33 skills the same way
+  (isolated drills: 33 skills on disk, 0 symlinks, installed
+  `interview-me` verified native bytes, idempotent re-run; re-verified
+  2026-11-29). Root
   `plugin.json` is ours (`aka-cristi-skills`, v0.1.0); the upstream
   `plugin.json` (`agent-skills`) stays in vendor/ as reference.
 - **Not installed, not wired**: hooks (default off — `simplify-ignore.sh`
@@ -109,16 +110,17 @@ Triage (every finding concluded, 0 inconclusive) — see
   upstream Node validators (reference only, not in CI, not a runtime
   dependency), `vendor/agents/` personas (see `docs/host-adaptation.md`
   for why installing them as live subagents is not an option).
-- **Evals**: native evals 6/6 skills + 18/18 routing; vendor evals
+- **Evals**: native evals 8/8 skills + 18/18 routing; vendor evals
   26/26 frontmatter + 26/26 routing (`evals/run_vendor_evals.py`,
   `evals/vendor-routing-cases.json`). Vendored SKILL.md files are exempt
   from this repo's literal section-title gate — only 1 of 26 carries a
   literal `## Process` (measured in WP2); their titles are never edited.
-- **Tests**: 392 pass (31 skipped) on branch `pr66-followup`.
+- **Tests**: 521 tests (490 passed, 31 skipped, 0 failed) on main
+  `375268e`, verified 2026-11-29 (`python3 -m unittest discover -s tests`).
 
 ## Honest status
 
-- This is a **Draft PR (#66), not merged, not activated**. Files are
+- PR #66 is merged (97e4a25, 2026-11-26); the vendored skills are
   imported and the installer, routing and evals are verified at file
   level (WP4 isolated drills); **no live host has loaded or called the
   vendored skills** — all 7 hosts are NOT_RUN for loading/calling.

@@ -4,7 +4,7 @@
     "name": "AKA.CRISTI",
     "url": "https://github.com/2ndforcecrew"
   },
-  "description": "AKA.CRISTI Skills — 6 native skills plus 25 vendored engineering skills (Addy Osmani agent-skills, MIT), installed by the aka-skills CLI across Codex, Claude Code, Gemini CLI, OpenCode, WorkBuddy, Hermes and generic hosts.",
+  "description": "AKA.CRISTI Skills — 8 native skills plus 25 vendored engineering skills (Addy Osmani agent-skills, MIT), installed by the aka-skills CLI across Codex, Claude Code, Gemini CLI, OpenCode, WorkBuddy, Hermes and generic hosts.",
   "homepage": "https://github.com/2ndforcecrew/aka-cristi-skills",
   "keywords": [
     "skills",
