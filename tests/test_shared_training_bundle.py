@@ -22,7 +22,9 @@ class SharedTrainingBundleTests(unittest.TestCase):
 
     def test_existing_installer_copies_rules_and_is_idempotent(self):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder) / "skills"
+            # macOS tempfile may use /var, a symlink to /private/var.
+            # Resolve only our freshly created test directory; retain installer guards.
+            root = Path(folder).resolve(strict=True) / "skills"
             plan = skill_installer.inspect(SKILL, "directory", root)
             self.assertEqual(plan["action"], "install")
             self.assertFalse(root.exists())
