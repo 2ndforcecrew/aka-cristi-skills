@@ -12,7 +12,7 @@
 
 [![Public Skill Installer Tests](https://github.com/2ndforcecrew/aka-cristi-skills/actions/workflows/tests.yml/badge.svg)](https://github.com/2ndforcecrew/aka-cristi-skills/actions/workflows/tests.yml)
 
-[安装](#install) · [Visual Design](#visual-design) · [全部功能](#features) · [兼容平台](#hosts) · [真实状态](#status)
+[安装](#install) · [共享训练规则](#shared-training) · [Visual Design](#visual-design) · [全部功能](#features) · [兼容平台](#hosts) · [真实状态](#status)
 
 ---
 
@@ -38,6 +38,48 @@
 
 <a id="install"></a>
 <a id="one-command-install"></a>
+
+## START HERE / 一键安装
+
+**一个公开仓库，一套可安装的 CHEF 工作能力与共享训练规则。** 无需申请额外训练仓库权限。
+
+新用户先确认 Git、Python 3.11+ 和目标 Agent 已安装。审查源码后，在空闲目录复制对应系统的一行命令；若同名目录已经存在，clone 会失败而不是覆盖。
+
+**Codex · Windows PowerShell**
+
+~~~powershell
+git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($LASTEXITCODE -ne 0) { throw "Git clone failed" }; Set-Location aka-cristi-skills; py -3 -m tools.quick_install --interactive
+~~~
+
+**Codex · macOS / Linux**
+
+~~~bash
+git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && python3 -m tools.quick_install --interactive
+~~~
+
+上述命令启动预览式核心安装器，审查计划后输入 `INSTALL`。其他宿主及可选个人 Workspace、真实 Agent 验收请使用 [跨宿主安装与完整向导](#quick-start)，不默认执行付费模型调用或云端写入。
+
+**直接交给你的 Agent（需本地终端权限）：**
+
+> 请阅读 https://github.com/2ndforcecrew/aka-cristi-skills 的 Main 首页及共享训练规则，识别你的宿主和操作系统，检查 Git、Python、既有配置与冲突；使用仓库提供的相应安装命令，先展示变更计划并取得我的确认。安装后验证受管理文件及 CHEF Skill 内共享训练参考文件，重新开启会话并验证实际加载。禁止覆盖私人规则或伪造验收；没有终端权限时只提供指导。
+
+<a id="shared-training"></a>
+
+## SHARED TRAINING / 共享训练规则
+
+**34个规则章节：22项共享训练规则 + 12章全局工作规范。** 两份文档有部分主题重叠，不表示34项独立可执行功能。
+
+| 训练内容 | 阅读入口 |
+| --- | --- |
+| CHEF 总指挥、独立判断、设计与工程工作流 | [22项训练规则](shared-training/rules/TRAINING.md) |
+| 摄影、视频、电商、自动化、工程安全与验收 | [12章全局工作规范](shared-training/rules/GLOBAL_WORK_RULES.md) |
+| Agent 阅读指引 | [共享 AGENTS.md](shared-training/AGENTS.md) |
+| Visual Design 设计方法、参考库与 Creative Web Toolkit 规划 | [设计训练章节](shared-training/rules/TRAINING.md) |
+| 单向同步、权限隔离与版本管理规划 | [同步协议](shared-training/docs/SYNC_PROTOCOL.md) |
+
+共享规则已作为 [CHEF Orchestrator 的参考资料](skills/chef-orchestrator/references/shared-training) 随现有 Skill 安装器分发；支持复制该 Skill 的宿主可获得本地参考文件，Agent 调用 CHEF 时按入口阅读适用规则。文件复制并不等于每个宿主已实际加载或具备完整 Visual Design 技术模块。自动后台同步尚未实现；当前更新方式是审查新版源码后，使用受管理安装器升级，保留用户原有配置并拒绝冲突。历史 Beta Release 文件不自动包含本次 Main 变更。
+
+---
 <a id="quick-start"></a>
 
 ## 01 / INSTALL — 安装方法（写明每一步）
@@ -463,6 +505,6 @@ Vendored skills（25 个）与原生 6 个走同一安装器，落盘路径与�
 
 *CREATE BEAUTIFULLY. BUILD INTELLIGENTLY. AUTOMATE EVERYTHING REASONABLE.*
 
-[返回安装](#install) · [Visual Design](#visual-design) · [GitHub Releases](https://github.com/2ndforcecrew/aka-cristi-skills/releases)
+[返回安装](#install) · [Visual Design](#visual-design) · [完整功能手册](docs/FEATURE_CATALOG.md) · [GitHub Releases](https://github.com/2ndforcecrew/aka-cristi-skills/releases) · [反馈问题](https://github.com/2ndforcecrew/aka-cristi-skills/issues)
 
 </div>
