@@ -40,22 +40,34 @@ def record(path, task, actor, status, stage, evidence_ref=None, note=None):
         _safe(evidence_ref)
     if note is not None:
         _safe(note)
-    with _connect(path, create=True) as db:
+    db = _connect(path, create=True)
+    try:
         db.execute("INSERT INTO chef_events(task_id,actor,status,stage,timestamp,evidence_ref,note) VALUES (?,?,?,?,?,?,?)",
                    (task, actor, status, stage, time.time(), evidence_ref, note))
         db.commit()
+    finally:
+        # `with conn:` only commits/rolls back; it does NOT close. The
+        # connection keeps its cursors alive in a reference cycle, so
+        # without an explicit close the file stays locked — on Windows
+        # that blocks deleting the database (WinError 32).
+        db.close()
 
 
 def read(path, task=None, limit=100):
     if not 1 <= limit <= 100:
         raise ValueError("limit must be 1..100")
-    with _connect(path) as db:
+    db = _connect(path)
+    try:
         if task:
             _safe(task)
             rows = db.execute("SELECT task_id,actor,status,stage,timestamp,evidence_ref,note FROM chef_events WHERE task_id=? ORDER BY id DESC LIMIT ?", (task, limit))
         else:
             rows = db.execute("SELECT task_id,actor,status,stage,timestamp,evidence_ref,note FROM chef_events ORDER BY id DESC LIMIT ?", (limit,))
         return [dict(zip(("task_id", "actor", "status", "stage", "timestamp", "evidence_ref", "note"), row)) for row in rows]
+    finally:
+        # See record(): close explicitly so the file is not left
+        # locked on Windows (`with conn:` does not close).
+        db.close()
 
 
 def main(argv=None):
