@@ -1,7 +1,7 @@
 {
   "counts": {
-    "installable": 32,
-    "native": 7,
+    "installable": 33,
+    "native": 8,
     "reference_only": 1,
     "vendor": 26
   },
@@ -14,12 +14,22 @@
   },
   "skills": [
     {
+      "description": "Track actual Agent work using portable task events, summarize progress, failures, retries and verification evidence, and require explicit approval for consequential actions.",
+      "installable": true,
+      "name": "chef-control-center",
+      "phase": "Verify",
+      "route_note": "",
+      "sha256": "5d2d7e36be06b4f2845c0d7bac26a7b954b6e1a8774b6c4076a93909cd408548",
+      "source": "native",
+      "triggers": "Use when a user asks which Agent is working, what step it reached, why it failed, how long it took, whether it was tested, or requests retry/approval tracking."
+    },
+    {
       "description": "Lead complex tasks by discovering authorized capabilities, planning scoped handoffs, independently verifying outputs, recovering from bounded failures, and preserving validated lessons.",
       "installable": true,
       "name": "chef-orchestrator",
       "phase": "Orchestrate",
       "route_note": "",
-      "sha256": "b8e06201ad3822d4edd5c44e6d3087391830270456996198fdae764351581bdb",
+      "sha256": "a2639171493ab255e2951a1faf12d7a727c3c9be2eb867768c075d61d242c5d5",
       "source": "native",
       "triggers": "Use when a task spans research, creative design, programming, automation, or multiple agents, or when the user asks CHEF to own the outcome rather than teach implementation."
     },

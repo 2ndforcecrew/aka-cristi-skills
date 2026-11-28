@@ -22,7 +22,8 @@ from tools.quick_install import SKILLS
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 EXPECTED_SKILLS = {
-    # Native (7).
+    # Native (8).
+    "chef-control-center",
     "chef-orchestrator",
     "dual-engine-routing",
     "verified-change-loop",
@@ -217,7 +218,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result["preview"]["status"], "PREVIEW")
         self.assertEqual((tree(self.home), tree(self.skills)), before)
 
-    def test_list_skills_returns_all_thirty_two(self):
+    def test_list_skills_returns_all_thirty_three(self):
         code, out = run_cli(["list-skills", "--json"])
         self.assertEqual(code, 0)
         skills = json.loads(out)

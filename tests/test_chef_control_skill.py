@@ -1,5 +1,6 @@
 """Offline CHEF Skill journal tests; no paid model calls."""
 import importlib.util
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,7 +8,16 @@ from pathlib import Path
 SCRIPT = Path(__file__).resolve().parents[1] / "skills" / "chef-control-center" / "scripts" / "events.py"
 spec = importlib.util.spec_from_file_location("chef_skill_events", SCRIPT)
 events = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(events)
+# Importing the skill's script must not write bytecode into the skill
+# directory: tools/skill_installer.py rejects packages containing
+# __pycache__, so a cached .pyc here would poison every later installer
+# test in the same process (and in CI).
+_dont_write_bytecode = sys.dont_write_bytecode
+sys.dont_write_bytecode = True
+try:
+    spec.loader.exec_module(events)
+finally:
+    sys.dont_write_bytecode = _dont_write_bytecode
 
 
 class EventJournalTests(unittest.TestCase):

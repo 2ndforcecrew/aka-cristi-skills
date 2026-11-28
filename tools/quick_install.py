@@ -1,6 +1,6 @@
 """Unified Codex install entry; read-only by default, --apply writes local files.
 
-Installs 32 Skills: 7 native skills from ``skills/`` plus 25 vendored skills
+Installs 33 Skills: 8 native skills from ``skills/`` plus 25 vendored skills
 from ``vendor/addy-agent-skills/skills/`` (Addy Osmani agent-skills, MIT,
 vendored by PR #66). The vendored ``interview-me`` is reference-only
 (native ``interview-me`` wins per docs/dedup-decisions.md) and is never
