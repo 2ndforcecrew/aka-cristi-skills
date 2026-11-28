@@ -22,13 +22,18 @@ def task_summary(db_path, limit=50):
         raise FileNotFoundError("existing regular SQLite database required")
     # SQLite URI mode=ro prevents database writes; live updates remain visible.
     uri = path.resolve().as_uri() + "?mode=ro"
-    with sqlite3.connect(uri, uri=True, timeout=2) as db:
+    db = sqlite3.connect(uri, uri=True, timeout=2)
+    try:
         db.execute("PRAGMA query_only=ON")
         tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         if "tasks" not in tables:
             return []
         rows = db.execute("SELECT task_id, status FROM tasks ORDER BY rowid DESC LIMIT ?", (limit,)).fetchall()
         return [{"task_id": str(task_id), "status": str(status)} for task_id, status in rows]
+    finally:
+        # Explicit close: relying on refcount dealloc leaves the file
+        # handle open on Windows, breaking callers that delete the DB.
+        db.close()
 
 
 
@@ -39,7 +44,8 @@ def task_detail(db_path, task_id):
     path = Path(db_path).expanduser()
     if not path.is_file() or path.is_symlink():
         raise FileNotFoundError("database missing")
-    with sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=2) as db:
+    db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=2)
+    try:
         db.execute("PRAGMA query_only=ON")
         tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         if "tasks" not in tables:
@@ -77,6 +83,10 @@ def task_detail(db_path, task_id):
                 "elapsed_seconds": round(max(timestamps)-min(timestamps), 2) if timestamps else None,
                 "retry": {"available": False, "reason": "requires authorized runtime execution"},
                 "approval": {"available": False, "reason": "approval backend not configured"}}
+    finally:
+        # Explicit close: relying on refcount dealloc leaves the file
+        # handle open on Windows, breaking callers that delete the DB.
+        db.close()
 
 
 def make_handler(db_path):
