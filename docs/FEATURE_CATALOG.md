@@ -199,16 +199,17 @@ python3 -m tools.chef_dual_engine --kind hybrid \
 
 ## 新增｜Host Runtime V0.4（独立宿主会话，不是原生子 Agent）
 
-**状态：实际 CLI 调用框架与离线测试已实现；外部用户的真实模型执行未验证。**
+**状态：实际 CLI 调用框架与离线测试已实现；外部用户的真实模型执行未验证。已实现并正在审查的代码候选，不属于已发布的 beta.3。**
 
 - Claude Code：`claude -p`、JSON result/session ID、Plan 模式。
 - Gemini CLI：`gemini -p`、stream-json 初始化与完成事件、Plan 模式。
 - OpenCode：`opencode run --agent plan --format json`、sessionID、step_finish。
 - 单独的 `tools.host_runtime`：默认拒绝推理，用户明确输入 `--authorize-inference` 才启动模型请求；缺 CLI、无会话证据、错误或超时不会标成 PASS。
 - 已集成 `tools.chef_dual_engine`：非 Codex 宿主在干净 Git 仓库中的独立克隆运行只读 Factory 建议、Studio、QA，沿用 SQLite、重试与恢复。
-- WorkBuddy / Hermes：真实安全的无界面 CLI Runner 仍 **NOT_RUN**；所有宿主的父子线程调度均 **NOT_VERIFIED**。
+- 跨宿主调度：`tools.host_runtime` 另为 CodeBuddy/WorkBuddy CLI、Claude、Gemini、OpenCode、Hermes 提供需要明确授权的 CLI 调用探针（`--allow-live` 才真实调用，不带该参数只返回脱敏预览）；Dual-Engine 的 Studio 和 QA 可在不同 Git 克隆内通过这些 CLI 工作，Factory 仍沿用 Codex 实验性隔离执行。
+- WorkBuddy / Hermes：已有需要额外权限确认（`--allow-host-permissions`）的 CLI 调度适配器，真实账号端到端仍未验证；所有宿主的父子线程调度均 **NOT_VERIFIED**。没有实际用户宿主账号的 Live E2E，CI 的 Mock 结果不计入真实激活验证。
 
-说明：[Host Runtime V0.4](HOST_RUNTIME_V04.md) · [CLI Adapter](../tools/host_runtime.py) · [测试](../tests/test_host_runtime.py)。
+说明：[Host Runtime V0.4](HOST_RUNTIME_V04.md) · [CLI Adapter](../tools/host_runtime.py) · [测试](../tests/test_host_runtime.py) · [跨宿主回归测试](../tests/test_chef_cross_host.py)。
 
 ## 当前安装究竟会部署哪些模块？
 
