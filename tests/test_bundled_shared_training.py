@@ -7,7 +7,7 @@ from tools import skill_installer
 
 ROOT = Path(__file__).resolve().parents[1]
 CHEF = ROOT / "skills" / "chef-orchestrator"
-RULES = ("TRAINING.md", "GLOBAL_WORK_RULES.md")
+RULES = ("rules/TRAINING.md", "rules/GLOBAL_WORK_RULES.md")
 
 
 class BundledSharedTrainingTest(unittest.TestCase):
@@ -15,10 +15,10 @@ class BundledSharedTrainingTest(unittest.TestCase):
         entry = (CHEF / "SKILL.md").read_text(encoding="utf-8")
         for name in RULES:
             with self.subTest(name=name):
-                self.assertIn("references/" + name, entry)
+                self.assertIn("references/shared-training/" + name, entry)
                 self.assertEqual(
-                    (CHEF / "references" / name).read_bytes(),
-                    (ROOT / "shared-training" / "rules" / name).read_bytes(),
+                    (CHEF / "references" / "shared-training" / name).read_bytes(),
+                    (ROOT / "shared-training" / name).read_bytes(),
                 )
 
     def test_install_and_verify_in_isolated_directory(self):
@@ -37,8 +37,8 @@ class BundledSharedTrainingTest(unittest.TestCase):
             )
             for name in RULES:
                 self.assertEqual(
-                    (dest / "chef-orchestrator" / "references" / name).read_bytes(),
-                    (ROOT / "shared-training" / "rules" / name).read_bytes(),
+                    (dest / "chef-orchestrator" / "references" / "shared-training" / name).read_bytes(),
+                    (ROOT / "shared-training" / name).read_bytes(),
                 )
             self.assertEqual(
                 skill_installer.inspect(CHEF, "directory", dest)["action"],
