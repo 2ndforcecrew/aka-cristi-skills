@@ -16,6 +16,7 @@ class ControlApiTests(unittest.TestCase):
                 db.execute("INSERT INTO tasks VALUES (?,?,?)",
                            ("task-123", '{"prompt":"SECRET","workspace":"/private/path"}', "IN_PROGRESS"))
                 db.commit()
+            db.close()  # Windows: release the file before TemporaryDirectory cleanup.
             rows = task_summary(path)
             self.assertEqual(rows, [{"task_id": "task-123", "status": "IN_PROGRESS"}])
             self.assertNotIn("SECRET", repr(rows))
@@ -33,6 +34,7 @@ class ControlApiTests(unittest.TestCase):
             path = Path(directory) / "legacy.sqlite3"
             with sqlite3.connect(path) as db:
                 db.execute("CREATE TABLE events (task_id TEXT, role TEXT, status TEXT, timestamp REAL, evidence TEXT)")
+            db.close()  # Windows: release the file before TemporaryDirectory cleanup.
             self.assertEqual(task_summary(path), [])
 
 
@@ -52,6 +54,7 @@ class ControlApiTests(unittest.TestCase):
                            ("safe-task", "factory", 1,
                             '{"status":"FAILED","reason":"timeout","output":"SECRET","workspace":"/secret"}'))
                 db.commit()
+            db.close()  # Windows: release the file before TemporaryDirectory cleanup.
             detail = task_detail(path, "safe-task")
             self.assertEqual(detail["elapsed_seconds"], 5.0)
             self.assertEqual(detail["attempts"][0]["reason"], "timeout")
