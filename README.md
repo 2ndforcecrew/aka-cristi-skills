@@ -61,6 +61,33 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd 
 
 上述命令启动预览式核心安装器，审查计划后输入 `INSTALL`。其他宿主及可选个人 Workspace、真实 Agent 验收请使用 [跨宿主安装与完整向导](#quick-start)，不默认执行付费模型调用或云端写入。
 
+**更新 / Update（仓有新内容后，同步已装的宿主）**
+
+**Codex · Windows PowerShell**
+
+~~~powershell
+Set-Location aka-cristi-skills; py -3 -m aka_skills update --apply
+~~~
+
+**Codex · macOS / Linux**
+
+~~~bash
+cd aka-cristi-skills && python3 -m aka_skills update --apply
+~~~
+
+`update` 会拉最新 main 再同步全部已发现宿主。已装 `aka-skills` 命令行（`pip install .`）时，`aka-skills update --apply` 效果相同。更新完重启宿主再生效：Codex 开新会话，WorkBuddy 要重启整个应用。详细用法（只预览、只更新某宿主）见下文「第 5 步」。
+
+**网页设计动效 / Web Motion**
+
+做网站先定方向再实现：视觉方向走 `visual-design`，实现走 `frontend-ui-engineering`。动效服务内容、引导注意力，不为动而动；移动端必测，`prefers-reduced-motion` 必须降级。
+
+- **滚动动效**：视差滚动 Parallax、滚动触发 Scroll-Triggered、滚动驱动 Scroll-Driven、水平滚动、滚动定位 Scroll Snapping、无限滚动、黏性定位 Sticky——先用中英对照表对齐名词再谈实现。
+- **动效选型**：23 个效果按目标速查——标题出现用淡入／分裂文字／打字机，展示产品用水平滚动／视差，讲故事用钉住／ScrollTrigger，按钮交互用悬停／按钮动画。
+- **视频遮罩**：视频透过自定义形状、字体或分层显示，成为页面构图的一部分（CSS clip-path、mask-image、SVG clipPath、background-clip: text）。
+- **加载转场**：只用一套——全屏 ink 面板从底部 wipe 上来，白色品牌 Logo 中央闪现，面板向上 wipe 出，总时长 500–700ms，冷冽 editorial，无 glow 无 spin 无 3D。
+
+动效完整选型手册见网页设计 skill（待更新）。
+
 **直接交给你的 Agent（需本地终端权限）：**
 
 > 请阅读 https://github.com/2ndforcecrew/aka-cristi-skills 的 Main 首页及共享训练规则，识别你的宿主和操作系统，检查 Git、Python、既有配置与冲突；使用仓库提供的相应安装命令，先展示变更计划并取得我的确认。安装后验证受管理文件及 CHEF Skill 内共享训练参考文件，重新开启会话并验证实际加载。禁止覆盖私人规则或伪造验收；没有终端权限时只提供指导。
