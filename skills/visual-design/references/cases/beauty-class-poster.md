@@ -1,4 +1,3 @@
-# Beauty Class 海報 — 黑底巨字 × 螢光綠筆觸：美容課程的時裝海報
 ---
 id: BEAUTY-CLASS-POSTER
 name: Beauty Class 海報 / Б'юті Клас — 美容課程宣傳海報
@@ -40,6 +39,7 @@ scene_relations:
   extra_strong: []
   extra_reference: []
 ---
+# Beauty Class 海報 — 黑底巨字 × 螢光綠筆觸：美容課程的時裝海報
 
 ## 元信息
 
