@@ -9,3 +9,4 @@ These are inspected reference analyses, not field-validated design capabilities.
 - [GD-0006](GD-0006.md): techwear.
 - [GD-0007](GD-0007.md): luxury minimalism.
 - [GD-0008](GD-0008.md): digital distortion editorial; selective image degradation, sharp wide typography, monochrome grain.
+- [beauty-class-poster](beauty-class-poster.md): Beauty Class beauty-course poster; black background, giant layered type, neon-green brush stroke; three-layer info hierarchy, white-outfit fashion photography.
