@@ -21,3 +21,29 @@ These are inspected reference analyses, not field-validated design capabilities.
 - [bioshock-green-emblem](bioshock-green-emblem.md): glowing green chrome emblem; music poster, slashed-O logotype, lime edge bars.
 - [poison-bottle-illustration](poison-bottle-illustration.md): green poison bottle illustration; giant 毒 character, skulls in liquid, black smoke.
 - [lifes-no-game](lifes-no-game.md): retro handheld console with octopus tentacles; cracked screen, glitch type, giant date.
+- [la-roche-posay-serum](la-roche-posay-serum.md): La Roche-Posay Vitamin C serum; pink gradient, two bottles on silver ribbon, serif italic title.
+- [woohoo-teaforfun](woohoo-teaforfun.md): WOOHOO 2021 tea brand case; orange cups on black, giant type, ribbon text, handwritten script.
+- [logitech-nebula-mouse](logitech-nebula-mouse.md): Logitech G gaming mouse; monochrome grey, natural props, giant background type, floating product.
+- [crystal-headphones](crystal-headphones.md): black headphones with crystal shards; grey tech poster, giant occluded type, futuristic.
+- [wireless-headphones-black](wireless-headphones-black.md): black wireless headphones; outline giant type, minimal, centred product.
+- [coca-cola-real-magic](coca-cola-real-magic.md): Coca-Cola Real Magic; brand red, glass bottle with ice, ghost watermark, icon selling points.
+- [ps5-dualsense-red](ps5-dualsense-red.md): PlayStation 5 DualSense; red controller on deep-red gradient, giant SONY background type.
+- [nike-acg-mountain-fly](nike-acg-mountain-fly.md): Nike ACG Mountain Fly Low; blue ground, floating pair on diagonal, orbit lines, colourway notes.
+- [sonera-headphones](sonera-headphones.md): SONERA wireless headphones; light three-panel editorial, neon-yellow CTA, detail close-ups.
+- [nano-banana-massage-gun](nano-banana-massage-gun.md): Nano Banana Pro massage gun; dark red-black, neon red rim light, minimal copy.
+- [russian-spec-posters](russian-spec-posters.md): Russian e-commerce spec posters (shaver, charging cable, hair dryer); big numbers, spec chips, light ground.
+- [pink-wireless-headphones](pink-wireless-headphones.md): pink wireless headphones; Russian copy, glass cards, carousel dots, 30-hour battery.
+- [airpods-max-editorial](airpods-max-editorial.md): AirPods Max editorial; light-grey three-section and purple vertical giant type variants.
+- [tennis-product](tennis-product.md): tennis product posters; Lacoste racket action shot and ball macro with spec callouts.
+- [aurora-chrome-headphones](aurora-chrome-headphones.md): Aurora Chrome concept headphones; iridescent chrome, aurora colours, five-panel layout.
+- [headphones-spec-panels](headphones-spec-panels.md): headphone spec panels (Sony WH-1000XM5, AirPods Max); four-panel layout, Russian copy, parameter icons.
+- [pe-nation-sportswear](pe-nation-sportswear.md): P.E NATION sportswear; model photography, giant Cyrillic title, colour-block jacket, size chart.
+- [puma-sneakers](puma-sneakers.md): PUMA chunky sneakers; grey ground, giant type, red-yellow-blue colour blocking, floating pair.
+- [apple-rumor-lineup](apple-rumor-lineup.md): Apple 8 New Products rumour concept; dark lineup, unverified product names, not an official release.
+- [apple-white-lineup](apple-white-lineup.md): Apple white product lineups; iPhone four colours, family circle, seven-colour iMac stack.
+- [lip-products](lip-products.md): lip products (rhode, Matte Cloud, Carslan); glossy vs matte, pink fruit, Russian copy, giant type.
+- [k-beauty-pink-serum-science](k-beauty-pink-serum-science.md): K-beauty pink serums; molecule and droplet science visuals, light pink ground.
+- [pink-serum-splash](pink-serum-splash.md): pink serum splash posters; liquid splash, bubbles, peach and droplet textures.
+- [laneige-lip-sleeping-mask](laneige-lip-sleeping-mask.md): LANEIGE Lip Sleeping Mask; four variants, fruit pairings, clock and fountain layouts.
+- [kiko-peach-blush](kiko-peach-blush.md): KIKO Milano velvet blush stick; nested in a peach, velvet touch, creamy glow.
+- [body-scrub-splash](body-scrub-splash.md): body scrubs; pink bath salt bubbles, coconut explosion, mango passionfruit splash.
