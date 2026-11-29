@@ -29,7 +29,7 @@
       "name": "chef-orchestrator",
       "phase": "Orchestrate",
       "route_note": "",
-      "sha256": "75dc2f6408f49322cf9a4b33cca6ced2c5736303f40c0a15c1aafa0b0261405c",
+      "sha256": "74140a6ad358b64ec1574817778667363acaf46e51254706a11fe32bdeebb418",
       "source": "native",
       "triggers": "Use when a task spans research, creative design, programming, automation, or multiple agents, or when the user asks CHEF to own the outcome rather than teach implementation."
     },
@@ -89,9 +89,9 @@
       "name": "visual-design",
       "phase": "Build",
       "route_note": "design direction and style judgement; engineering UI implementation goes to frontend-ui-engineering",
-      "sha256": "f2cf1a10f102c3378394e736d7fa2e37acc7b1059ca63cdd982e61ad259b8759",
+      "sha256": "d8a2b3a76b6826cb176dc03725b9677597baecdde67ced1e4f62a7cf8f7c1648",
       "source": "native",
-      "triggers": "Use when a user asks for visual direction, redesign, layout, typography, style analysis, or visual quality assurance."
+      "triggers": "Use when a user asks for visual direction, redesign, layout, typography, style analysis, or visual quality assurance. Also use when a Chinese brief mentions poster styles such as 巨字排版, 螢光色, 黑底, 古典雕像拼貼, 液態金屬, 賽博龐克, 塗鴉, or 黑金."
     },
     {
       "description": "Audits existing interfaces for WCAG 2.2 AA conformance and remediates the violations found.",

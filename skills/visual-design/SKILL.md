@@ -1,6 +1,6 @@
 ---
 name: visual-design
-description: Evaluate, design and independently review visual work across illustration, character and environment design, photography, brand identity, packaging, campaigns, editorial layouts, digital interfaces and motion graphics. Use when a user asks for visual direction, redesign, layout, typography, style analysis, or visual quality assurance.
+description: Evaluate, design and independently review visual work across illustration, character and environment design, photography, brand identity, packaging, campaigns, editorial layouts, digital interfaces and motion graphics. Use when a user asks for visual direction, redesign, layout, typography, style analysis, or visual quality assurance. Also use when a Chinese brief mentions poster styles such as 巨字排版, 螢光色, 黑底, 古典雕像拼貼, 液態金屬, 賽博龐克, 塗鴉, or 黑金.
 ---
 
 # Visual Design Skill
@@ -11,6 +11,8 @@ Turn a design brief into an intentional, buildable artifact with traceable aesth
 
 ## When to Use
 Select the production route below for each requested deliverable. Respect the user's supplied assets, likenesses, logo geometry and existing project constraints. For reference works, extract principles rather than copying distinctive layouts or copyrighted imagery. Never claim that a screenshot, browser test, or implementation exists without evidence.
+
+Trigger keywords: the description carries the recurring style terms from the case corpus (巨字排版, 螢光色, 黑底, 古典雕像拼貼, 液態金屬, 賽博龐克, 塗鴉, 黑金). Add a term only when a style actually misses triggering; do not stuff the description with every case tag.
 
 ## Process
 
