@@ -8,6 +8,7 @@ on:
       - 'tests/test_visual_design_evidence.py'
       - 'tools/visual_design_evidence.py'
       - 'tools/skill_validator.py'
+      - 'docs/visual-design-skill/reviews/**'
       - '.github/workflows/visual-design-skill.yml'
   workflow_dispatch:
 
