@@ -72,6 +72,15 @@ scene_relations:
 
 ## 字體技法（→ Typography）
 
+### 文字層級
+
+| 層級 | 內容 | 大細 / 角色 |
+|------|------|-------------|
+| 主標題 | NOT JUST CHROME / BYTE | 最大、最粗，全版主導 |
+| 描邊背景字 | 199X | 大而空，做背景氣氛 |
+| 品牌名 | FREE AI DESIGN STUDIO | 角落，粗白字 |
+| 微文案 | OBEY. OPERATE. OBSERVE. / SHE SEES THE WORLD IN WAVES / SHE WAS BORN FROM CODE, BUT DREAMS LIKE A HUMAN | 最細，講世界觀 |
+
 ### 巨字上下夾面——標題做框，人物做芯
 
 - **表現**：兩張都係巨字上下夾住人物面孔。變體 A 頂部係「NOT JUST」，底部係「CHROME」，兩行白色超大無襯線粗字把液態金屬面夾喺中間，面孔就係標題中間嗰個字；變體 B 巨字「BYTE」置底，B 字實心白、YTE 描邊空心，字高頂到版面約四分一，人物側面企喺字上面。標題唔係寫喺人物上面，而係人物鑲嵌喺標題入面。

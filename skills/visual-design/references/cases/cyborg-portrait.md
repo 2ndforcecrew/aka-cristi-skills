@@ -72,6 +72,15 @@ scene_relations:
 
 ## 字體技法（→ Typography）
 
+### 文字層級
+
+| 層級 | 內容 | 大細 / 角色 |
+|------|------|-------------|
+| 主標題 | NEURALIS / FLEX | 最大、最粗，全版主導 |
+| 日期 | NOVEMBER 2023 / 20 / 23 | 角落，作品編號 |
+| 品牌名 | D!CTION / SOUL | 置底，細字，簽名 |
+| 微文案 | If a cyborg could generate its own ghost, create a soul all by itself, just what would be the importance of being human then? / The soul is not confined to the flesh. It can exist in any form, even in a machine. | 最細，慢慢讀 |
+
 ### 巨字裁切——字大到出界先夠壓迫
 
 - **表現**：兩張嘅巨字都大到出界。變體 B 背景有幾隻紅色巨字，局部裁切——只見到字母嘅局部，成隻字睇唔晒，紅字大到頂滿成個版面，人物側面企喺字前面；變體 A 頂部「NEURALIS」描邊大字闊到頂滿版面，左右兩邊貼住邊。字唔係寫喺版入面，字係版本身，大到裝唔落。

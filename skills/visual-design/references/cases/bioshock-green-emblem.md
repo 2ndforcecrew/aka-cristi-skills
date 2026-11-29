@@ -72,6 +72,15 @@ source: user-supplied reference, inspected 2026-11-29; original excluded from di
 
 ## 字體技法（→ Typography）
 
+### 文字層級
+
+| 層級 | 內容 | 大細 / 角色 |
+|------|------|-------------|
+| 主標題 | 「BIOSHOCK」 | 最大、最粗，全版主導 |
+| 副標題 | 「MULTI-CORE VIRTUAL MACHINE」 / 「OVERWHELMING SENSE OF EXISTENCE」 / 「EMOTION　EVOLUTION　EBULLITION」 | 次大，輔助主標題 |
+| 品牌名 | 「MVM」 | 約標題四分一，置底收尾 |
+| 微文案 | 「RATING: IIIIIISION BIOSHOCK CELL」 / 「83.19\cybernetics_Code」 / 「17.216 A-S-S-C」 / 「364.0」 | 最細，做紋理，唔使讀 |
+
 ### 巨字 BIOSHOCK 斜線 O——一個字母就係標誌
 
 - **表現**：「BIOSHOCK」八個字母係白色超粗無襯線大寫，闊到頂滿版面下半部，係全版最大的字。其中「O」中間有一條斜線，好似禁制符號咁，一眼就認得。呢個斜線 O 係成張海報唯一的字母變形——其他七個字母全部正常，就係呢一個唔正常，先至夠搶眼。

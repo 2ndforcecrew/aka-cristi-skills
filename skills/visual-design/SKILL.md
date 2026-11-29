@@ -46,7 +46,7 @@ Record a source and permission context, observations and transferable design pri
 - source / medium / observation
 - typography / palette / grid / spacing / imagery / motion
 - transferable_principle / avoid_copying / confidence / applicable_context
-Keep source evidence distinct from generated interpretations. A reference is inspiration, not a template to reproduce.
+Keep source evidence distinct from generated interpretations. A reference is inspiration, not a template to reproduce. Case typography rule: record the text hierarchy as a table at the top of the case's typography section (columns 層級 | 內容 | 大細/角色 — 主標題 biggest and dominant, 副標題 secondary, 微文案 smallest, texture only), never as prose sentences.
 
 ## Output contract
 Provide: (a) chosen direction and rationale, (b) artifact or exact changed files, (c) DDR, (d) hard-check matrix, (e) aesthetic critique with actionable corrections, (f) known limitations, (g) next action. Keep the report concise and suited to the user's medium.

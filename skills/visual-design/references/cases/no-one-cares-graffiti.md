@@ -72,6 +72,14 @@ scene_relations:
 
 ## 字體技法（→ Typography）
 
+### 文字層級
+
+| 層級 | 內容 | 大細 / 角色 |
+|------|------|-------------|
+| 主標題 | NO / ONE / CARES | 最大、最粗，全版主導 |
+| 副標題 | NO ONE GIVES A F* | 次大，警戒帶重複 |
+| 微文案 | 「R RESTRICTED UNDER 17 REQUIRES ACCOMPANYING PARENT OR ADULT GUARDIAN」/「PARENTAL ADVISORY EXPLICIT CONTENT」/「JN478SWB0CASPERUB9AU」 | 最細，做標籤，唔使讀 |
+
 ### 塗鴉斜字壓面——三行大字斜切成版
 
 - **表現**：標題「NO ONE CARES」分三行斜放，由左上斜到右下：「NO」喺左上、「ONE」喺中左、「CARES」喺左下。三行字係黃色塗鴉體，筆觸粗、邊緣唔齊、有噴漆質感，字大到壓住雕像塊面——「NO」的 N 遮住雕像左額，「CARES」的 S 壓喺溶化形狀上面。標題唔係放喺空白位，係直接壓喺圖上面。

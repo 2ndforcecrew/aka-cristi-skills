@@ -73,6 +73,15 @@ source: user-supplied reference, inspected 2026-11-29; original excluded from di
 
 ## 字體技法（→ Typography）
 
+### 文字層級
+
+| 層級 | 內容 | 大細 / 角色 |
+|------|------|-------------|
+| 主標題 | 「LIFE'S」 / 「NO」 / 「GAME」 | 次大，三行 |
+| 日期錨點 | 「025-05-24.」 | 最大，底部錨點 |
+| 品牌名 | 「@CTRLDESIGN.JPG」 | 細，置頂 |
+| 勵志文案 | 「I am guilty of treating life like a game, but I am coming to realize that it's not even remotely similar.」 / 「Life is about so much more than the things of this world.」 | 最細，講道理 |
+
 ### 巨字三行標題加 NO 描邊——否定詞要最搶眼
 
 - **表現**：「LIFE'S NO GAME」分三行排：第一行「LIFE'S」係白色實心大字，第二行「NO」係描邊空心大字（得個框，入面透明），第三行「GAME」係白色實心大字。三行字號一樣、字重一樣，得「NO」一個詞唔同——描邊、空心、再加 glitch 錯位效果。「NO」係成句說話的否定詞，亦係成張海報的重點，唔同的處理令讀者第一眼就望住「NO」。

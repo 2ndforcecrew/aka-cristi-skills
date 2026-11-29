@@ -80,6 +80,15 @@ scene_relations:
 
 ## 字體技法（→ Typography）
 
+### 文字層級
+
+| 層級 | 內容 | 大細 / 角色 |
+|------|------|-------------|
+| 主標題 | DOESN'T MATTER / HOW IT ENDS / SPIDER-MEN / MULTI-VERSE / GG! | 最大、最粗，全版主導 |
+| 副標題 | WITH GREAT POWER COMES GREAT RESPONSIBILITY / ゲームオーバー | 次大，輔助主標題 |
+| 微文案 | 「88301」/「//20」/「①②⑤⑥⑦」/「GG MEANS 'GOOD GAME' IN MULTIPLAYER COMPETITIVE GAMES…」 | 最細，做紋理，唔使讀 |
+| 品牌名 | BRYANWKP | 豎排，固定簽名 |
+
 ### 巨字遮擋——標題畀圖像食咗一半，照讀得明
 
 - **表現**：三張都係同一個做法：標題字大到頂滿版闊，然後畀主角或者玻璃圓圈遮住一部分。「DOESN'T MATTER」的 D 字同「HOW IT ENDS」的 O 字畀磨砂圓圈遮住；「SPIDER-MEN」的 M 畀蜘蛛俠面罩遮住；「MULTI-VERSE」得返「MULTI」同半個「VERSE」。字就算遮咗一半，讀者都係一眼認到，因為 condensed 粗黑字形夠獨特，遮一半都夠認。
