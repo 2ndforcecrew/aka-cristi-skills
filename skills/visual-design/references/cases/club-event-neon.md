@@ -72,6 +72,15 @@ source: user-supplied reference, inspected 2026-11-29; original excluded from di
 
 ## 字體技法（→ Typography）
 
+### 文字層級
+
+| 層級 | 內容 | 大細 / 角色 |
+|------|------|-------------|
+| 主標題 | MYSTERY ROOM / DESI Saturday | 最大、最粗，全版主導 |
+| 品牌名 | BAILAMOS / INKA | 置頂，固定位置 |
+| 日期 | 26/09 thurs / 04 01 24 | 獨立一區，遠睇讀到 |
+| 微文案 | ALFRESCO & DANCE / FREE DRINKS FOR LADIES UNTIL 2AM / FREE ENTRY FOR LADIES/COUPLES ALL NIGHT & GENTS UNTIL 1AM / FOR MORE DETAILS / 7TH FLOOR, ALTUS BUILDING BALEWADI, BANER, PUNE / INKA DUBAI, 31 FLOOR, SOFITEL DOWNTOWN | 最細，資訊小字 |
+
 ### 雙層巨字活動名——兩層字講同一個活動
 
 - **表現**：兩張海報的活動名都用兩層字疊出嚟。變體 A（BAILAMOS）：上層係螢光綠裝飾字體「MYSTERY」，字母有缺口同襯線裝飾；下層係白色超粗無襯線「ROOM」，字高頂到版面一半闊。變體 B（INKA）：上層係白色超粗無襯線「DESI」，下層係橙色手寫筆觸「Saturday」斜斜掃過 DESI 底部。兩層字字體、顏色、質感完全唔同，但講緊同一個活動名。
