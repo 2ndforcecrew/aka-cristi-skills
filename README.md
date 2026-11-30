@@ -26,8 +26,6 @@
 | **07** | **07** |
 | 安装、验证、状态、调用 | 列出、读取、预览、验证 |
 
-**NEW — 2026-11-26 · PR #66 已合併**：Addy Osmani agent-skills 全量引入，34 个能力走同一安装器、同一路由、同一载入索引。
-
 </div>
 
 > **THINK. ACT. SOLVE. VERIFY. LEARN.**
