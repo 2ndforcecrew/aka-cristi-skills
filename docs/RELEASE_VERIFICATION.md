@@ -6,6 +6,8 @@
 
 `tools.release_package` 只打包指定的 40 位 Git commit 中已提交的普通文件，不读取未提交内容、Git 内部文件或用户家目录。固定文件顺序、1980 ZIP 时间戳、Unix 模式与 ZIP_STORED 字节格式，使相同提交与版本的输出可重复。清单记录版本、源提交、SHA-256、Python 要求与目标平台；平台字段表示源码工具的目标范围，不表示真实用户验收通过。
 
+打包时仅忽略上游 `vendor/addy-agent-skills/.opencode/skills` 中目标为 `../skills/` 的已提交符号链接。CHEF 从实际的 `vendor/addy-agent-skills/skills/` 目录读取技能，该目录完整保留。发现其他符号链接或该链接的目标变化时，打包失败。
+
 `.github/workflows/release-candidate.yml` 仅允许本仓库 `feat/chef-six-gates-20261115` 的 push，以及 `main` 或该分支上的手动运行。固定 SHA 的官方 Actions 对 ZIP 和清单生成 GitHub OIDC / Sigstore SLSA provenance，并保存为 30 天有效的 Actions 候选产物。签名只证明来源，不能替代代码审查、恶意代码扫描或独立验收。签名权限仅存在于此候选 job；无 PR 签名、无 `contents: write`、无发布 Release 或部署步骤。
 
 ## 打包与核验
@@ -23,7 +25,7 @@ python -m tools.verify_release ./candidate/aka-cristi-skills-0.3.0-rc.1.zip --ex
 
 SHA-256 与提交 pin 必须来自审查决定或已经验证的候选信息。与 ZIP 一起下载的任意清单本身不构成信任；该工作流也对清单生成 attestation。缺省省略 `--bundle` 时由官方 `gh` 查询该制品的 attestation；不自行接受下载重定向或执行网络内容。
 
-Python 3.11+。ZIP 解包限制总大小/条目数，拒绝路径穿越、符号链接、重复与大小写冲突名称、Windows 保留名或非法路径，并仅创建新目录。先验证完整 ZIP，再解包同一 SHA-256 字节快照；失败不替换原始目录。
+Python 3.11+。ZIP 文件上限为 34 MiB，解包内容上限为 32 MiB 与 2,000 个条目。解包拒绝路径穿越、符号链接、重复与大小写冲突名称、Windows 保留名或非法路径，并仅创建新目录。先验证完整 ZIP，再解包同一 SHA-256 字节快照；失败不替换原始目录。macOS 和 Linux 解包仅从 ZIP 恢复文件所有者的执行权限，供启动器使用。
 
 ## Windows 引导
 
