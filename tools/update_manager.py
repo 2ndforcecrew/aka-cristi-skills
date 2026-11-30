@@ -1,0 +1,49 @@
+"""Unified CLI for release discovery, configuration updates and installer staging."""
+import argparse
+import json
+from pathlib import Path
+import urllib.error
+import zipfile
+from aka_skills import __version__
+from tools import release_discovery, managed_update, installer_update
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="action", required=True)
+    check = sub.add_parser("check")
+    check.add_argument("--current", default=__version__)
+    for action in ("configuration", "installer"):
+        p = sub.add_parser(action)
+        p.add_argument("archive", type=Path)
+        p.add_argument("--expected-commit", required=True)
+        p.add_argument("--expected-sha256", required=True)
+        p.add_argument("--bundle", type=Path)
+        p.add_argument("--apply", action="store_true")
+        if action == "configuration":
+            p.add_argument("--codex-home", type=Path, required=True)
+            p.add_argument("--skills-root", type=Path, required=True)
+        else:
+            p.add_argument("--versions-root", type=Path, required=True)
+            p.add_argument("--current", default=__version__)
+    a = parser.parse_args(argv)
+    try:
+        if a.action == "check":
+            result = release_discovery.discover(a.current)
+        elif a.action == "configuration":
+            result = managed_update.update(a.archive, a.expected_commit, a.expected_sha256,
+                a.codex_home, a.skills_root, apply=a.apply, bundle=a.bundle)
+        else:
+            result = installer_update.stage(a.archive, a.expected_commit, a.expected_sha256,
+                a.versions_root, current=a.current, apply=a.apply, bundle=a.bundle)
+    except urllib.error.HTTPError as exc:
+        result = {"status": "NO_PUBLIC_RELEASE" if a.action == "check" and exc.code == 404 else "BLOCKED"}
+    except (OSError, ValueError, KeyError, TypeError, SyntaxError, zipfile.BadZipFile):
+        result = {"status": "BLOCKED"}
+    print(json.dumps(result, indent=2))
+    return 0 if result["status"] in ("UPDATE_AVAILABLE", "NO_NEWER_RELEASE",
+        "NO_PUBLIC_RELEASE", "PREVIEW", "FILES_VERIFIED", "INSTALLER_STAGED") else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
