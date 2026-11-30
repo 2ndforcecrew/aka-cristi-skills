@@ -8,6 +8,7 @@ import signal
 import sqlite3
 import stat
 import subprocess
+import sys
 import time
 import uuid
 from pathlib import Path
@@ -272,7 +273,8 @@ def _git(workspace, *args):
 
 def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                 host="codex", authorize_inference=False, studio_host=None,
-                qa_host=None, consent_live=False, allow_host_permissions=False):
+                qa_host=None, consent_live=False, allow_host_permissions=False,
+                auto_recover=False, deliver_unittest=False):
     """Durable isolated proposals; never grants release or QA acceptance.
 
     Recovery is explicit, limited to three attempts per role, and starts failed
@@ -370,7 +372,9 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
         results = {}
         previous = workspace
         status = "REVIEW_REQUIRED"
-        for role in roles:
+        role_index = 0
+        while role_index < len(roles):
+            role = roles[role_index]
             rows = db.execute("SELECT attempt, result FROM attempts WHERE task_id=? AND role=? ORDER BY attempt", (task_id, role)).fetchall()
             if rows and json.loads(rows[-1][1])["status"] == "COMPLETED":
                 result = json.loads(rows[-1][1])
@@ -382,6 +386,7 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                     raise ValueError("resume artifact missing or modified")
                 results[role] = result
                 previous = Path(result["workspace"])
+                role_index += 1
                 continue
             if len(rows) >= 3:
                 status = "BLOCKED"
@@ -408,6 +413,8 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                 _git(target, "checkout", "--detach", "--quiet")
                 baseline = _git(target, "rev-parse", "HEAD").decode().strip()
                 text = json.dumps(handoff, ensure_ascii=False) + "\nInspect prior deliverables. " + prompt
+                if role == "qa" and deliver_unittest:
+                    text += "\nFor explicitly authorized local delivery, conclude with a standalone CHEF_QA_VERDICT: PASS or CHEF_QA_VERDICT: FAIL line. PASS requires actual independent tests and diff inspection; uncertain evidence is FAIL."
                 if selected_host == "codex":
                     result = run_codex(role, text, target, timeout,
                                        sandbox="workspace-write" if role == "factory" else "read-only")
@@ -457,13 +464,22 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
             db.execute("INSERT INTO events VALUES (?,?,?,?,?)", (task_id, role, result["status"], time.time(), json.dumps(result)))
             db.commit()
             if result["status"] != "COMPLETED":
+                if (auto_recover and attempt < 3 and selected_host == "codex"
+                        and result.get("reason") == "timeout"):
+                    record(db, task_id, role, "AUTO_RETRY", json.dumps({"attempt": attempt, "reason": "timeout"}))
+                    continue
                 status = "BLOCKED"
                 break
             previous = target
+            role_index += 1
+        delivery = {"status": "NOT_REQUESTED"}
+        if deliver_unittest and status == "REVIEW_REQUIRED":
+            delivery = deliver_verified_unittest(workspace, head, results, timeout)
+            record(db, task_id, "delivery", delivery["status"], json.dumps(delivery))
         db.execute("UPDATE tasks SET status=? WHERE task_id=?", (status, task_id))
         db.commit()
         return dict(task_id=task_id, status=status, results=results,
-                    qa=results.get("qa", "NOT_RUN"), release="BLOCKED",
+                    qa=results.get("qa", "NOT_RUN"), release="BLOCKED", delivery=delivery,
                     host=(host if not cross_host else
                           (studio if studio == qa else "multi-host")),
                     native_child_agents=(
@@ -482,6 +498,56 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
         db.close()
         if lock is not None:
             lock.close()
+
+
+def deliver_verified_unittest(workspace, head, results, timeout):
+    """Opt-in local delivery only; never publishes, merges or grants release."""
+    factory = results.get("factory", {})
+    qa = results.get("qa", {})
+    studio = results.get("studio", {})
+    if (factory.get("status") != "COMPLETED" or studio.get("status") != "COMPLETED"
+            or qa.get("status") != "COMPLETED"):
+        return {"status": "BLOCKED", "reason": "required independent roles incomplete"}
+    verdicts = [line.strip() for line in qa.get("output", "").splitlines()
+                if line.strip().startswith("CHEF_QA_VERDICT:")]
+    if verdicts != ["CHEF_QA_VERDICT: PASS"]:
+        return {"status": "BLOCKED", "reason": "explicit independent QA verdict missing"}
+    try:
+        artifact = Path(factory["patch"])
+        patch = artifact.read_bytes()
+        if not patch or hashlib.sha256(patch).hexdigest() != factory["patch_sha256"]:
+            return {"status": "BLOCKED", "reason": "missing or changed factory patch"}
+        snapshot = Path(qa["workspace"])
+        if (_git(snapshot, "status", "--porcelain")
+                or _git(snapshot, "rev-parse", "HEAD").decode().strip() != qa["snapshot"]
+                or _git(snapshot, "diff", "--binary", head, "HEAD") != patch):
+            return {"status": "BLOCKED", "reason": "QA snapshot does not match factory patch"}
+        env = os.environ.copy()
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+        # Explicit opt-in authorizes local execution of the project's unittest suite.
+        command = [sys.executable, "-B", "-m", "unittest", "discover", "-v"]
+        test = subprocess.run(command, cwd=snapshot, env=env, capture_output=True,
+                              text=True, timeout=timeout)
+        evidence = (test.stdout + "\n" + test.stderr)[-4000:]
+        import re
+        count = re.search(r"Ran (\d+) tests? in", evidence)
+        if test.returncode or not count or int(count.group(1)) == 0:
+            return {"status": "BLOCKED", "reason": "local unittest verification failed", "output": evidence}
+        if (_git(snapshot, "status", "--porcelain")
+                or _git(snapshot, "rev-parse", "HEAD").decode().strip() != qa["snapshot"]
+                or _git(workspace, "status", "--porcelain")
+                or _git(workspace, "rev-parse", "HEAD").decode().strip() != head):
+            return {"status": "BLOCKED", "reason": "workspace or QA snapshot changed"}
+        # Git apply is all-or-nothing without --reject; stage for explicit human review.
+        cmd = ["git", "-C", str(workspace), "apply", "--index"]
+        subprocess.run(cmd + ["--check", "-"], input=patch, capture_output=True, check=True, timeout=60)
+        subprocess.run(cmd + ["-"], input=patch, capture_output=True, check=True, timeout=60)
+        actual = _git(workspace, "diff", "--cached", "--binary", head)
+        return {"status": "DELIVERED" if actual == patch else "BLOCKED",
+                "reason": "local staged patch verified" if actual == patch else "post-apply diff mismatch",
+                "test_output": evidence, "committed": False, "published": False}
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+        return {"status": "BLOCKED", "reason": type(exc).__name__}
 
 
 def main():
@@ -503,6 +569,8 @@ def main():
     parser.add_argument("--db", type=Path, default=None)
     parser.add_argument("--timeout", type=int, default=300)
     parser.add_argument("--resume", help="Explicitly retry a durable task ID (maximum 3 attempts per role)")
+    parser.add_argument("--auto-recover", action="store_true", help="Retry Codex timeouts within the existing three-attempt limit")
+    parser.add_argument("--deliver-unittest", action="store_true", help="Authorize local unittest execution and staged delivery after independent QA PASS")
     args = parser.parse_args()
     if not 1 <= args.timeout <= 3600:
         parser.error("timeout must be 1..3600")
@@ -516,7 +584,8 @@ def main():
                          authorize_inference=args.authorize_inference,
                          studio_host=args.studio_host, qa_host=args.qa_host,
                          consent_live=args.allow_live,
-                         allow_host_permissions=args.allow_host_permissions)
+                         allow_host_permissions=args.allow_host_permissions,
+                         auto_recover=args.auto_recover, deliver_unittest=args.deliver_unittest)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["status"] == "REVIEW_REQUIRED" else 2
 
