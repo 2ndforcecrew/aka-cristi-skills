@@ -4,35 +4,26 @@
 
 **FROM EXPERIENCE TO CAPABILITY｜Transformer l'expérience de collaboration en capacité réutilisable**
 
-## À propos du projet
+## Positionnement｜Système de collaboration et de capacités pour agents IA
 
-AKA.CRISTI Skills est un ensemble public, vérifiable et installable localement de **Skills de flux de travail pour agents IA**, accompagné d'un installateur sécurisé et de la configuration de collaboration CHEF pour Codex. L'objectif est que l'IA, face à une tâche complexe, ne se contente pas de proposer des suggestions, mais suive une méthode de travail : « objectif clair → vérification de l'environnement → exécution répartie → vérification des résultats → reprise sur erreur → consignation de l'expérience réutilisable ».
+AKA.CRISTI n'est pas seulement une collection de Skills. C'est un système de collaboration et de capacités pour agents IA, organisé autour de **CHEF Orchestrator**. Il réunit des règles de travail partagées, des rôles d'agents spécialisés, des Skills réutilisables, les workflows Factory × Studio, des outils CLI / MCP et des adaptateurs multi-hôtes. Il relie compréhension de la demande, planification, exécution coordonnée, vérification indépendante, reprise après erreur et capitalisation de l'expérience.
 
-**À distinguer :** une Skill est une description et une procédure qui guident la façon de travailler d'un Agent, **ce n'est pas un cerveau IA autonome**. Elle n'obtient pas non plus automatiquement les identifiants de GitHub, Codex, Hermes, Claude ou d'autres services. La possibilité réelle d'appeler un Agent dépend de la version de l'hôte, des connexions d'outils et des autorisations sur votre machine.
+**FROM EXPERIENCE TO CAPABILITY.** Transformer les expériences de collaboration humain-IA vérifiées en capacités installables, traçables, réutilisables et perfectibles.
 
-Ce dépôt est une version de distribution publique, séparée du dépôt de développement privé d'AKA.CRISTI. Aucune règle de travail privée, information de compte, donnée client ou historique privé n'y est publiée.
+### Aperçu des capacités de la branche Main
 
-## Version publique actuelle : Beta Codex disponible
+- 22 règles de formation partagées + 12 chapitres de règles globales
+- 34 Skills (8 natives + 26 intégrées) : 33 installables et 1 de référence
+- 4 rôles d'agents spécialisés, 7 sous-commandes CLI et 7 outils MCP
+- CHEF Orchestrator, Factory × Studio, création et validation de Skills, installateur, adaptateurs d'hôtes et modules Runtime en développement
 
-**[v1.0.0-beta.2](https://github.com/2ndforcecrew/aka-cristi-skills/releases/tag/v1.0.0-beta.2)** est une version de test publique. Elle inclut les règles CHEF, quatre Skills, quatre configurations de rôles Codex, un installateur graphique Windows et une commande unifiée Windows/macOS/Ubuntu. **Les CI des trois systèmes, la compilation de l'EXE et la provenance GitHub sont validées.** Les essais d'installation indépendants et l'exécution réelle des quatre agents restent à vérifier.
+### Release publiée et branche Main
 
-Prérequis : Git et Python 3.11+. Les modifications sont prévisualisées ; saisir `INSTALL` autorise leur application.
+La version stable publiée est **v1.0.0**. La branche Main contient des évolutions intégrées après cette Release ; les capacités les plus récentes de Main ne sont donc pas nécessairement présentes dans l'archive v1.0.0. Consultez les [GitHub Releases](https://github.com/2ndforcecrew/aka-cristi-skills/releases) avant de choisir une version.
 
-Windows PowerShell :
+**Limites à connaître :** une Skill ou une règle guide le travail d'un Agent ; ce n'est pas une IA autonome et cela ne fournit pas automatiquement des identifiants tiers. Une installation réussie ne prouve pas le démarrage réel d'un Agent. Les tests CI, Mock et hors ligne ne remplacent pas une validation E2E sur un hôte externe. Voir le [catalogue des fonctionnalités](docs/FEATURE_CATALOG.md) et les dossiers de validation associés.
 
-```powershell
-git clone https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($LASTEXITCODE -ne 0) { throw 'Clone failed' }; cd aka-cristi-skills; git checkout v1.0.0-beta.2; if ($LASTEXITCODE -ne 0) { throw 'Tag checkout failed' }; py -3 -m tools.quick_install --interactive
-```
-
-macOS / Ubuntu / Linux :
-
-```bash
-git clone https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && git checkout v1.0.0-beta.2 && python3 -m tools.quick_install --interactive
-```
-
-`FILES_VERIFIED` prouve seulement l'intégrité des fichiers, pas l'activation réelle des agents. L'EXE ne porte pas de signature Authenticode. Vérifier sa provenance et utiliser un environnement isolé.
-
-**À propos des anciens scans :** l'ancienne mention `DO_NOT_INSTALL` et les constats SkillSpector concernent un ancien instantané du code, non une évaluation actuelle de la Beta. SkillSpector n'est pas obligatoire pour installer ni publier. Les [résultats historiques](docs/SECURITY_REVIEW_2026-11-15.md) sont conservés sans affirmer que tous les constats sont des vulnérabilités ou des faux positifs.
+Ce dépôt est la distribution publique ; il n'a pas vocation à contenir des règles privées, des identifiants ou des données clients.
 
 ## 1. Fonctionnalités principales
 
