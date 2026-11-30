@@ -1,0 +1,149 @@
+"""Preview-first CHEF dependency and installation coordinator.
+
+Run from a reviewed source checkout. No system-wide Python changes, no TLS
+bypass, no model quota, no account changes. OS bootstrap is a separate layer.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import ssl
+import subprocess
+import sys
+import tempfile
+
+from tools import quick_install
+
+ROOT = Path(__file__).resolve().parents[1]
+PROFILES = ("core", "pytest", "node-test", "mcp", "all")
+
+
+def python_in(root):
+    return root / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+
+
+def locate_codex():
+    found = shutil.which("codex")
+    if found:
+        return found
+    if sys.platform == "darwin":
+        bundled = Path("/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex")
+        if bundled.is_file() and os.access(bundled, os.X_OK):
+            return str(bundled)
+    return None
+
+
+def plan(profile):
+    if profile not in PROFILES:
+        raise ValueError("unknown profile")
+    paths = ssl.get_default_verify_paths()
+    return {
+        "os": platform.system(), "arch": platform.machine(),
+        "python": sys.executable, "python_supported": sys.version_info >= (3, 11),
+        "git": shutil.which("git"), "codex": locate_codex(),
+        "node": shutil.which("node"),
+        "ssl_default_cafile": paths.cafile,
+        "ssl_default_capath": paths.capath,
+        "profile": profile,
+        "requires_node": profile in ("node-test", "all"),
+        "requires_pytest": profile in ("pytest", "all"),
+        "requires_mcp": profile in ("mcp", "all"),
+    }
+
+
+def call(argv, *, timeout=300):
+    print("[CHEF] " + str(Path(argv[0]).name) + ": " + " ".join(argv[1:]), file=sys.stderr, flush=True)
+    try:
+        cp = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True,
+                            errors="replace", timeout=timeout, check=False)
+        return cp.returncode == 0, (cp.stdout + "\n" + cp.stderr)[-4000:]
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, type(exc).__name__
+
+
+def setup(*, profile="core", apply=False, codex_home=None, skills_root=None):
+    report = {"environment": plan(profile), "status": "PREVIEW", "activation": "NOT_RUN"}
+    env = report["environment"]
+    report["configuration"] = quick_install.execute(codex_home=codex_home, skills_root=skills_root)
+    if not apply:
+        return report
+    missing = [name for name in ("git", "codex") if not env[name]]
+    if not env["python_supported"]:
+        missing.append("python>=3.11")
+    if env["requires_node"] and not env["node"]:
+        missing.append("node")
+    if missing:
+        report.update(status="DEPENDENCY_REQUIRED", missing=missing)
+        return report
+    # Every dependency environment is isolated. Never replace an existing env.
+    # Keep successful env at its original path: venv launchers are not relocatable.
+    runtime = None
+    keep = False
+    try:
+        if env["requires_pytest"] or env["requires_mcp"]:
+            runtime = Path(tempfile.mkdtemp(prefix="chef-runtime-", dir=str(Path.home())))
+            ok, details = call([sys.executable, "-m", "venv", str(runtime)])
+            py = str(python_in(runtime))
+            if ok:
+                packages = []
+                if env["requires_pytest"]:
+                    packages.append("pytest>=8,<10")
+                if env["requires_mcp"]:
+                    packages.append(str(ROOT) + "[mcp]")
+                ok, details = call([py, "-m", "pip", "--isolated", "install",
+                                    "--index-url", "https://pypi.org/simple",
+                                    "--disable-pip-version-check", "--retries", "1", *packages])
+            if not ok:
+                report.update(status="DEPENDENCY_INSTALL_FAILED",
+                              diagnostic="TLS_VERIFY_FAILED" if "CERTIFICATE_VERIFY_FAILED" in details else "INSTALL_FAILED",
+                              detail=details)
+                return report
+            for module in (["pytest"] if env["requires_pytest"] else []) + (["mcp.server.fastmcp"] if env["requires_mcp"] else []):
+                ok, details = call([py, "-c", "import " + module])
+                if not ok:
+                    report.update(status="DEPENDENCY_VERIFY_FAILED", detail=details)
+                    return report
+            report["runtime_python"] = py
+        ok, details = call([env["codex"], "--version"], timeout=30)
+        if not ok:
+            report.update(status="CODEX_PROBE_FAILED", detail=details)
+            return report
+        if env["requires_node"]:
+            ok, details = call([env["node"], "--version"], timeout=30)
+            if not ok:
+                report.update(status="NODE_PROBE_FAILED", detail=details)
+                return report
+        result = quick_install.execute(apply=True, codex_home=codex_home, skills_root=skills_root)
+        report["configuration"] = result
+        report["status"] = result["status"]
+        keep = result["status"] == "FILES_VERIFIED"
+        if keep:
+            ok, _ = call([env["codex"], "login", "status"], timeout=30)
+            report["login"] = "SIGNED_IN" if ok else "SIGN_IN_REQUIRED_OR_UNAVAILABLE"
+        return report
+    finally:
+        if runtime is not None and not keep:
+            shutil.rmtree(runtime)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--profile", choices=PROFILES, default="core")
+    parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--codex-home", type=Path)
+    parser.add_argument("--skills-root", type=Path)
+    args = parser.parse_args(argv)
+    try:
+        report = setup(**vars(args))
+    except (OSError, ValueError, KeyError) as exc:
+        report = {"status": "BLOCKED", "reason": type(exc).__name__, "detail": str(exc)}
+    print(json.dumps(report, ensure_ascii=True, indent=2))
+    return 0 if report["status"] in ("PREVIEW", "FILES_VERIFIED") else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
