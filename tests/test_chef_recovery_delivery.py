@@ -112,5 +112,70 @@ class RecoveryDeliveryTests(unittest.TestCase):
         self.assertEqual(self.git("status", "--porcelain"), b"")
 
 
+    def test_preflight_failure_preserves_attempt_budget(self):
+        with patch.object(chef, "codex_preflight", return_value={"status": "FAILED"}):
+            result = self.run_task(timeout=10, preflight=True, auto_recover=True)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(self.calls, [])
+        with closing(sqlite3.connect(self.db)) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM attempts").fetchone()[0], 0)
+
+    def test_network_retry_has_separate_budget(self):
+        original = self.fake
+        def flaky(role, prompt, workspace, timeout, **kwargs):
+            if role == "qa" and self.calls.count("qa") < 3:
+                self.calls.append(role)
+                if self.calls.count("qa") == 1:
+                    return {"status": "FAILED", "reason": "network transport failure",
+                            "failure_class": "NETWORK"}
+                return {"status": "FAILED", "reason": "timeout"}
+            return original(role, prompt, workspace, timeout, **kwargs)
+        with patch.object(chef, "run_codex", side_effect=flaky):
+            result = chef.orchestrate("hybrid", "fix addition", self.repo, self.db,
+                                      timeout=10, auto_recover=True, deliver_unittest=True)
+        self.assertEqual(result["delivery"]["status"], "DELIVERED")
+        self.assertEqual(self.calls.count("qa"), 4)
+        self.assertIn(b"return a+b", self.git("diff", "--cached"))
+
+    def test_network_budget_stops_automatic_retry(self):
+        original = self.fake
+        def offline(role, prompt, workspace, timeout, **kwargs):
+            if role == "qa":
+                self.calls.append(role)
+                return {"status": "FAILED", "reason": "network transport failure",
+                        "failure_class": "NETWORK"}
+            return original(role, prompt, workspace, timeout, **kwargs)
+        with patch.object(chef, "run_codex", side_effect=offline):
+            first = chef.orchestrate("hybrid", "fix addition", self.repo, self.db,
+                                     timeout=10, auto_recover=True, deliver_unittest=True)
+        self.assertEqual(first["status"], "BLOCKED")
+        self.assertEqual(self.calls.count("qa"), 2)
+        second = self.run_task(timeout=10, task_id=first["task_id"],
+                               deliver_unittest=True, auto_recover=True)
+        self.assertEqual(second["delivery"]["status"], "DELIVERED")
+        self.assertEqual(self.calls.count("qa"), 3)
+
+    def test_transport_classifier_ignores_agent_prose(self):
+        self.assertTrue(chef._network_failure([{"type": "error",
+                        "message": "Transport channel closed"}], ""))
+        self.assertFalse(chef._network_failure([{"type": "item.completed",
+                         "item": {"type": "agent_message", "text": "connection failed"}}], ""))
+
+    def test_verdict_only_from_final_agent_message(self):
+        event = lambda text: {"type": "item.completed",
+                              "item": {"type": "agent_message", "text": text}}
+        result = {"output": "CHEF_QA_VERDICT: PASS",
+                  "events": [event("CHEF_QA_VERDICT: PASS"), event("Review incomplete")]}
+        self.assertEqual(chef._qa_verdict_lines(result), [])
+
+    def test_delivery_rejects_duplicate_thread_identity(self):
+        result = self.run_task(timeout=10, auto_recover=True)
+        result["results"]["qa"]["thread_ids"] = result["results"]["factory"]["thread_ids"]
+        head = self.git("rev-parse", "HEAD").decode().strip()
+        delivery = chef.deliver_verified_unittest(self.repo, head, result["results"], 10)
+        self.assertEqual(delivery["status"], "BLOCKED")
+        self.assertEqual(self.git("status", "--porcelain"), b"")
+
+
 if __name__ == "__main__":
     unittest.main()
