@@ -1,7 +1,7 @@
 """Stage an independently pinned installer release without replacing running code.
 
-The returned source directory is a side-by-side installer candidate. No code
-from the archive is executed here, and the existing installer is unchanged.
+The candidate is staged side by side. Explicit activation permits a bounded
+CLI smoke test; the running installer is never overwritten.
 """
 import json
 import hashlib
@@ -37,9 +37,12 @@ def stage(archive, commit, digest, root, *, current, apply=False, bundle=None, a
         root.mkdir(parents=True, exist_ok=True)
         with txn.installation_lock(root):
             if destination.exists():
-                raise ValueError("Installer candidate already exists")
-            # Reverify and extract directly on destination volume; never overwrite.
-            verify_release.extract_archive(archive, commit, destination, digest)
+                if tree_digest(destination) != tree_digest(source):
+                    raise ValueError("Existing installer candidate differs from verified release")
+            else:
+                verify_release.extract_archive(archive, commit, destination, digest)
+            if tree_digest(destination) != tree_digest(source):
+                raise ValueError("Staged installer differs from verified release")
             if activate:
                 return _activate_locked(root, destination, version, commit, digest, current, report)
     report.update(status="INSTALLER_STAGED", version=version,
@@ -77,22 +80,16 @@ def _read_active(root):
 def _activate_locked(root, destination, version, commit, digest, current, report):
     previous = _read_active(root)
     floor = max(txn.version_key(current),
-                txn.version_key(previous["version"]) if previous else (0, 0, 0))
+                txn.version_key(previous.get("highest_version", previous["version"])) if previous else (0, 0, 0))
     if txn.version_key(version) <= floor:
         raise ValueError("Installer activation would downgrade or reuse version")
     tree = tree_digest(destination)
-    # Only the just-verified archive is executed, in its own process. No apply.
-    try:
-        cp = subprocess.run([sys.executable, "-I", "-B", "-c",
-            "import sys,runpy;sys.path.insert(0,sys.argv.pop(1));runpy.run_module('tools.smart_install',run_name='__main__')",
-            str(destination), "--help"], cwd=destination, capture_output=True,
-            timeout=30, check=False)
-        if cp.returncode or tree_digest(destination) != tree:
-            raise ValueError("Candidate smoke test failed")
-    except (OSError, ValueError, subprocess.TimeoutExpired):
-        return {**report, "status": "INSTALLER_SMOKE_FAILED", "previous_preserved": True}
+    diagnosis = smoke(destination, tree)
+    if diagnosis != "PASS":
+        return {**report, "status": "INSTALLER_SMOKE_FAILED", "diagnosis": diagnosis,
+                "previous_preserved": True}
     record = {"version": version, "source_commit": commit, "sha256": digest,
-              "tree_sha256": tree, "previous": previous}
+              "tree_sha256": tree, "previous": previous, "highest_version": version}
     txn._save(root / "active.json", record)
     return {**report, "status": "INSTALLER_ACTIVATED", "version": version,
             "activation": "CLI_SMOKE_ONLY", "previous_preserved": True}
@@ -108,3 +105,78 @@ def active_source(root):
     if not source.is_dir() or tree_digest(source) != record["tree_sha256"]:
         raise ValueError("Active installer tree changed")
     return source
+
+
+def smoke(source, expected):
+    """Read-only startup probe; no replay of a mutating installer."""
+    try:
+        if tree_digest(source) != expected:
+            return "TREE_CHANGED"
+        cp = subprocess.run([sys.executable, "-I", "-B", "-c",
+            "import sys,runpy;sys.path.insert(0,sys.argv.pop(1));runpy.run_module('tools.smart_install',run_name='__main__')",
+            str(source), "--help"], cwd=source, capture_output=True,
+            timeout=30, check=False)
+        if tree_digest(source) != expected:
+            return "TREE_CHANGED"
+        return "PASS" if cp.returncode == 0 else "STARTUP_EXIT_NONZERO"
+    except subprocess.TimeoutExpired:
+        return "STARTUP_TIMEOUT"
+    except (OSError, ValueError):
+        return "STARTUP_OR_INTEGRITY_ERROR"
+
+
+def _record_source(root, record):
+    txn.release_identity({k: record[k] for k in ("version", "source_commit", "sha256")})
+    if not verify_release.DIGEST.fullmatch(record["tree_sha256"]):
+        raise ValueError("Invalid installer tree receipt")
+    source = txn._safe(root / record["source_commit"])
+    if not source.is_dir() or tree_digest(source) != record["tree_sha256"]:
+        raise ValueError("Installer tree changed")
+    return source
+
+
+def select_for_launch(root):
+    """Check selected installer and restore a previously verified pointer if safe.
+
+    Local receipts assume a trusted local user and are not a new remote
+    attestation. Only startup probes are retried, never an applied operation.
+    """
+    root = txn._safe(root)
+    with txn.installation_lock(root):
+        active = _read_active(root)
+        if active is None:
+            return {"status": "NO_ACTIVE_INSTALLER"}
+        try:
+            source = _record_source(root, active)
+            diagnosis = smoke(source, active["tree_sha256"])
+        except (OSError, ValueError, KeyError, TypeError):
+            diagnosis = "ACTIVE_INTEGRITY_FAILED"
+        if diagnosis == "PASS":
+            return {"status": "INSTALLER_READY", "source": str(source),
+                    "version": active["version"]}
+        if diagnosis == "STARTUP_TIMEOUT":
+            diagnosis = smoke(source, active["tree_sha256"])
+            if diagnosis == "PASS":
+                return {"status": "INSTALLER_READY", "source": str(source),
+                        "version": active["version"], "repair": "STARTUP_RETRY"}
+        previous = active.get("previous")
+        if not isinstance(previous, dict):
+            return {"status": "ROLLBACK_BLOCKED", "diagnosis": diagnosis,
+                    "reason": "NO_PREVIOUS_VERIFIED_INSTALLER"}
+        try:
+            prior = _record_source(root, previous)
+            if smoke(prior, previous["tree_sha256"]) != "PASS":
+                raise ValueError("Previous installer failed startup")
+        except (OSError, ValueError, KeyError, TypeError):
+            return {"status": "ROLLBACK_BLOCKED", "diagnosis": diagnosis,
+                    "reason": "PREVIOUS_INSTALLER_UNVERIFIED"}
+        restored = dict(previous)
+        restored["highest_version"] = max(
+            active.get("highest_version", active["version"]),
+            previous.get("highest_version", previous["version"]),
+            key=txn.version_key)
+        restored["last_rollback"] = {"failed_commit": active["source_commit"],
+                                     "diagnosis": diagnosis}
+        txn._save(root / "active.json", restored)
+        return {"status": "INSTALLER_ROLLED_BACK", "diagnosis": diagnosis,
+                "source": str(prior), "version": restored["version"]}
