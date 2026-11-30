@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tools import install_transaction as txn
+from tools import install_transaction as txn, quick_install
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -152,6 +152,50 @@ class TransactionTests(unittest.TestCase):
         for skills in (self.home, self.home / "skills"):
             with self.assertRaises(txn.TransactionError):
                 txn.preview(REPO, self.home, skills)
+
+    def test_full_scope_failure_restores_all_33_skills(self):
+        self.home.mkdir()
+        original = b"private rules\r\n"
+        (self.home / "AGENTS.md").write_bytes(original)
+        plan = txn.preview(REPO, self.home, self.skills, names=quick_install.SKILLS)
+        self.assertEqual(len(plan["additions"]), 37)
+        with patch.object(txn.codex_subagents, "install", side_effect=OSError("injected")):
+            result = txn.install(plan, consent=True)
+        self.assertEqual(result["status"], "FAILED_ROLLED_BACK")
+        self.assertEqual((self.home / "AGENTS.md").read_bytes(), original)
+        for name in quick_install.SKILLS:
+            self.assertFalse((self.skills / name).exists(), name)
+        self.assertFalse((self.skills / txn.skill_installer.STATE / "state.json").exists())
+
+    def test_checkpoint_interruption_recovery(self):
+        def interrupt(event):
+            if event == "skill_installed:chef-orchestrator":
+                raise KeyboardInterrupt()
+        with self.assertRaises(KeyboardInterrupt):
+            txn.install(self.preview(), consent=True, progress=interrupt)
+        journals = txn.pending(self.home)
+        self.assertEqual(len(journals), 1)
+        with self.assertRaises(txn.TransactionError):
+            txn.recover(journals[0])
+        result = txn.recover(journals[0], consent=True)
+        self.assertEqual(result["status"], "RECOVERED_ROLLED_BACK")
+        self.assertFalse((self.home / "AGENTS.md").exists())
+        self.assertFalse((self.skills / "chef-orchestrator").exists())
+        self.assertEqual(txn.pending(self.home), [])
+
+    def test_recovery_refuses_external_changes(self):
+        def interrupt(event):
+            if event == "rules_installed":
+                raise KeyboardInterrupt()
+        with self.assertRaises(KeyboardInterrupt):
+            txn.install(self.preview(), consent=True, progress=interrupt)
+        path = self.home / "AGENTS.md"
+        path.write_bytes(b"external edit")
+        journal, = txn.pending(self.home)
+        result = txn.recover(journal, consent=True)
+        self.assertEqual(result["status"], "BLOCKED_ROLLBACK_REQUIRED")
+        self.assertEqual(path.read_bytes(), b"external edit")
+        self.assertEqual(txn.pending(self.home), [journal])
 
 
 if __name__ == "__main__":
