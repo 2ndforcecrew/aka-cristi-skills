@@ -26,6 +26,7 @@ def main(argv=None):
         else:
             p.add_argument("--versions-root", type=Path, required=True)
             p.add_argument("--current", default=__version__)
+            p.add_argument("--activate", action="store_true", help="select verified candidate after CLI smoke test")
     a = parser.parse_args(argv)
     try:
         if a.action == "check":
@@ -35,14 +36,14 @@ def main(argv=None):
                 a.codex_home, a.skills_root, apply=a.apply, bundle=a.bundle)
         else:
             result = installer_update.stage(a.archive, a.expected_commit, a.expected_sha256,
-                a.versions_root, current=a.current, apply=a.apply, bundle=a.bundle)
+                a.versions_root, current=a.current, apply=a.apply, bundle=a.bundle, activate=a.activate)
     except urllib.error.HTTPError as exc:
         result = {"status": "NO_PUBLIC_RELEASE" if a.action == "check" and exc.code == 404 else "BLOCKED"}
     except (OSError, ValueError, KeyError, TypeError, SyntaxError, zipfile.BadZipFile):
         result = {"status": "BLOCKED"}
     print(json.dumps(result, indent=2))
     return 0 if result["status"] in ("UPDATE_AVAILABLE", "NO_NEWER_RELEASE",
-        "NO_PUBLIC_RELEASE", "PREVIEW", "FILES_VERIFIED", "INSTALLER_STAGED") else 1
+        "NO_PUBLIC_RELEASE", "PREVIEW", "FILES_VERIFIED", "INSTALLER_STAGED", "INSTALLER_ACTIVATED") else 1
 
 
 if __name__ == "__main__":
