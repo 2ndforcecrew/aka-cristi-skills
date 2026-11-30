@@ -110,6 +110,18 @@ class SmartInstallTests(unittest.TestCase):
             self.assertEqual(installer.retry_with_local_ca([], "other error"), (False, "other error"))
             call.assert_not_called()
 
+    def test_pip_tls_repair_resets_private_runtime_before_one_retry(self):
+        command = ["python", "-m", "pip", "--isolated", "install", "pytest"]
+        repair = Mock()
+        with patch.object(installer.update_repair, "trusted_ca_bundle", return_value=("/approved/CA", Mock())), \
+                patch.object(installer, "call", side_effect=[(True, ""), (False, "CERTIFICATE_VERIFY_FAILED")]) as call:
+            self.assertEqual(installer.retry_with_local_ca(command, "CERTIFICATE_VERIFY_FAILED",
+                runtime=Path("private-runtime"), on_repair=repair), (False, "CERTIFICATE_VERIFY_FAILED"))
+        self.assertEqual(call.call_args_list[0].args[0][1:], ["-m", "venv", "--clear", "private-runtime"])
+        self.assertEqual(call.call_args_list[1].args[0], command[:3] + ["--cert", "/approved/CA"] + command[3:])
+        self.assertEqual(call.call_count, 2)
+        repair.assert_called_once()
+
     def test_profile_requirements(self):
         self.assertFalse(installer.plan("core")["requires_pytest"])
         self.assertTrue(installer.plan("all")["requires_node"])

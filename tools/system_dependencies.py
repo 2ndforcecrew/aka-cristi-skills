@@ -7,7 +7,6 @@ import ntpath
 import os
 import shutil
 import subprocess
-import sys
 
 PREREQUISITES = {
     "codex": "Install and open the Codex CLI from https://developers.openai.com/codex/cli.",
@@ -68,10 +67,10 @@ def commands(system, missing, which=shutil.which):
     result = []
     if system == "Windows":
         manager = which("winget")
-        ids = {"git": "Git.Git", "node": "OpenJS.NodeJS.LTS",
+        ids = {"git": "Git.Git",
                "python": "Python.Python.3.13", "codex": "OpenAI.Codex", "gh": "GitHub.cli"}
         if manager:
-            for item in ("python", "git", "node", "codex", "gh"):
+            for item in ("python", "git", "codex", "gh"):
                 if item in wanted:
                     result.append((item, [manager, "install", "--id", ids[item],
                                          "--exact", "--source", "winget", "--scope", "user",

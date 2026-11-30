@@ -1,4 +1,6 @@
 """Fault injection across update repair and stable installer dispatch."""
+import io
+import json
 import ssl
 import tempfile
 import unittest
@@ -53,7 +55,48 @@ class UpdateIntegrationTests(unittest.TestCase):
 
     def test_tls_rejection_without_trusted_ca(self):
         failure = urllib.error.URLError(ssl.SSLCertVerificationError("bad certificate"))
-        with patch.object(discovery.urllib.request, "urlopen", side_effect=failure) as request, patch.object(discovery.Path, "is_file", return_value=False):
-            with self.assertRaises(urllib.error.URLError):
-                discovery.trusted_ca_opener(Mock())
+        with patch.object(discovery, "open_release_request", side_effect=failure) as request, \
+                patch.object(discovery.update_repair, "trusted_ca_bundle", return_value=None):
+            result = discovery.discover("1.0.0")
+            self.assertEqual(result["status"], "BLOCKED")
+            self.assertEqual(result["diagnostics"], [{"attempt": 1, "diagnosis": "TLS_REJECTED"}])
             request.assert_called_once()
+
+    def test_transient_failure_and_tls_fallback_share_one_request_limit(self):
+        certificate_error = urllib.error.URLError(ssl.SSLCertVerificationError("private upstream detail"))
+        available = io.BytesIO(json.dumps({"tag_name": "v1.1.0", "draft": False,
+                                          "prerelease": False}).encode())
+        context = ssl.create_default_context()
+        with patch.object(discovery, "open_release_request",
+                          side_effect=[certificate_error, TimeoutError(), available]) as request, \
+                patch.object(discovery.update_repair, "trusted_ca_bundle", return_value=("/local/CA", context)):
+            result = discovery.discover("1.0.0")
+        self.assertEqual(result["status"], "UPDATE_AVAILABLE")
+        self.assertEqual(result["attempts"], 3)
+        self.assertEqual(result["tls_repairs"], ["TRUSTED_CA_RETRY"])
+        self.assertEqual([call.args[2] for call in request.call_args_list], [None, context, context])
+        self.assertNotIn("private upstream detail", str(result))
+        self.assertTrue(context.check_hostname)
+        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+
+    def test_fallback_cannot_repeat_or_exceed_network_budget(self):
+        certificate_error = urllib.error.URLError(ssl.SSLCertVerificationError("bad certificate"))
+        for failures, status, attempts in (
+            ([certificate_error, certificate_error], "BLOCKED", 2),
+            ([certificate_error, TimeoutError(), TimeoutError()], "RETRY_EXHAUSTED", 3),
+        ):
+            with self.subTest(status=status), patch.object(discovery, "open_release_request", side_effect=failures) as request, \
+                    patch.object(discovery.update_repair, "trusted_ca_bundle", return_value=("/local/CA", Mock())) as bundle:
+                result = discovery.discover("1.0.0")
+                self.assertEqual(result["status"], status)
+                self.assertEqual(request.call_count, attempts)
+                self.assertEqual(result["attempts"], attempts)
+                bundle.assert_called_once()
+
+    def test_invalid_release_metadata_is_sanitized_and_not_retried(self):
+        malformed = io.BytesIO(b'{"tag_name":"v2.0.0","draft":"false","prerelease":false}')
+        with patch.object(discovery, "open_release_request", return_value=malformed) as request:
+            result = discovery.discover("1.0.0")
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(result["diagnostics"], [{"attempt": 1, "diagnosis": "INVALID_RELEASE_DATA"}])
+        request.assert_called_once()
