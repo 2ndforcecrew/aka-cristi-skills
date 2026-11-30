@@ -44,6 +44,7 @@ class SmartInstallTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with patch.object(installer.Path, "home", return_value=Path(tmp)), \
                  patch.object(installer, "plan", return_value=self.env(requires_pytest=True)), \
+                 patch.object(installer, "retry_with_local_ca", return_value=(False, "CERTIFICATE_VERIFY_FAILED")), \
                  patch.object(installer, "call", side_effect=[(True, ""), (False, "CERTIFICATE_VERIFY_FAILED")]) as call:
                 result = installer.setup(apply=True, profile="pytest")
             self.assertEqual(result["status"], "DEPENDENCY_INSTALL_FAILED")
