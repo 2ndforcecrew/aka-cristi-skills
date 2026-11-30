@@ -1,5 +1,5 @@
 """Regression tests using isolated Git repositories and mocked model turns."""
-import os
+from contextlib import closing
 import sqlite3
 import subprocess
 import tempfile
@@ -61,7 +61,7 @@ class RecoveryDeliveryTests(unittest.TestCase):
         self.assertEqual(result["status"], "REVIEW_REQUIRED")
         self.assertEqual(self.calls, ["factory", "studio", "studio", "qa"])
         self.assertEqual(self.git("status", "--porcelain"), b"")
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM events WHERE status='AUTO_RETRY'").fetchone()[0], 1)
 
     def test_prompt_mismatch_still_rejected(self):
