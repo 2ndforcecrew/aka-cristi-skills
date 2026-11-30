@@ -16,7 +16,7 @@ import subprocess
 import sys
 import tempfile
 
-from tools import quick_install, system_dependencies, install_transaction
+from tools import quick_install, system_dependencies, install_transaction, update_repair
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILES = ("core", "pytest", "node-test", "mcp", "all")
@@ -65,31 +65,29 @@ def call(argv, *, timeout=300):
         return False, type(exc).__name__
 
 
-def retry_with_local_ca(argv, details):
+def retry_with_local_ca(argv, details, *, runtime=None, on_repair=None):
     """Use an existing trusted bundle, never disable certificate validation."""
     if "CERTIFICATE_VERIFY_FAILED" not in details:
         return False, details
-    candidates = [ssl.get_default_verify_paths().cafile]
-    try:
-        import certifi
-        candidates.append(certifi.where())
-    except ImportError:
-        pass
-    for candidate in dict.fromkeys(candidates):
-        if not candidate or not Path(candidate).is_file():
-            continue
-        try:
-            context = ssl.create_default_context(cafile=candidate)
-            if not context.cert_store_stats()["x509_ca"]:
-                continue
-        except (OSError, ssl.SSLError):
-            continue
-        # pip option is scoped to this invocation; no global trust changes.
-        ok, output = call([*argv[:3], "--cert", candidate, *argv[3:]])
-        if ok:
-            return True, output
-        details = output
-    return False, details
+    bundle = update_repair.trusted_ca_bundle()
+    if bundle is None:
+        return False, details
+    if runtime is not None:
+        # A failed pip run is never retried against its partially built environment.
+        ok, _ = call([sys.executable, "-m", "venv", "--clear", str(runtime)])
+        if not ok:
+            return False, "RUNTIME_BOOTSTRAP_FAILED"
+    if on_repair is not None:
+        on_repair()
+    return call([*argv[:3], "--cert", bundle[0], *argv[3:]])
+
+
+def _dependency_diagnostic(output):
+    if "CERTIFICATE_VERIFY_FAILED" in output:
+        return "TLS_VERIFY_FAILED"
+    if output in ("TimeoutExpired", "RUNTIME_BOOTSTRAP_FAILED"):
+        return output
+    return "INSTALL_FAILED"
 
 
 def missing_dependencies(env):
@@ -159,29 +157,30 @@ def setup(*, profile="core", apply=False, install_dependencies=False,
                     packages.append(str(ROOT) + "[mcp]")
                 command = [py, "-m", "pip", "--isolated", "install",
                            "--index-url", "https://pypi.org/simple",
-                           "--disable-pip-version-check", "--retries", "1", *packages]
+                           "--disable-pip-version-check", "--retries", "0", "--timeout", "20", *packages]
                 ok, details = call(command)
                 if not ok and "CERTIFICATE_VERIFY_FAILED" in details:
-                    ok, details = retry_with_local_ca(command, details)
+                    report["tls_repairs"] = []
+                    ok, details = retry_with_local_ca(command, details, runtime=runtime,
+                        on_repair=lambda: report["tls_repairs"].append("TRUSTED_CA_RETRY"))
             if not ok:
                 report.update(status="DEPENDENCY_INSTALL_FAILED",
-                              diagnostic="TLS_VERIFY_FAILED" if "CERTIFICATE_VERIFY_FAILED" in details else "INSTALL_FAILED",
-                              detail=details)
+                              diagnostic=_dependency_diagnostic(details))
                 return report
             for module in (["pytest"] if env["requires_pytest"] else []) + (["mcp.server.fastmcp"] if env["requires_mcp"] else []):
                 ok, details = call([py, "-c", "import " + module])
                 if not ok:
-                    report.update(status="DEPENDENCY_VERIFY_FAILED", detail=details)
+                    report.update(status="DEPENDENCY_VERIFY_FAILED", module=module)
                     return report
             report["runtime_python"] = py
-        ok, details = call([env["codex"], "--version"], timeout=30)
+        ok, _ = call([env["codex"], "--version"], timeout=30)
         if not ok:
-            report.update(status="CODEX_PROBE_FAILED", detail=details)
+            report.update(status="CODEX_PROBE_FAILED")
             return report
         if env["requires_node"]:
-            ok, details = call([env["node"], "--version"], timeout=30)
+            ok, _ = call([env["node"], "--version"], timeout=30)
             if not ok:
-                report.update(status="NODE_PROBE_FAILED", detail=details)
+                report.update(status="NODE_PROBE_FAILED")
                 return report
         transaction_plan = install_transaction.preview(ROOT, home, skills, names=quick_install.SKILLS)
         result = install_transaction.install(transaction_plan, consent=True)
