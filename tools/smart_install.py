@@ -16,7 +16,7 @@ import subprocess
 import sys
 import tempfile
 
-from tools import quick_install
+from tools import quick_install, system_dependencies
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILES = ("core", "pytest", "node-test", "mcp", "all")
@@ -92,17 +92,39 @@ def retry_with_local_ca(argv, details):
     return False, details
 
 
-def setup(*, profile="core", apply=False, codex_home=None, skills_root=None):
+def missing_dependencies(env):
+    missing = [name for name in ("git", "codex") if not env[name]]
+    if not env["python_supported"]:
+        missing.append("python")
+    if env["requires_node"] and not env["node"]:
+        missing.append("node")
+    return missing
+
+
+def setup(*, profile="core", apply=False, install_dependencies=False,
+          codex_home=None, skills_root=None):
     report = {"environment": plan(profile), "status": "PREVIEW", "activation": "NOT_RUN"}
     env = report["environment"]
     report["configuration"] = quick_install.execute(codex_home=codex_home, skills_root=skills_root)
+    missing = missing_dependencies(env)
+    if missing:
+        report["system_dependencies"] = system_dependencies.provision(
+            env.get("os", platform.system()), missing)
     if not apply:
         return report
-    missing = [name for name in ("git", "codex") if not env[name]]
-    if not env["python_supported"]:
-        missing.append("python>=3.11")
-    if env["requires_node"] and not env["node"]:
-        missing.append("node")
+    if missing and install_dependencies:
+        if "python" in missing:
+            report.update(status="PYTHON_BOOTSTRAP_REQUIRED", missing=missing)
+            return report
+        provision = system_dependencies.provision(env.get("os", platform.system()),
+                                                  missing, apply=True)
+        report["system_dependencies"] = provision
+        if provision["status"] != "COMMANDS_COMPLETED_RECHECK_REQUIRED":
+            report.update(status=provision["status"], missing=missing)
+            return report
+        env = plan(profile)
+        report["environment"] = env
+        missing = missing_dependencies(env)
     if missing:
         report.update(status="DEPENDENCY_REQUIRED", missing=missing)
         return report
@@ -164,9 +186,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", choices=PROFILES, default="core")
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--install-dependencies", action="store_true",
+                        help="authorize fixed OS package-manager installs with --apply")
     parser.add_argument("--codex-home", type=Path)
     parser.add_argument("--skills-root", type=Path)
     args = parser.parse_args(argv)
+    if args.install_dependencies and not args.apply:
+        parser.error("--install-dependencies requires --apply")
     try:
         report = setup(**vars(args))
     except (OSError, ValueError, KeyError) as exc:
