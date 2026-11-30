@@ -26,8 +26,6 @@
 | **07** | **07** |
 | 安装、验证、状态、调用 | 列出、读取、预览、验证 |
 
-**NEW — 2026-11-26 · PR #66 已合併**：Addy Osmani agent-skills 全量引入，34 个能力走同一安装器、同一路由、同一载入索引。
-
 </div>
 
 > **THINK. ACT. SOLVE. VERIFY. LEARN.**
@@ -35,6 +33,8 @@
 > 不只是让 AI 回答问题，而是让它理解目标、主动解决问题、验证结果，并将成功经验沉淀为下一次可以复用的能力。
 >
 > **现在它是一个工具**：装一条命令就能用，任何支持 MCP 的 AI 都能直接调用。
+
+---
 
 <a id="install"></a>
 <a id="one-command-install"></a>
@@ -92,23 +92,8 @@ cd aka-cristi-skills && python3 -m aka_skills update --apply
 
 > 请阅读 https://github.com/2ndforcecrew/aka-cristi-skills 的 Main 首页及共享训练规则，识别你的宿主和操作系统，检查 Git、Python、既有配置与冲突；使用仓库提供的相应安装命令，先展示变更计划并取得我的确认。安装后验证受管理文件及 CHEF Skill 内共享训练参考文件，重新开启会话并验证实际加载。禁止覆盖私人规则或伪造验收；没有终端权限时只提供指导。
 
-<a id="shared-training"></a>
-
-## SHARED TRAINING / 共享训练规则
-
-**34个规则章节：22项共享训练规则 + 12章全局工作规范。** 两份文档有部分主题重叠，不表示34项独立可执行功能。
-
-| 训练内容 | 阅读入口 |
-| --- | --- |
-| CHEF 总指挥、独立判断、设计与工程工作流 | [22项训练规则](shared-training/rules/TRAINING.md) |
-| 摄影、视频、电商、自动化、工程安全与验收 | [12章全局工作规范](shared-training/rules/GLOBAL_WORK_RULES.md) |
-| Agent 阅读指引 | [共享 AGENTS.md](shared-training/AGENTS.md) |
-| Visual Design 设计方法、参考库与 Creative Web Toolkit 规划 | [设计训练章节](shared-training/rules/TRAINING.md) |
-| 单向同步、权限隔离与版本管理规划 | [同步协议](shared-training/docs/SYNC_PROTOCOL.md) |
-
-共享规则已作为 [CHEF Orchestrator 的参考资料](skills/chef-orchestrator/references/shared-training) 随现有 Skill 安装器分发；支持复制该 Skill 的宿主可获得本地参考文件，Agent 调用 CHEF 时按入口阅读适用规则。文件复制并不等于每个宿主已实际加载或具备完整 Visual Design 技术模块。自动后台同步尚未实现；当前更新方式是审查新版源码后，使用受管理安装器升级，保留用户原有配置并拒绝冲突。历史 Beta Release 文件不自动包含本次 Main 变更。
-
 ---
+
 <a id="quick-start"></a>
 
 ## 01 / INSTALL — 安装方法（写明每一步）
@@ -227,49 +212,6 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($
 
 <a id="visual-design"></a>
 
-## CHEF RUNTIME V0.4 / 从文件配置到真实宿主会话
-
-**新开发：Claude Code、Gemini CLI、OpenCode 的受控 Headless CLI 调用和 Dual-Engine 独立宿主会话交接。** 不再只有文件安装；在用户同意模型调用、完成宿主登录之后，CHEF 可以运行 Factory → Studio → 独立 QA 的任务序列，复用隔离 Git 快照、SQLite 日志、有限重试和恢复框架。
-
-**这里执行的是独立宿主会话，并非已经验证的原生子 Agent Spawn。** WorkBuddy / Hermes 的安全非交互任务接口尚未验收，因此仍不会冒险调用它们；不覆盖原项目，不自动发布或消耗模型额度。
-
-~~~bash
-# 先预检查；不会调用模型
-python3 -m tools.host_runtime --host claude --role qa \
-  --prompt "检查测试项目" --workspace /absolute/trusted/project
-
-# 明确授权后，实验性运行三阶段 Dual-Engine
-python3 -m tools.chef_dual_engine --host claude --kind hybrid \
-  --prompt "提出修复建议并审查用户体验" \
-  --workspace /absolute/trusted/clean-git-project \
-  --db /absolute/private-state/chef.sqlite3 \
-  --authorize-inference
-~~~
-
-详细说明：[跨宿主 Runtime V0.4](docs/HOST_RUNTIME_V04.md) · [真实宿主执行源码](tools/host_runtime.py) · [开发任务 #44](https://github.com/2ndforcecrew/aka-cristi-skills/issues/44)
-
-## CHEF RUNTIME v0.4 — 真正调用 Agent CLI（开发验证阶段）
-
-过去的通用安装器只能安装规则、Skills 和角色配置。现在增加 **[真实 CLI 会话调度器](tools/chef_runtime_dispatch.py)**：在用户单独授权使用模型额度后，可以通过 **CodeBuddy Code CLI** 或 **Claude Code CLI**，按需调用 Factory → Studio → 独立 QA，或 Research → Coding → QA → Automation 的**只读独立主会话**，记录真实 Session ID、回复摘要与失败原因。
-
-**CodeBuddy Code CLI ≠ WorkBuddy 桌面端原生 Agent。** 目前还不能据此声称 WorkBuddy Expert Team 子 Agent 已被启动；本次验证只覆盖已确认命令行接口的单次模型调用。安全起见，模型调用时不开放文件、终端或 MCP 工具，也不会自动改写项目。
-
-```bash
-# 检查是否安装 CodeBuddy Code CLI（不花费额度）
-python3 -m tools.chef_runtime_dispatch inspect --host codebuddy
-# 只读预览（不调用模型）
-python3 -m tools.chef_runtime_dispatch run --host codebuddy --kind hybrid --project . --objective "检查 CHEF 工作流程"
-# 经明确授权、在隔离测试环境运行真实模型（可能消耗额度）
-python3 -m tools.chef_runtime_dispatch run --host codebuddy --kind hybrid --project . --objective "检查 CHEF 工作流程" --allow-quota
-```
-
-Windows 将 `python3` 替换为 `py -3`。Claude CLI 使用 `--host claude`。统一安装器的 `--test-agents` 会先**另行确认额度调用**，之后测试四个角色，不是安装时偷偷执行。
-
-**[运行机制、权限保护、证据标准及尚未实现的部分](docs/CHEF_RUNTIME_V04.md)** · [跨平台真实调度开发任务](https://github.com/2ndforcecrew/aka-cristi-skills/issues/44)
-
----
-
-
 ## 02 / VISUAL DESIGN — 视觉设计 Skill（重点）
 
 **一句话：把一句 brief，变成一件可以交付的作品。** 设计决定有据可查，QA 证据老实写，不把没做过的事写成做过。
@@ -331,58 +273,9 @@ Windows 将 `python3` 替换为 `py -3`。Claude CLI 使用 `--host claude`。�
 
 ---
 
-<a id="vision"></a>
-
-## 03 / SYSTEM — 工作能力架构
-
-~~~text
-                        USER / 目标与创意
-                                │
-                                ▼
-                        CHEF / 总指挥
-                 理解 · 调度 · 恢复 · 验证
-                                │
-             ┌──────────────────┼──────────────────┐
-             ▼                  ▼                  ▼
-      SHARED TRAINING         SKILLS          AGENT ROLES
-       训练方法与规则         工作流程          专业角色配置
-             └──────────────────┼──────────────────┘
-                                ▼
-                    FACTORY  ×  STUDIO
-                     工程质量 × 创意体验
-                                │
-                                ▼
-                     VERIFY → DELIVER → LEARN
-~~~
-
-这是产品架构方向。当前 CHEF 与六个 Skills 已有安装实现，双引擎为实验性运行时，不代表全部厂商 Agent 已自动在线协作。
-
-<a id="shared-training"></a>
-
-## 04 / SHARED TRAINING — 共享训练成果
-
-**学习的是工作方法，而不是私人记忆、固定模板或模型权重。**
-
-| 训练体系 | 内容 |
-| :--- | :--- |
-| **22项共享训练规则** | CHEF 调度、独立审美、设计流程、创意技术、交付验收与经验积累 |
-| **12章全局工作规范** | 沟通、工程、AI 自动化、摄影影像、电商营销、安全权限与测试标准 |
-| **Visual Design** | BRIEF → PERCEIVE → REASON → EXECUTE → VERIFY → LEARN |
-| **Continuous Learning** | 经过审核的经验沉淀为规则或 Skill 候选，按证据验证与维护 |
-
-设计方法覆盖品牌视觉、平面海报、插画、包装、商业摄影、电影视觉、电商、网站 UI/UX、3D 与 Motion Design。独立选择字体、色彩、构图和视觉语言，不强制所有客户采用 AKA.CRISTI 品牌风格。
-
-高级 Web 动效、Exploded View、Shader、Creative Web Toolkit 是训练规范和发展方向，不能视为完整交付的工具箱。
-
-**[22项规则全文](shared-training/rules/TRAINING.md)** · **[12章全局规范](shared-training/rules/GLOBAL_WORK_RULES.md)** · [Agent 入口](shared-training/AGENTS.md) · [单向同步协议](shared-training/docs/SYNC_PROTOCOL.md)
-
-两份核心训练 MD 随 CHEF Skill 的 references 目录分发；CHEF 被调用时读取适用章节。共享规则只向用户分发，不回传个人记忆；后台自动同步和跨宿主真实加载仍待验证。
-
----
-
 <a id="features"></a>
 
-## 05 / FEATURES — 全部功能
+## 03 / FEATURES — 全部功能
 
 ### 核心方法
 
@@ -465,9 +358,122 @@ Factory 负责工程、稳定性、代码与测试；Studio 负责视觉语言�
 
 ---
 
+<a id="vision"></a>
+
+## 04 / SYSTEM — 工作能力架构
+
+~~~text
+                        USER / 目标与创意
+                                │
+                                ▼
+                        CHEF / 总指挥
+                 理解 · 调度 · 恢复 · 验证
+                                │
+             ┌──────────────────┼──────────────────┐
+             ▼                  ▼                  ▼
+      SHARED TRAINING         SKILLS          AGENT ROLES
+       训练方法与规则         工作流程          专业角色配置
+             └──────────────────┼──────────────────┘
+                                ▼
+                    FACTORY  ×  STUDIO
+                     工程质量 × 创意体验
+                                │
+                                ▼
+                     VERIFY → DELIVER → LEARN
+~~~
+
+这是产品架构方向。当前 CHEF 与六个 Skills 已有安装实现，双引擎为实验性运行时，不代表全部厂商 Agent 已自动在线协作。
+
+---
+
+<a id="shared-training"></a>
+
+## SHARED TRAINING / 共享训练规则
+
+**34个规则章节：22项共享训练规则 + 12章全局工作规范。** 两份文档有部分主题重叠，不表示34项独立可执行功能。
+
+| 训练内容 | 阅读入口 |
+| --- | --- |
+| CHEF 总指挥、独立判断、设计与工程工作流 | [22项训练规则](shared-training/rules/TRAINING.md) |
+| 摄影、视频、电商、自动化、工程安全与验收 | [12章全局工作规范](shared-training/rules/GLOBAL_WORK_RULES.md) |
+| Agent 阅读指引 | [共享 AGENTS.md](shared-training/AGENTS.md) |
+| Visual Design 设计方法、参考库与 Creative Web Toolkit 规划 | [设计训练章节](shared-training/rules/TRAINING.md) |
+| 单向同步、权限隔离与版本管理规划 | [同步协议](shared-training/docs/SYNC_PROTOCOL.md) |
+
+共享规则已作为 [CHEF Orchestrator 的参考资料](skills/chef-orchestrator/references/shared-training) 随现有 Skill 安装器分发；支持复制该 Skill 的宿主可获得本地参考文件，Agent 调用 CHEF 时按入口阅读适用规则。文件复制并不等于每个宿主已实际加载或具备完整 Visual Design 技术模块。自动后台同步尚未实现；当前更新方式是审查新版源码后，使用受管理安装器升级，保留用户原有配置并拒绝冲突。历史 Beta Release 文件不自动包含本次 Main 变更。
+
+---
+
+## 05 / SHARED TRAINING — 共享训练成果
+
+**学习的是工作方法，而不是私人记忆、固定模板或模型权重。**
+
+| 训练体系 | 内容 |
+| :--- | :--- |
+| **22项共享训练规则** | CHEF 调度、独立审美、设计流程、创意技术、交付验收与经验积累 |
+| **12章全局工作规范** | 沟通、工程、AI 自动化、摄影影像、电商营销、安全权限与测试标准 |
+| **Visual Design** | BRIEF → PERCEIVE → REASON → EXECUTE → VERIFY → LEARN |
+| **Continuous Learning** | 经过审核的经验沉淀为规则或 Skill 候选，按证据验证与维护 |
+
+设计方法覆盖品牌视觉、平面海报、插画、包装、商业摄影、电影视觉、电商、网站 UI/UX、3D 与 Motion Design。独立选择字体、色彩、构图和视觉语言，不强制所有客户采用 AKA.CRISTI 品牌风格。
+
+高级 Web 动效、Exploded View、Shader、Creative Web Toolkit 是训练规范和发展方向，不能视为完整交付的工具箱。
+
+**[22项规则全文](shared-training/rules/TRAINING.md)** · **[12章全局规范](shared-training/rules/GLOBAL_WORK_RULES.md)** · [Agent 入口](shared-training/AGENTS.md) · [单向同步协议](shared-training/docs/SYNC_PROTOCOL.md)
+
+两份核心训练 MD 随 CHEF Skill 的 references 目录分发；CHEF 被调用时读取适用章节。共享规则只向用户分发，不回传个人记忆；后台自动同步和跨宿主真实加载仍待验证。
+
+---
+
+## 06 / CHEF RUNTIME — 实验性运行（未验证）
+
+### CHEF RUNTIME V0.4 / 从文件配置到真实宿主会话
+
+**新开发：Claude Code、Gemini CLI、OpenCode 的受控 Headless CLI 调用和 Dual-Engine 独立宿主会话交接。** 不再只有文件安装；在用户同意模型调用、完成宿主登录之后，CHEF 可以运行 Factory → Studio → 独立 QA 的任务序列，复用隔离 Git 快照、SQLite 日志、有限重试和恢复框架。
+
+**这里执行的是独立宿主会话，并非已经验证的原生子 Agent Spawn。** WorkBuddy / Hermes 的安全非交互任务接口尚未验收，因此仍不会冒险调用它们；不覆盖原项目，不自动发布或消耗模型额度。
+
+~~~bash
+# 先预检查；不会调用模型
+python3 -m tools.host_runtime --host claude --role qa \
+  --prompt "检查测试项目" --workspace /absolute/trusted/project
+
+# 明确授权后，实验性运行三阶段 Dual-Engine
+python3 -m tools.chef_dual_engine --host claude --kind hybrid \
+  --prompt "提出修复建议并审查用户体验" \
+  --workspace /absolute/trusted/clean-git-project \
+  --db /absolute/private-state/chef.sqlite3 \
+  --authorize-inference
+~~~
+
+详细说明：[跨宿主 Runtime V0.4](docs/HOST_RUNTIME_V04.md) · [真实宿主执行源码](tools/host_runtime.py) · [开发任务 #44](https://github.com/2ndforcecrew/aka-cristi-skills/issues/44)
+
+---
+
+### CHEF RUNTIME v0.4 — 真正调用 Agent CLI（开发验证阶段）
+
+过去的通用安装器只能安装规则、Skills 和角色配置。现在增加 **[真实 CLI 会话调度器](tools/chef_runtime_dispatch.py)**：在用户单独授权使用模型额度后，可以通过 **CodeBuddy Code CLI** 或 **Claude Code CLI**，按需调用 Factory → Studio → 独立 QA，或 Research → Coding → QA → Automation 的**只读独立主会话**，记录真实 Session ID、回复摘要与失败原因。
+
+**CodeBuddy Code CLI ≠ WorkBuddy 桌面端原生 Agent。** 目前还不能据此声称 WorkBuddy Expert Team 子 Agent 已被启动；本次验证只覆盖已确认命令行接口的单次模型调用。安全起见，模型调用时不开放文件、终端或 MCP 工具，也不会自动改写项目。
+
+```bash
+# 检查是否安装 CodeBuddy Code CLI（不花费额度）
+python3 -m tools.chef_runtime_dispatch inspect --host codebuddy
+# 只读预览（不调用模型）
+python3 -m tools.chef_runtime_dispatch run --host codebuddy --kind hybrid --project . --objective "检查 CHEF 工作流程"
+# 经明确授权、在隔离测试环境运行真实模型（可能消耗额度）
+python3 -m tools.chef_runtime_dispatch run --host codebuddy --kind hybrid --project . --objective "检查 CHEF 工作流程" --allow-quota
+```
+
+Windows 将 `python3` 替换为 `py -3`。Claude CLI 使用 `--host claude`。统一安装器的 `--test-agents` 会先**另行确认额度调用**，之后测试四个角色，不是安装时偷偷执行。
+
+**[运行机制、权限保护、证据标准及尚未实现的部分](docs/CHEF_RUNTIME_V04.md)** · [跨平台真实调度开发任务](https://github.com/2ndforcecrew/aka-cristi-skills/issues/44)
+
+---
+
 <a id="hosts"></a>
 
-## 06 / COMPATIBILITY — 不限定一个厂牌
+## 07 / COMPATIBILITY — 不限定一个厂牌
 
 **文件装到了，不等于 Agent 真的在用。** 下表按实测状态写，不把「装了文件」写成「已经激活」。
 
@@ -492,7 +498,7 @@ Vendored skills（25 个）与原生 6 个走同一安装器，落盘路径与�
 <a id="status"></a>
 <a id="verify"></a>
 
-## 07 / REALITY — 真实状态与验收
+## 08 / REALITY — 真实状态与验收
 
 **不把愿景写成已实现，不把文件安装写成真实 Agent 已激活。**
 
@@ -520,7 +526,7 @@ Vendored skills（25 个）与原生 6 个走同一安装器，落盘路径与�
 
 <a id="resources"></a>
 
-## 08 / DOCUMENTATION — 深入了解
+## 09 / DOCUMENTATION — 深入了解
 
 [完整产品参考](PRODUCT_REFERENCE.md) · [全部功能手册](docs/FEATURE_CATALOG.md) · [项目路线图](ROADMAP.md) · [外部用户验收](docs/EXTERNAL_UAT.md) · [反馈问题](https://github.com/2ndforcecrew/aka-cristi-skills/issues)
 
