@@ -342,6 +342,8 @@ def run_codex(role, prompt, workspace, timeout=300, *, sandbox="read-only"):
         raise ValueError("invalid role sandbox")
     # Read-only sandbox by default. Real modifications require a separately authorized workflow.
     cmd = ["codex", "exec", "--json", "--sandbox", sandbox, "-c", 'approval_policy="never"', "-c", "sandbox_workspace_write.network_access=false", "--skip-git-repo-check", "-C", str(workspace), ROLES[role] + "\n\nTask: " + prompt]
+    env = os.environ.copy()
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
     process = None
     readers = None
     def terminate_tree():
@@ -374,7 +376,7 @@ def run_codex(role, prompt, workspace, timeout=300, *, sandbox="read-only"):
     try:
         process = subprocess.Popen(cmd, cwd=workspace, stdout=subprocess.PIPE,
                                    stderr=subprocess.PIPE,
-                                   stdin=subprocess.DEVNULL,
+                                   stdin=subprocess.DEVNULL, env=env,
                                    start_new_session=os.name == "posix",
                                    creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0)
         out_buf, err_buf, _out_lines, _err_lines, _lock, readers = (
@@ -384,7 +386,12 @@ def run_codex(role, prompt, workspace, timeout=300, *, sandbox="read-only"):
         except subprocess.TimeoutExpired:
             terminate_tree()
             _join_readers(readers, 2.0)
-            return {"status": "FAILED", "reason": "timeout"}
+            return {"status": "FAILED", "reason": "timeout",
+                    "timeout": timeout,
+                    "stdout_tail": bytes(out_buf).decode(
+                        "utf-8", errors="replace")[-4000:],
+                    "stderr_tail": bytes(err_buf).decode(
+                        "utf-8", errors="replace")[-4000:]}
         _join_readers(readers, 5.0)
         stdout = bytes(out_buf).decode("utf-8", errors="replace").replace("\r\n", "\n")
         stderr = bytes(err_buf).decode("utf-8", errors="replace").replace("\r\n", "\n")
@@ -527,8 +534,18 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
             db.execute("INSERT INTO tasks VALUES (?,?,?)", (task_id, config, "IN_PROGRESS"))
         else:
             old = db.execute("SELECT config FROM tasks WHERE task_id=?", (task_id,)).fetchone()
-            if old is None or old[0] != config:
-                raise ValueError("resume configuration or source commit mismatch")
+            if old is None:
+                raise ValueError("resume task ID not found")
+            stored = json.loads(old[0])
+            changed = sorted(k for k in set(stored) | set(details)
+                             if stored.get(k) != details.get(k))
+            # Timeout is an execution budget, not a source or authority change.
+            if any(k != "timeout" for k in changed):
+                raise ValueError("resume configuration or source commit mismatch: " + ", ".join(changed))
+            if changed:
+                db.execute("UPDATE tasks SET config=? WHERE task_id=?", (config, task_id))
+                record(db, task_id, "orchestrator", "RESUME_TIMEOUT_CHANGED",
+                       json.dumps({"previous": stored.get("timeout"), "current": timeout}))
         db.commit()
         root = db_path.parent / (db_path.name + ".runs") / task_id
         root.mkdir(parents=True, exist_ok=True, mode=0o700)
