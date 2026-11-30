@@ -7,6 +7,27 @@ from tools import installer_update as updater, install_transaction as txn
 
 
 class InstallerRollbackTests(unittest.TestCase):
+    def test_stage_only_rejects_reusing_the_floor_after_rollback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            candidate = root / "candidate"
+            candidate.mkdir()
+            (candidate / "aka_skills").mkdir()
+            (candidate / "aka_skills" / "__init__.py").write_text('__version__ = "2.0.0"')
+            commit, digest = "c"*40, "d"*64
+            installer_root = root / "installers"
+            receipt = {"version": "1.1.0", "source_commit": "a"*40, "sha256": "b"*64,
+                       "tree_sha256": "c"*64, "highest_version": "2.0.0"}
+            updater.txn._save(installer_root / "active.json", receipt)
+            with patch.object(updater.verify_release, "verify_archive", return_value={"status": "PASS"}), \
+                    patch.object(updater.verify_release, "extract_archive", return_value=candidate) as extract:
+                for apply in (False, True):
+                    with self.assertRaisesRegex(ValueError, "downgrade or reuse"):
+                        updater.stage(root / "archive", commit, digest, installer_root,
+                                      current="1.0.0", apply=apply)
+            self.assertEqual(extract.call_count, 2)
+            self.assertFalse((installer_root / commit).exists())
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

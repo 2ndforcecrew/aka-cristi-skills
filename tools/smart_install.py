@@ -100,12 +100,12 @@ def missing_dependencies(env):
 
 
 def setup(*, profile="core", apply=False, install_dependencies=False,
-          codex_home=None, skills_root=None):
+          codex_home=None, skills_root=None, progress=None):
     system_dependencies.refresh_search_path()
     report = {"environment": plan(profile), "status": "PREVIEW", "activation": "NOT_RUN"}
     env = report["environment"]
-    home = Path(codex_home).resolve() if codex_home is not None else Path(quick_install.chef_global_rules.destination()).parent
-    skills = Path(skills_root).resolve() if skills_root is not None else quick_install.skill_installer.root_for("codex")
+    home = install_transaction._safe(codex_home) if codex_home is not None else Path(quick_install.chef_global_rules.destination()).parent
+    skills = install_transaction._safe(skills_root) if skills_root is not None else quick_install.skill_installer.root_for("codex")
     pending = install_transaction.pending(home)
     if pending:
         if not apply:
@@ -113,6 +113,8 @@ def setup(*, profile="core", apply=False, install_dependencies=False,
             return report
         recovery = install_transaction.recover_pending(home, skills, consent=True)
         report["recovery"] = recovery
+        if progress is not None:
+            progress(recovery["status"].lower())
         if recovery["status"] not in ("RECOVERED_ROLLED_BACK", "NO_PENDING_TRANSACTION"):
             report["status"] = recovery["status"]
             return report
@@ -184,7 +186,7 @@ def setup(*, profile="core", apply=False, install_dependencies=False,
                 report.update(status="NODE_PROBE_FAILED")
                 return report
         transaction_plan = install_transaction.preview(ROOT, home, skills, names=quick_install.SKILLS)
-        result = install_transaction.install(transaction_plan, consent=True)
+        result = install_transaction.install(transaction_plan, consent=True, progress=progress)
         report["configuration"] = result
         report["status"] = result["status"]
         if result["status"] == "FILES_VERIFIED":
@@ -207,7 +209,9 @@ def main(argv=None):
     if args.install_dependencies and not args.apply:
         parser.error("--install-dependencies requires --apply")
     try:
-        report = setup(**vars(args))
+        def progress(event):
+            print("[CHEF] " + event.replace("_", " ").replace(":", " "), file=sys.stderr, flush=True)
+        report = setup(**vars(args), progress=progress)
     except (OSError, ValueError, KeyError) as exc:
         report = {"status": "BLOCKED", "reason": type(exc).__name__, "detail": str(exc)}
     print(json.dumps(report, ensure_ascii=True, indent=2))

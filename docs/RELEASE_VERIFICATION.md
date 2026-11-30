@@ -1,6 +1,6 @@
 # 可验证候选包（Issue #9）
 
-本分支实现候选打包与验签工具；**没有发布正式版本，没有声称已经生成真实签名**。GitHub Actions 普通 CI 的成功不代表签名验收通过。候选签名工作流仅在本次独立开发分支 push 或维护者手动运行时触发；本次不自动合并或发布。
+本页说明 CHEF 候选包的打包、验签与使用方式。工作分支的发布状态和证据见 [发布交接](CODEX-RELEASE-HANDOFF.md)。
 
 ## 信任与产物
 
@@ -23,7 +23,7 @@ python -m tools.verify_release ./candidate/aka-cristi-skills-0.3.0-rc.1.zip --ex
 
 开发分支候选的 `--source-ref` 应明确改为 `refs/heads/feat/chef-six-gates-20261115`。
 
-SHA-256 与提交 pin 必须来自审查决定或已经验证的候选信息。与 ZIP 一起下载的任意清单本身不构成信任；该工作流也对清单生成 attestation。缺省省略 `--bundle` 时由官方 `gh` 查询该制品的 attestation；不自行接受下载重定向或执行网络内容。
+SHA-256 与提交 pin 必须来自独立审查决定或已经验证的候选信息。工作流也对清单生成 attestation。省略 `--bundle` 时由官方 `gh` 查询该制品的 attestation。
 
 Python 3.11+。ZIP 文件上限为 34 MiB，解包内容上限为 32 MiB 与 2,000 个条目。解包拒绝路径穿越、符号链接、重复与大小写冲突名称、Windows 保留名或非法路径，并仅创建新目录。先验证完整 ZIP，再解包同一 SHA-256 字节快照；失败不替换原始目录。macOS 和 Linux 解包仅从 ZIP 恢复文件所有者的执行权限，供启动器使用。
 
@@ -44,11 +44,38 @@ Python 3.11+。ZIP 文件上限为 34 MiB，解包内容上限为 32 MiB 与 2,0
 
 隔离测试可同时指定 `-CodexHome <临时目录> -SkillsRoot <临时目录>`。不指定 `-SkillsRoot` 才使用当前用户 `.agents/skills`；`-CodexHome` 本身从不代表 Skills 目录也被隔离。
 
+## 从已核验的完整包安装
+
+1. 核验 ZIP 后解包。Windows 打开 `Install-CHEF.cmd`。macOS 在 Finder 打开 `Install CHEF.command`。Linux 在文件管理器对 `Install CHEF Linux.sh` 选择执行，或在终端运行 `./install-chef.sh`。
+2. 查看安装提示后选择是否同意。终端中使用 `./install-chef.sh --preview` 或 `Install-CHEF.cmd --preview` 可直接预览。启用安装前请使用 Python 3.11 或更新版本以及系统信任的包管理器。
+3. 等待 `FILES_VERIFIED` 并保存安装报告中的 `journal` 路径。登录状态和真实角色激活有各自的验证结果。
+
+Windows 脚本遵守设备的 PowerShell 执行策略。若管理策略阻止启动，请使用经审核的签名安装器或联系管理员。Linux 缺少 Codex CLI 时，按输出提供的官方途径安装该前置依赖，再重试。安装器只在已经具备相应权限时调用支持的系统包管理器。
+
+## 安全更新和卸载
+
+`python -m tools.update_manager check` 查询正式版本信息。安装器或配置更新需要审查确认的正式版本、完整提交和 SHA-256。下列命令预览安装器更新。核对结果后，可使用 `--apply --activate` 暂存并选择候选。启动检查失败时，仅在上一个安装器的文件和启动均验证通过后才会切回。
+
+```sh
+python -m tools.update_manager installer --download VERSION --expected-commit COMMIT --expected-sha256 SHA256 --bundle BUNDLE --versions-root INSTALLERS
+```
+
+下载仅接受指定仓库的版本 URL 和官方 GitHub 资源主机的一次 HTTPS 跳转。TLS 修复、瞬时重试和跳转共用三次请求预算。ZIP 的摘要和完整来源证明均通过后才进入解包和安装流程。
+
+用安装时的收据预览配置卸载，再按需追加 `--apply`。命令恢复收据中的安装前配置。如果当前受管文件和收据不符，请检查本地修改。如果多次安装改变了配置，请按最新到最早的顺序选择对应收据。收据和恢复日志保存在本地。
+
+```sh
+python -m tools.installer_lifecycle uninstall --journal JOURNAL
+python -m tools.installer_lifecycle remove-runtime RUNTIME_NAME
+```
+
+选择可选 Python 环境后，追加 `--apply` 会删除该环境及其中的包。环境名称位于安装报告的 `runtime_python` 路径内，格式为 `runtime-...`。
+
 ## 测试与仍待验证
 
-`tests/test_release.py` 验证真实本地 Git 快照、重复构建、篡改/旧提交、缺失 bundle、解包越界与不覆盖；外部 `gh` 过程契约测试明确为 synthetic，不代表真实加密签名验证。`tests/test_release_bootstrap.py` 只检查脚本安全约束，Windows CI 另做 PowerShell 解析与隔离运行。
+`tests/test_release.py` 验证真实 Git 快照、重复构建、候选摘要、路径边界和解包权限。`tests/test_release_bootstrap.py` 测试脚本契约和 POSIX 启动器。Windows CI 另做 PowerShell 解析、CMD 启动和隔离预览。外部 `gh` 合约测试使用替身，真实签名结果请查阅发布证据。
 
-仍待：真实候选 attestation 生成及核验、标准用户 Windows 11 验签安装、坏签名与中断下载真实流程、外部用户验收。不存在正式版本或可信签名时保持 BLOCKED，不回退至未经校验的网络执行。
+待验证项目见 [发布交接](CODEX-RELEASE-HANDOFF.md)，包括真实候选的来源证明、签名安装和三平台干净设备验收。
 
 ## 官方依据（2026-11-15 核对）
 

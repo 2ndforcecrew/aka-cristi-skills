@@ -1,14 +1,16 @@
 """Real filesystem transaction tests; no runtime activation is simulated."""
 import json
+import io
 import subprocess
 import sys
 import tempfile
 import threading
 import unittest
 from pathlib import Path
+from contextlib import redirect_stdout
 from unittest.mock import patch
 
-from tools import install_transaction as txn, quick_install
+from tools import install_transaction as txn, installer_lifecycle, quick_install
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -67,6 +69,21 @@ class TransactionTests(unittest.TestCase):
         with self.assertRaises(txn.TransactionError):
             txn.rollback(result["journal"], consent=True)
         self.assertIn("new rule", path.read_text(encoding="utf-8"))
+
+    def test_customer_uninstall_previews_scope_then_restores_selected_receipt(self):
+        result = txn.install(self.preview(), consent=True)
+        unrelated = self.home / "user-owned.txt"
+        unrelated.write_text("personal file", encoding="utf-8")
+        args = ["uninstall", "--journal", result["journal"]]
+        for extra, status in (([], "UNINSTALL_PREVIEW"), (["--apply"], "ROLLED_BACK")):
+            with io.StringIO() as stdout, redirect_stdout(stdout):
+                self.assertEqual(installer_lifecycle.main([*args, *extra]), 0)
+                report = json.loads(stdout.getvalue())
+            self.assertEqual(report["status"], status)
+            self.assertEqual(report["codex_home"], str(self.home))
+            self.assertGreater(report["changed_paths"], 0)
+            self.assertEqual((self.home / "AGENTS.md").exists(), not extra)
+            self.assertEqual(unrelated.read_text(encoding="utf-8"), "personal file")
 
     def test_cancel_during_install_restores_completed_steps(self):
         cancelled = threading.Event()

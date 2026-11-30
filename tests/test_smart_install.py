@@ -42,7 +42,7 @@ class SmartInstallTests(unittest.TestCase):
                  patch.object(installer.install_transaction, "install", return_value={"status": "FILES_VERIFIED"}) as install:
                 result = installer.setup(apply=True, codex_home=home, skills_root=skills)
             preview.assert_called_once_with(installer.ROOT, home, skills, names=installer.quick_install.SKILLS)
-            install.assert_called_once_with({"plan": True}, consent=True)
+            install.assert_called_once_with({"plan": True}, consent=True, progress=None)
             execute.assert_called_once_with(codex_home=home, skills_root=skills)
             self.assertFalse(home.exists())
             self.assertFalse(skills.exists())
@@ -75,7 +75,7 @@ class SmartInstallTests(unittest.TestCase):
                  patch.object(installer.install_transaction, "install", return_value={"status": "FILES_VERIFIED"}) as install:
                 result = installer.setup(apply=True, install_dependencies=True, codex_home=home, skills_root=skills)
             preview.assert_called_once_with(installer.ROOT, home, skills, names=installer.quick_install.SKILLS)
-            install.assert_called_once_with({"plan": True}, consent=True)
+            install.assert_called_once_with({"plan": True}, consent=True, progress=None)
             execute.assert_called_once_with(codex_home=home, skills_root=skills)
             self.assertFalse(home.exists())
             self.assertFalse(skills.exists())
@@ -152,6 +152,20 @@ with provision(Path(sys.argv[1])) as (runtime, keep, _):
                 self.assertTrue((retained / "keep").is_file())
                 self.assertTrue(unrelated.is_dir())
             self.assertFalse(current.exists())
+
+    def test_runtime_removal_previews_then_removes_only_selected_receipt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder).resolve()
+            with installer.installer_runtime.provision(home) as (first, keep, _):
+                keep()
+            with installer.installer_runtime.provision(home) as (second, keep, _):
+                keep()
+            manager = installer.installer_runtime
+            self.assertEqual(manager.remove(home, first.name)["status"], "RUNTIME_REMOVAL_PREVIEW")
+            self.assertTrue(first.exists())
+            self.assertEqual(manager.remove(home, first.name, apply=True)["status"], "RUNTIME_REMOVED")
+            self.assertFalse(first.exists())
+            self.assertTrue(second.exists())
 
     def test_profile_requirements(self):
         self.assertFalse(installer.plan("core")["requires_pytest"])
