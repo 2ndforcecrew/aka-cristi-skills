@@ -15,3 +15,21 @@ Execute in order, test each change, diagnose failures, repair safely, rerun and 
 8. If task runtime ends before completion, commit safe tested progress to the working branch where permitted and update this handoff with exact next step. Do not claim continuous autonomous execution after task ends.
 
 No secrets in logs or commits. No forced pushes. Do not weaken or remove tests to obtain green results. Work autonomously on reversible changes within scope, ask only for consequential missing authorization or external access. Report evidence, not estimated percentages.
+
+## Cloud continuation
+
+Release status is **BLOCKED**. Work is on `fix/chef-resume-diagnostics` in PR #86. The latest public `v1.0.0` release has zero attached assets. The work branch prepares package version `1.0.1` for an upgrade from that version.
+
+- Launcher work covers Windows PowerShell and CMD, a macOS Terminal launcher, and a Linux terminal launcher. Preview is read-only. Approved package-manager changes are followed by rediscovery and verification. Restricted Windows policy and unsupported package-manager paths require the documented alternatives.
+- Download retries, approved redirects, and trusted CA fallback share a three-request budget. Installer archives require independent version, commit, SHA-256, and workflow/source provenance before use. The first upgrade requires an independently verified baseline and a successful startup probe before selection.
+- Config rollback persists per-operation checkpoints, verifies restored bytes and modes, removes owned restore staging after an interruption, and refuses unrelated edits or a conflicting pending install. Retained and interrupted optional Python runtimes have separate receipts. Receipt-scoped uninstall previews configuration changes and supports explicit runtime removal.
+- The deterministic packaging fix excludes the one exact upstream OpenCode directory alias and preserves all 33 skills. The verified extractor restores POSIX owner execute permission for launchers. Local archives are unsigned development artifacts.
+
+Historical code checkpoint `badbfee11a0436d646e9b213ca9e88f6b06fa064` passed all six [installer CI](https://github.com/2ndforcecrew/aka-cristi-skills/actions/runs/46414775694) and [Windows lifecycle CI](https://github.com/2ndforcecrew/aka-cristi-skills/actions/runs/46414776033) jobs combined. Each job checked out the exact commit. Matrix results were 598 tests with 32 skips on Linux, 598 with 32 skips on macOS, and 606 with 13 skips on Windows. Local Python 3.12 ran 598 with 31 skips. Two unsigned source archives built with version label `1.0.0-rc.1` were byte-identical, ZIP SHA-256 `483ab99fcb300040b8a7c024ead9c446b78a7fe58c37a630616c88a351544ffd`. Later commits require their own checks and artifact digests.
+
+### Pending release evidence
+
+1. Establish a maintainer-approved non-publishing signing path for an independently reviewed exact candidate. Existing source signing accepts `main` and the older `feat/chef-six-gates-20261115` ref. The latter is absent on the remote. Generate and verify a baseline and a newer candidate with official GitHub CLI 2.102.0 or newer, with exact workflow, signer digest, source digest, and source ref. Record the ZIP and manifest hashes and attach verified public update assets through the approved release process only after acceptance.
+2. Produce and independently validate the official signed Windows installer and the signed/notarized macOS deliverable using the authorized signing services. The workspace EXE from CI is unsigned. Record Linux distribution verification and the verifier's source proof for each distributed artifact.
+3. Run the complete download, open, consent, install, interruption, repeat install, verified update, automatic rollback, and uninstall user journeys on clean Windows 11, macOS, and Linux devices. Capture OS version, architecture, exact candidate SHA, and redacted logs. Hosted CI and the disposable Linux container provide supplemental evidence.
+4. Exercise real Factory, Studio, QA, and four-role Codex execution on an authenticated test host with authorized model usage. Record account-free health and runtime traces. Run independent final review and rerun every required job on the final candidate before any main merge or publication.

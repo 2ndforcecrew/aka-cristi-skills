@@ -82,6 +82,16 @@ class SmartInstallTests(unittest.TestCase):
         self.assertEqual(result["status"], "FILES_VERIFIED")
         self.assertTrue(provision.call_args.kwargs["apply"])
 
+    def test_supported_system_provision_executes_only_after_apply(self):
+        runner = Mock(return_value=Mock(returncode=0))
+        finder = lambda name: "/path/to/brew" if name == "brew" else None
+        manager = installer.system_dependencies
+        self.assertEqual(manager.provision("Darwin", ["git"], runner=runner, which=finder)["status"], "PREVIEW")
+        runner.assert_not_called()
+        report = manager.provision("Darwin", ["git"], apply=True, runner=runner, which=finder)
+        self.assertEqual(report["installed"], ["git"])
+        runner.assert_called_once_with(["/path/to/brew", "install", "git"], check=False, timeout=900)
+
     @patch.object(installer, "call")
     @patch.object(installer.quick_install, "execute")
     @patch.object(installer.system_dependencies, "provision")

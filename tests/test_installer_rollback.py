@@ -1,4 +1,5 @@
 """Local fault injection for installer selection; no real release attestation."""
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,6 +8,38 @@ from tools import installer_update as updater, install_transaction as txn
 
 
 class InstallerRollbackTests(unittest.TestCase):
+    def test_first_upgrade_requires_a_verified_baseline_and_can_restore_it(self):
+        known = self.root / "known"
+        fixtures = {letter * 40: (self.root / letter, version) for letter, version in
+                    (("c", updater.__version__), ("d", "3.0.0"))}
+        for source, version in fixtures.values():
+            (source / "aka_skills").mkdir(parents=True)
+            (source / "aka_skills" / "__init__.py").write_text(f'__version__ = "{version}"', encoding="utf-8")
+            (source / "tools").mkdir()
+            (source / "tools" / "__init__.py").touch()
+            (source / "tools" / "smart_install.py").write_text("print('fixture startup passed')", encoding="utf-8")
+        def extract(_archive, commit, destination, _digest):
+            return shutil.copytree(fixtures[commit][0], destination)
+        with patch.object(updater.verify_release, "verify_archive", return_value={"status": "PASS"}), \
+                patch.object(updater.verify_release, "extract_archive", side_effect=extract):
+            def stage(letter, **options):
+                return updater.stage(self.root / "archive", letter * 40, "e" * 64, known,
+                                     current=updater.__version__, apply=True, **options)
+            with self.assertRaisesRegex(updater.InstallerSelectionError, "verified baseline"):
+                stage("d", activate=True)
+            self.assertFalse(known.exists())
+            baseline = stage("c", seed_baseline=True)
+            self.assertEqual(baseline["status"], "INSTALLER_BASELINE_SELECTED")
+            self.assertFalse(baseline["previous_preserved"])
+            updated = stage("d", activate=True)
+            self.assertEqual(updated["status"], "INSTALLER_ACTIVATED")
+            self.assertTrue(updated["previous_preserved"])
+        (known / ("d" * 40) / "tools" / "smart_install.py").write_text("pass", encoding="utf-8")
+        self.assertEqual(updater.select_for_launch(known)["status"], "INSTALLER_ROLLED_BACK")
+        restored = updater._read_active(known)
+        self.assertEqual(restored["version"], updater.__version__)
+        self.assertEqual(restored["highest_version"], "3.0.0")
+
     def test_stage_only_rejects_reusing_the_floor_after_rollback(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()

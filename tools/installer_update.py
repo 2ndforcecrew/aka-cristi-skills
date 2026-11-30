@@ -14,8 +14,12 @@ from tools import verify_release, install_transaction as txn
 from tools.managed_update import source_version
 
 
+class InstallerSelectionError(ValueError):
+    pass
+
+
 def stage(archive, commit, digest, root, *, current, apply=False, bundle=None, activate=False,
-          expected_version=None):
+          expected_version=None, seed_baseline=False):
     root = txn._safe(root)
     txn.release_identity({"version": current, "source_commit": commit, "sha256": digest})
     verified = verify_release.verify_archive(archive, commit, digest, bundle=bundle)
@@ -24,14 +28,14 @@ def stage(archive, commit, digest, root, *, current, apply=False, bundle=None, a
     destination = root / commit
     report = {"status": "PREVIEW", "source_commit": commit, "sha256": digest,
               "destination": str(destination), "activation": "NOT_RUN"}
-    if activate and not apply:
-        raise ValueError("Activation requires apply")
+    if (activate and seed_baseline) or ((activate or seed_baseline) and not apply):
+        raise ValueError("Choose one installer selection operation with apply")
     with tempfile.TemporaryDirectory(prefix="chef-installer-") as tmp:
         source = verify_release.extract_archive(archive, commit, Path(tmp).resolve() / "source", digest)
         version = source_version(source)
         if expected_version is not None and version != expected_version:
             raise ValueError("Verified release version does not match the reviewed version")
-        _require_newer(version, current, _read_active(root))
+        _check_candidate(version, current, _read_active(root), activate, seed_baseline)
         if not (source / "tools" / "smart_install.py").is_file():
             raise ValueError("Missing installer entry")
         report["version"] = version
@@ -39,7 +43,12 @@ def stage(archive, commit, digest, root, *, current, apply=False, bundle=None, a
             return report
         root.mkdir(parents=True, exist_ok=True)
         with txn.installation_lock(root):
-            _require_newer(version, current, _read_active(root))
+            previous = _read_active(root)
+            _check_candidate(version, current, previous, activate, seed_baseline)
+            if activate:
+                prior = _record_source(root, previous)
+                if smoke(prior, previous["tree_sha256"]) != "PASS":
+                    raise InstallerSelectionError("The previous installer did not pass startup verification")
             if destination.exists():
                 if tree_digest(destination) != tree_digest(source):
                     raise ValueError("Existing installer candidate differs from verified release")
@@ -47,8 +56,8 @@ def stage(archive, commit, digest, root, *, current, apply=False, bundle=None, a
                 verify_release.extract_archive(archive, commit, destination, digest)
             if tree_digest(destination) != tree_digest(source):
                 raise ValueError("Staged installer differs from verified release")
-            if activate:
-                return _activate_locked(root, destination, version, commit, digest, current, report)
+            if activate or seed_baseline:
+                return _activate_locked(root, destination, version, commit, digest, previous, report)
     report.update(status="INSTALLER_STAGED", version=version,
                   next_command=["python", "-m", "tools.smart_install"],
                   working_directory=str(destination))
@@ -93,19 +102,27 @@ def _require_newer(version, current, previous):
         raise ValueError("Installer update would downgrade or reuse version")
 
 
-def _activate_locked(root, destination, version, commit, digest, current, report):
-    previous = _read_active(root)
+def _check_candidate(version, current, previous, activate, seed_baseline):
+    if seed_baseline:
+        if previous is not None or version != current or txn.version_key(version) < txn.version_key(__version__):
+            raise InstallerSelectionError("Baseline must match the current verified version and use an uninitialized selection")
+        return
     _require_newer(version, current, previous)
+    if activate and previous is None:
+        raise InstallerSelectionError("Select an independently verified baseline before upgrading")
+
+
+def _activate_locked(root, destination, version, commit, digest, previous, report):
     tree = tree_digest(destination)
     diagnosis = smoke(destination, tree)
     if diagnosis != "PASS":
         return {**report, "status": "INSTALLER_SMOKE_FAILED", "diagnosis": diagnosis,
-                "previous_preserved": True}
+                "previous_preserved": previous is not None}
     record = {"version": version, "source_commit": commit, "sha256": digest,
               "tree_sha256": tree, "previous": previous, "highest_version": version}
     txn._save(root / "active.json", record)
-    return {**report, "status": "INSTALLER_ACTIVATED", "version": version,
-            "activation": "CLI_SMOKE_ONLY", "previous_preserved": True}
+    return {**report, "status": "INSTALLER_ACTIVATED" if previous else "INSTALLER_BASELINE_SELECTED",
+            "version": version, "activation": "CLI_SMOKE_ONLY", "previous_preserved": previous is not None}
 
 
 def active_source(root):

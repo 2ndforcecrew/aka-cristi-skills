@@ -54,7 +54,7 @@ Windows 脚本遵守设备的 PowerShell 执行策略。若管理策略阻止启
 
 ## 安全更新和卸载
 
-`python -m tools.update_manager check` 查询正式版本信息。安装器或配置更新需要审查确认的正式版本、完整提交和 SHA-256。下列命令预览安装器更新。核对结果后，可使用 `--apply --activate` 暂存并选择候选。启动检查失败时，仅在上一个安装器的文件和启动均验证通过后才会切回。
+`python -m tools.update_manager check` 查询正式版本信息。安装器或配置更新需要审查确认的正式版本、完整提交和 SHA-256。初次配置更新链时，使用当前版本及其独立核验的来源证明，并追加 `--apply --seed-baseline`。下列命令预览更新到较新版本。核对结果后，可使用 `--apply --activate`。原安装器的文件和启动检查均通过时，才允许选择新版本。之后启动新版本失败时，安装器会再次验证旧版本再切回。
 
 ```sh
 python -m tools.update_manager installer --download VERSION --expected-commit COMMIT --expected-sha256 SHA256 --bundle BUNDLE --versions-root INSTALLERS

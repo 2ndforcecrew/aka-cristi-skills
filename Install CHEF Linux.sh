@@ -16,6 +16,9 @@ if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
   if terminal="$(type -P gnome-terminal)"; then
     exec "$terminal" -- /bin/bash "$folder/Install CHEF Linux.sh"
   fi
+  if terminal="$(type -P xfce4-terminal)"; then
+    exec "$terminal" -x /bin/bash "$folder/Install CHEF Linux.sh"
+  fi
   for name in konsole x-terminal-emulator xterm; do
     if terminal="$(type -P "$name")"; then
       exec "$terminal" -e /bin/bash "$folder/Install CHEF Linux.sh"

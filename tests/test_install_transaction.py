@@ -329,6 +329,20 @@ txn.rollback(sys.argv[1], consent=True)
             txn.install(self.preview(), consent=True)
         self.assertEqual(len(txn.pending(self.home)), 1)
 
+    def test_uninstall_cannot_invalidate_a_pending_installation(self):
+        first = txn.install(self.preview(), consent=True)
+        def interrupt(event):
+            if event == "rules_installed":
+                raise KeyboardInterrupt()
+        with self.assertRaises(KeyboardInterrupt):
+            txn.install(self.preview(), consent=True, progress=interrupt)
+        with self.assertRaisesRegex(txn.TransactionError, "pending installation"):
+            txn.rollback_preview(first["journal"])
+        with self.assertRaisesRegex(txn.TransactionError, "pending installation"):
+            txn.rollback(first["journal"], consent=True)
+        self.assertEqual(txn.recover_pending(self.home, self.skills, consent=True)["status"], "RECOVERED_ROLLED_BACK")
+        self.assertEqual(txn.rollback(first["journal"], consent=True)["status"], "ROLLED_BACK")
+
     def test_release_history_rejects_downgrade_and_reused_version(self):
         first = {"version": "1.10.0", "source_commit": "a"*40, "sha256": "b"*64}
         result = txn.install(self.preview(), consent=True, release=first)
