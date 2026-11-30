@@ -79,5 +79,38 @@ class RecoveryDeliveryTests(unittest.TestCase):
         self.assertEqual(self.git("status", "--porcelain"), b"")
 
 
+    def test_completed_legacy_qa_missing_verdict_reaudited(self):
+        original = self.fake
+        def legacy(role, prompt, workspace, timeout, **kwargs):
+            result = original(role, prompt, workspace, timeout, **kwargs)
+            if role == "qa":
+                result["output"] = "Legacy review with no delivery verdict"
+            return result
+        with patch.object(chef, "run_codex", side_effect=legacy):
+            first = chef.orchestrate("hybrid", "fix addition", self.repo, self.db,
+                                     timeout=10, auto_recover=True)
+        self.assertEqual(first["status"], "REVIEW_REQUIRED")
+        second = self.run_task(timeout=10, task_id=first["task_id"],
+                               deliver_unittest=True, auto_recover=True)
+        self.assertEqual(second["delivery"]["status"], "DELIVERED")
+        self.assertEqual(self.calls, ["factory", "studio", "studio", "qa", "qa"])
+
+    def test_explicit_qa_fail_not_retried(self):
+        original = self.fake
+        def reject(role, prompt, workspace, timeout, **kwargs):
+            result = original(role, prompt, workspace, timeout, **kwargs)
+            if role == "qa":
+                result["output"] = "CHEF_QA_VERDICT: FAIL"
+            return result
+        with patch.object(chef, "run_codex", side_effect=reject):
+            first = chef.orchestrate("hybrid", "fix addition", self.repo, self.db,
+                                     timeout=10, auto_recover=True, deliver_unittest=True)
+        second = self.run_task(timeout=10, task_id=first["task_id"],
+                               deliver_unittest=True, auto_recover=True)
+        self.assertEqual(second["delivery"]["status"], "BLOCKED")
+        self.assertEqual(self.calls.count("qa"), 1)
+        self.assertEqual(self.git("status", "--porcelain"), b"")
+
+
 if __name__ == "__main__":
     unittest.main()
