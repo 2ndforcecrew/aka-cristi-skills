@@ -1,0 +1,64 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from tools import smart_install as installer
+
+
+class SmartInstallTests(unittest.TestCase):
+    def env(self, **overrides):
+        return dict({"python_supported": True, "git": "git", "codex": "codex",
+                     "node": "node", "requires_node": False,
+                     "requires_pytest": False, "requires_mcp": False}, **overrides)
+
+    @patch.object(installer, "call")
+    @patch.object(installer.quick_install, "execute")
+    def test_preview_never_executes_installer(self, execute, call):
+        result = installer.setup(profile="all")
+        self.assertEqual(result["status"], "PREVIEW")
+        execute.assert_called_once_with(codex_home=None, skills_root=None)
+        call.assert_not_called()
+
+    @patch.object(installer, "call")
+    @patch.object(installer.quick_install, "execute")
+    def test_missing_system_dependency_blocks_writes(self, execute, call):
+        with patch.object(installer, "plan", return_value=self.env(codex=None)):
+            result = installer.setup(apply=True)
+        self.assertEqual(result["status"], "DEPENDENCY_REQUIRED")
+        self.assertIn("codex", result["missing"])
+        execute.assert_called_once_with(codex_home=None, skills_root=None)
+        call.assert_not_called()
+
+    @patch.object(installer, "call", return_value=(True, "ok"))
+    @patch.object(installer.quick_install, "execute", return_value={"status": "FILES_VERIFIED"})
+    def test_core_uses_unified_installer(self, execute, call):
+        with patch.object(installer, "plan", return_value=self.env()):
+            result = installer.setup(apply=True)
+        self.assertEqual(result["status"], "FILES_VERIFIED")
+        self.assertEqual(result["activation"], "NOT_RUN")
+        execute.assert_called_with(apply=True, codex_home=None, skills_root=None)
+
+    @patch.object(installer.quick_install, "execute")
+    def test_tls_failure_cleans_new_runtime_without_configuration_writes(self, execute):
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(installer.Path, "home", return_value=Path(tmp)), \
+                 patch.object(installer, "plan", return_value=self.env(requires_pytest=True)), \
+                 patch.object(installer, "call", side_effect=[(True, ""), (False, "CERTIFICATE_VERIFY_FAILED")]) as call:
+                result = installer.setup(apply=True, profile="pytest")
+            self.assertEqual(result["status"], "DEPENDENCY_INSTALL_FAILED")
+            self.assertEqual(result["diagnostic"], "TLS_VERIFY_FAILED")
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+            execute.assert_called_once_with(codex_home=None, skills_root=None)
+            self.assertNotIn("--trusted-host", call.call_args.args[0])
+
+    def test_profile_requirements(self):
+        self.assertFalse(installer.plan("core")["requires_pytest"])
+        self.assertTrue(installer.plan("all")["requires_node"])
+        self.assertTrue(installer.plan("all")["requires_mcp"])
+        with self.assertRaises(ValueError):
+            installer.plan("unknown")
+
+
+if __name__ == "__main__":
+    unittest.main()
