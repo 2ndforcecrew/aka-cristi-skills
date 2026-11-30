@@ -33,11 +33,19 @@ class SmartInstallTests(unittest.TestCase):
     @patch.object(installer, "call", return_value=(True, "ok"))
     @patch.object(installer.quick_install, "execute", return_value={"status": "FILES_VERIFIED"})
     def test_core_uses_unified_installer(self, execute, call):
-        with patch.object(installer, "plan", return_value=self.env()):
-            result = installer.setup(apply=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            home, skills = Path(tmp).resolve() / "codex", Path(tmp).resolve() / "skills"
+            with patch.object(installer, "plan", return_value=self.env()), \
+                 patch.object(installer.install_transaction, "preview", return_value={"plan": True}) as preview, \
+                 patch.object(installer.install_transaction, "install", return_value={"status": "FILES_VERIFIED"}) as install:
+                result = installer.setup(apply=True, codex_home=home, skills_root=skills)
+            preview.assert_called_once_with(installer.ROOT, home, skills, names=installer.quick_install.SKILLS)
+            install.assert_called_once_with({"plan": True}, consent=True)
+            execute.assert_called_once_with(codex_home=home, skills_root=skills)
+            self.assertFalse(home.exists())
+            self.assertFalse(skills.exists())
         self.assertEqual(result["status"], "FILES_VERIFIED")
         self.assertEqual(result["activation"], "NOT_RUN")
-        execute.assert_called_with(apply=True, codex_home=None, skills_root=None)
 
     @patch.object(installer.quick_install, "execute")
     def test_tls_failure_cleans_new_runtime_without_configuration_writes(self, execute):
@@ -58,11 +66,19 @@ class SmartInstallTests(unittest.TestCase):
     @patch.object(installer.system_dependencies, "provision")
     def test_authorized_install_rediscovers_dependencies(self, provision, execute, call):
         provision.side_effect = [{"status": "PREVIEW"}, {"status": "COMMANDS_COMPLETED_RECHECK_REQUIRED"}]
-        with patch.object(installer, "plan", side_effect=[self.env(codex=None), self.env()]):
-            result = installer.setup(apply=True, install_dependencies=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            home, skills = Path(tmp).resolve() / "codex", Path(tmp).resolve() / "skills"
+            with patch.object(installer, "plan", side_effect=[self.env(codex=None), self.env()]), \
+                 patch.object(installer.install_transaction, "preview", return_value={"plan": True}) as preview, \
+                 patch.object(installer.install_transaction, "install", return_value={"status": "FILES_VERIFIED"}) as install:
+                result = installer.setup(apply=True, install_dependencies=True, codex_home=home, skills_root=skills)
+            preview.assert_called_once_with(installer.ROOT, home, skills, names=installer.quick_install.SKILLS)
+            install.assert_called_once_with({"plan": True}, consent=True)
+            execute.assert_called_once_with(codex_home=home, skills_root=skills)
+            self.assertFalse(home.exists())
+            self.assertFalse(skills.exists())
         self.assertEqual(result["status"], "FILES_VERIFIED")
         self.assertTrue(provision.call_args.kwargs["apply"])
-        execute.assert_called_with(apply=True, codex_home=None, skills_root=None)
 
     @patch.object(installer, "call")
     @patch.object(installer.quick_install, "execute")
