@@ -12,6 +12,7 @@ import itertools
 import os
 import re
 import stat
+import tempfile
 import uuid
 from pathlib import Path
 
@@ -161,13 +162,22 @@ def preview(source, home, skills, names=SKILLS):
 def _save(path, value):
     _safe(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(path.name + ".tmp")
-    _safe(temp)
-    with open(temp, "w", encoding="utf-8") as f:
+    fd, temp = tempfile.mkstemp(prefix=".journal-", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(value, f, indent=2, sort_keys=True)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temp, path)
         if os.name != "nt":
-            os.chmod(temp, 0o600)
-        json.dump(value, f, indent=2, sort_keys=True)
-    os.replace(temp, path)
+            directory_fd = os.open(path.parent, os.O_RDONLY)
+            try:
+                os.fsync(directory_fd)
+            finally:
+                os.close(directory_fd)
+    finally:
+        if os.path.exists(temp):
+            os.unlink(temp)
 
 
 def _restore(roots, before, after):
@@ -392,3 +402,52 @@ def rollback(journal, consent=False):
     record["status"] = "ROLLED_BACK"
     _save(journal, record)
     return {"status": "ROLLED_BACK", "activation": "NOT_RUN", "journal": str(journal)}
+
+
+def pending(home):
+    """Read-only discovery of interrupted local transactions."""
+    folder = _safe(Path(home) / ".aka-chef-gui")
+    if not folder.is_dir():
+        return []
+    found = []
+    for entry in sorted(folder.iterdir()):
+        if not re.fullmatch(r"[a-f0-9]{32}", entry.name):
+            continue
+        journal = _safe(entry / "journal.json")
+        if not journal.is_file():
+            continue
+        record = json.loads(journal.read_text(encoding="utf-8"))
+        if record.get("status") in ("INSTALLING", "ROLLBACK_REQUIRED", "RECOVERING"):
+            found.append(str(journal))
+    return found
+
+
+def recover(journal, consent=False):
+    """Recover a checkpointed interruption, only when no installer is running.
+
+    Never infer ownership of uncheckpointed edits or partially restored files.
+    """
+    if not consent:
+        raise TransactionError("Close other installers and explicitly authorize recovery")
+    journal = _safe(journal)
+    record = json.loads(journal.read_text(encoding="utf-8"))
+    if record.get("version") != 1 or record.get("status") not in ("INSTALLING", "ROLLBACK_REQUIRED", "RECOVERING"):
+        raise TransactionError("Not a pending installation")
+    roots = _roots(record["home"], record["skills"])
+    roots["names"] = _names(record.get("names", SKILLS))
+    if journal.parent.parent != roots["home"] / ".aka-chef-gui" or journal.name != "journal.json":
+        raise TransactionError("Unexpected journal location")
+    current = _snapshot(roots)
+    if current == record["before"]:
+        pass
+    elif current == record["after"]:
+        record["status"] = "RECOVERING"
+        _save(journal, record)
+        _restore(roots, record["before"], record["after"])
+    else:
+        return {"status": "BLOCKED_ROLLBACK_REQUIRED", "journal": str(journal), "activation": "NOT_RUN"}
+    if _snapshot(roots) != record["before"]:
+        raise TransactionError("Recovery verification failed")
+    record["status"] = "RECOVERED_ROLLED_BACK"
+    _save(journal, record)
+    return {"status": record["status"], "journal": str(journal), "activation": "NOT_RUN"}
