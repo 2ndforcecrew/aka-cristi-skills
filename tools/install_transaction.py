@@ -223,7 +223,7 @@ def _restore_steps(roots, before, after):
     return [(key, *resolved[key], before.get(key), decoded.get(key)) for key in removed + restored]
 
 
-def _restore_step(path, root, previous, entry, data):
+def _restore_step(path, stage, previous, entry, data):
     if _snapshot_entry(path)[0] != previous:
         raise TransactionError("Configuration changed during rollback")
     if entry is None:
@@ -235,17 +235,20 @@ def _restore_step(path, root, previous, entry, data):
         path.mkdir(exist_ok=True)
         os.chmod(path, entry["mode"])
     else:
-        fd, temp = tempfile.mkstemp(prefix=".aka-chef-restore-", dir=root)
+        flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0)
+        fd = os.open(_safe(stage), flags, 0o600)
         try:
             with os.fdopen(fd, "wb") as handle:
                 handle.write(data)
                 handle.flush()
-                os.chmod(temp, entry["mode"])
+                os.chmod(stage, entry["mode"])
                 os.fsync(handle.fileno())
-            os.replace(temp, path)
+            if _snapshot_entry(path)[0] != previous:
+                raise TransactionError("Configuration changed during rollback")
+            os.replace(_safe(stage), path)
+            _sync_directory(stage.parent)
         finally:
-            if os.path.exists(temp):
-                os.unlink(temp)
+            _safe(stage).unlink(missing_ok=True)
     _sync_directory(path.parent)
     if _snapshot_entry(path)[0] != entry:
         raise TransactionError("Rollback operation failed verification")
@@ -255,6 +258,9 @@ def _restore(roots, record, journal):
     before, after = record["before"], record["after"]
     steps = _restore_steps(roots, before, after)
     progress = _safe(journal.with_name("restore.json"))
+    if not re.fullmatch(r"[a-f0-9]{32}", journal.parent.name):
+        raise TransactionError("Invalid rollback journal identity")
+    stage_name = ".aka-chef-restore-" + journal.parent.name
     index = 0
     if record["status"] == "RECOVERING" and progress.exists():
         index = json.loads(progress.read_text(encoding="utf-8"))["next"]
@@ -281,12 +287,29 @@ def _restore(roots, record, journal):
             raise TransactionError("Rollback blocked: configuration differs from the saved checkpoint")
         index += 1
         _save(progress, {"next": index})
+    for root in (roots["home"], roots["skills"]):
+        stage = _safe(root / stage_name)
+        if not stage.exists():
+            continue
+        next_step = steps[index] if index < len(steps) else None
+        if (record["status"] != "RECOVERING" or next_step is None or next_step[2] != root
+                or next_step[4] is None or not stage.is_file()):
+            raise TransactionError("Unexpected rollback staging file")
+        data = next_step[4]
+        with stage.open("rb") as handle:
+            if not data.startswith(handle.read(len(data) + 1)):
+                raise TransactionError("Rollback staging file changed")
+        stage.unlink()
+        _sync_directory(root)
     if record["status"] != "RECOVERING":
+        if record["status"] == "FILES_VERIFIED" and "release" in record:
+            record["release_verified"] = True
         record["status"] = "RECOVERING"
         _save(journal, record)
+        _save(progress, {"next": index})
     for offset, step in enumerate(steps[index:], start=index + 1):
         key, path, root, entry, data = step
-        _restore_step(path, root, expected.get(key), entry, data)
+        _restore_step(path, root / stage_name, expected.get(key), entry, data)
         advance(step)
         _save(progress, {"next": offset})
     if _snapshot(roots) != before:
@@ -556,7 +579,8 @@ def _recover_locked(journal, consent=False):
     roots["names"] = _names(record.get("names", SKILLS))
     if journal.parent.parent != roots["home"] / ".aka-chef-gui" or journal.name != "journal.json":
         raise TransactionError("Unexpected journal location")
-    if _snapshot(roots) != record["before"]:
+    if (_snapshot(roots) != record["before"] or
+            (record["status"] == "RECOVERING" and _safe(journal.with_name("restore.json")).exists())):
         try:
             _restore(roots, record, journal)
         except (OSError, ValueError, KeyError, TypeError):

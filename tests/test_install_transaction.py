@@ -244,6 +244,39 @@ txn.recover(sys.argv[1], consent=True)
         self.assertFalse((self.skills / "chef-orchestrator").exists())
         self.assertEqual(txn.pending(self.home), [])
 
+    def test_reaps_private_staging_after_legacy_rollback_process_exits(self):
+        self.home.mkdir()
+        private_rules = self.home / "AGENTS.md"
+        prior = b"private backup\r\n"
+        private_rules.write_bytes(prior)
+        release = {"version": "2.0.0", "source_commit": "a"*40, "sha256": "b"*64}
+        journal = Path(txn.install(self.preview(), consent=True, release=release)["journal"])
+        record = json.loads(journal.read_text(encoding="utf-8"))
+        del record["release_verified"]
+        txn._save(journal, record)
+        restore = """
+import os, sys
+from pathlib import Path
+from tools import install_transaction as txn
+replace = os.replace
+def interrupt(source, destination):
+    if Path(source).name.startswith(".aka-chef-restore-"):
+        os._exit(75)
+    replace(source, destination)
+os.replace = interrupt
+txn.rollback(sys.argv[1], consent=True)
+"""
+        recovery = subprocess.run([sys.executable, "-B", "-c", restore, str(journal)],
+                                  cwd=REPO, timeout=30, check=False)
+        self.assertEqual(recovery.returncode, 75)
+        stage, = self.home.glob(".aka-chef-restore-*")
+        self.assertEqual(stage.read_bytes(), prior)
+        self.assertEqual(txn.release_history(self.home, self.skills), [release])
+        self.assertEqual(txn.recover(journal, consent=True)["status"], "RECOVERED_ROLLED_BACK")
+        self.assertEqual(private_rules.read_bytes(), prior)
+        self.assertFalse(stage.exists())
+        self.assertEqual(txn.release_history(self.home, self.skills), [release])
+
     def test_lock_blocks_second_installer_and_releases_on_exception(self):
         plan = self.preview()
         with self.assertRaises(RuntimeError):
