@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import patch, Mock
 
 from tools import smart_install as installer
 
@@ -52,6 +52,47 @@ class SmartInstallTests(unittest.TestCase):
             self.assertEqual(list(Path(tmp).iterdir()), [])
             execute.assert_called_once_with(codex_home=None, skills_root=None)
             self.assertNotIn("--trusted-host", call.call_args.args[0])
+
+    @patch.object(installer, "call", return_value=(True, "ok"))
+    @patch.object(installer.quick_install, "execute", return_value={"status": "FILES_VERIFIED"})
+    @patch.object(installer.system_dependencies, "provision")
+    def test_authorized_install_rediscovers_dependencies(self, provision, execute, call):
+        provision.side_effect = [{"status": "PREVIEW"}, {"status": "COMMANDS_COMPLETED_RECHECK_REQUIRED"}]
+        with patch.object(installer, "plan", side_effect=[self.env(codex=None), self.env()]):
+            result = installer.setup(apply=True, install_dependencies=True)
+        self.assertEqual(result["status"], "FILES_VERIFIED")
+        self.assertTrue(provision.call_args.kwargs["apply"])
+        execute.assert_called_with(apply=True, codex_home=None, skills_root=None)
+
+    @patch.object(installer, "call")
+    @patch.object(installer.quick_install, "execute")
+    @patch.object(installer.system_dependencies, "provision")
+    def test_successful_package_command_is_not_proof_of_availability(self, provision, execute, call):
+        provision.side_effect = [{"status": "PREVIEW"}, {"status": "COMMANDS_COMPLETED_RECHECK_REQUIRED"}]
+        with patch.object(installer, "plan", return_value=self.env(codex=None)):
+            result = installer.setup(apply=True, install_dependencies=True)
+        self.assertEqual(result["status"], "DEPENDENCY_REQUIRED")
+        execute.assert_called_once_with(codex_home=None, skills_root=None)
+        call.assert_not_called()
+
+    def test_tls_retry_uses_verified_bundle_without_bypass(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ca = Path(tmp) / "ca.pem"
+            ca.write_text("mock CA")
+            context = Mock()
+            context.cert_store_stats.return_value = {"x509_ca": 1}
+            command = ["python", "-m", "pip", "--isolated", "install", "pytest"]
+            with patch.object(installer.ssl, "get_default_verify_paths", return_value=Mock(cafile=str(ca))), \
+                 patch.object(installer.ssl, "create_default_context", return_value=context), \
+                 patch.object(installer, "call", return_value=(True, "ok")) as call:
+                self.assertEqual(installer.retry_with_local_ca(command, "CERTIFICATE_VERIFY_FAILED"), (True, "ok"))
+                self.assertEqual(call.call_args.args[0], command[:3] + ["--cert", str(ca)] + command[3:])
+                self.assertNotIn("--trusted-host", call.call_args.args[0])
+
+    def test_non_tls_error_never_retries_with_ca(self):
+        with patch.object(installer, "call") as call:
+            self.assertEqual(installer.retry_with_local_ca([], "other error"), (False, "other error"))
+            call.assert_not_called()
 
     def test_profile_requirements(self):
         self.assertFalse(installer.plan("core")["requires_pytest"])
