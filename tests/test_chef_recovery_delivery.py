@@ -177,5 +177,54 @@ class RecoveryDeliveryTests(unittest.TestCase):
         self.assertEqual(self.git("status", "--porcelain"), b"")
 
 
+    def test_pytest_profile_runs_real_tests_and_delivers(self):
+        import importlib.util
+        if importlib.util.find_spec("pytest") is None:
+            self.skipTest("pytest not installed")
+        result = self.run_task(timeout=30, auto_recover=True, delivery_profile="pytest")
+        self.assertEqual(result["delivery"]["status"], "DELIVERED", result["delivery"])
+        self.assertEqual(result["delivery"]["profile"], "pytest")
+        self.assertIn("1 passed", result["delivery"]["test_output"])
+        self.assertIn(b"return a+b", self.git("diff", "--cached"))
+        self.assertEqual(result["release"], "BLOCKED")
+
+    def test_node_profile_runs_real_tests_and_delivers(self):
+        import shutil
+        if shutil.which("node") is None:
+            self.skipTest("Node.js not installed")
+        (self.repo / "calculator.js").write_text("module.exports = (a,b) => a-b;\n")
+        (self.repo / "calculator.test.js").write_text(
+            "const test = require('node:test');\n"
+            "const assert = require('node:assert/strict');\n"
+            "const add = require('./calculator');\n"
+            "test('addition', () => assert.equal(add(2,3),5));\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "node baseline")
+        def worker(role, prompt, workspace, timeout, **kwargs):
+            self.calls.append(role)
+            if role == "factory":
+                (workspace / "calculator.js").write_text("module.exports = (a,b) => a+b;\n")
+            return {"status": "COMPLETED", "thread_ids": [role],
+                    "output": "CHEF_QA_VERDICT: PASS" if role == "qa" else "review"}
+        with patch.object(chef, "run_codex", side_effect=worker):
+            result = chef.orchestrate("hybrid", "fix node addition", self.repo, self.db,
+                                      timeout=30, delivery_profile="node-test")
+        self.assertEqual(result["delivery"]["status"], "DELIVERED", result["delivery"])
+        self.assertEqual(result["delivery"]["profile"], "node-test")
+        self.assertIn(b"a+b", self.git("diff", "--cached"))
+        self.assertEqual(result["release"], "BLOCKED")
+
+    def test_unknown_delivery_profile_rejected(self):
+        with self.assertRaisesRegex(ValueError, "unsupported delivery profile"):
+            self.run_task(timeout=10, delivery_profile="arbitrary-shell")
+        self.assertEqual(self.calls, [])
+
+    def test_delivery_requires_hybrid_roles(self):
+        with self.assertRaisesRegex(ValueError, "hybrid"):
+            chef.orchestrate("factory", "fix addition", self.repo, self.db,
+                             timeout=10, delivery_profile="unittest")
+        self.assertEqual(self.calls, [])
+
+
 if __name__ == "__main__":
     unittest.main()
