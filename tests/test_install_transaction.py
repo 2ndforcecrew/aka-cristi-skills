@@ -1,4 +1,7 @@
 """Real filesystem transaction tests; no runtime activation is simulated."""
+import json
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -197,6 +200,50 @@ class TransactionTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), b"external edit")
         self.assertEqual(txn.pending(self.home), [journal])
 
+    def test_recovers_after_two_abrupt_subprocess_exits(self):
+        self.home.mkdir()
+        private_rules = self.home / "AGENTS.md"
+        prior = b"personal rules\r\n"
+        private_rules.write_bytes(prior)
+        setup = """
+import os, sys
+from tools import install_transaction as txn
+def interrupt(event):
+    if event == "skill_installed:chef-orchestrator":
+        os._exit(73)
+txn.install(txn.preview(*sys.argv[1:]), consent=True, progress=interrupt)
+"""
+        install = subprocess.run([sys.executable, "-B", "-c", setup,
+                                  str(REPO), str(self.home), str(self.skills)],
+                                 cwd=REPO, timeout=30, check=False)
+        self.assertEqual(install.returncode, 73)
+        journal, = txn.pending(self.home)
+        restore = """
+import os, sys
+from tools import install_transaction as txn
+save = txn._save
+def interrupt(path, value):
+    if path.name == "restore.json" and value["next"] == 2:
+        os._exit(74)
+    save(path, value)
+txn._save = interrupt
+txn.recover(sys.argv[1], consent=True)
+"""
+        recovery = subprocess.run([sys.executable, "-B", "-c", restore, journal],
+                                  cwd=REPO, timeout=30, check=False)
+        self.assertEqual(recovery.returncode, 74)
+        progress = Path(journal).with_name("restore.json")
+        self.assertEqual(json.loads(progress.read_text(encoding="utf-8")), {"next": 1})
+        installed_rules = private_rules.read_bytes()
+        private_rules.write_bytes(installed_rules + b"\nexternal edit")
+        self.assertEqual(txn.recover(journal, consent=True)["status"], "BLOCKED_ROLLBACK_REQUIRED")
+        self.assertTrue(private_rules.read_bytes().endswith(b"external edit"))
+        private_rules.write_bytes(installed_rules)
+        self.assertEqual(txn.recover(journal, consent=True)["status"], "RECOVERED_ROLLED_BACK")
+        self.assertEqual(private_rules.read_bytes(), prior)
+        self.assertFalse((self.skills / "chef-orchestrator").exists())
+        self.assertEqual(txn.pending(self.home), [])
+
     def test_lock_blocks_second_installer_and_releases_on_exception(self):
         plan = self.preview()
         with self.assertRaises(RuntimeError):
@@ -245,6 +292,9 @@ class TransactionTests(unittest.TestCase):
         higher = {**first, "version": "1.11.0"}
         self.assertEqual(txn.check_release(self.home, self.skills, higher), higher)
         self.assertEqual(txn.release_history(self.home, self.skills), [first])
+        txn.rollback(result["journal"], consent=True)
+        with self.assertRaises(txn.TransactionError):
+            txn.check_release(self.home, self.skills, {**first, "version": "1.9.0"})
 
     def test_failed_release_does_not_advance_history(self):
         release = {"version": "2.0.0", "source_commit": "a"*40, "sha256": "b"*64}

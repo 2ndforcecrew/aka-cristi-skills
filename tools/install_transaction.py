@@ -68,6 +68,24 @@ def _key(path, roots):
     raise TransactionError("Unexpected transaction path")
 
 
+def _snapshot_entry(path):
+    _safe(path)
+    try:
+        info = path.stat()
+    except FileNotFoundError:
+        return None, 0
+    mode = stat.S_IMODE(info.st_mode)
+    if stat.S_ISDIR(info.st_mode):
+        return {"directory": True, "mode": mode}, 0
+    if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_BYTES:
+        raise TransactionError("Unsupported or oversized configuration file")
+    with path.open("rb") as handle:
+        data = handle.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise TransactionError("Oversized configuration file")
+    return {"data": base64.b64encode(data).decode("ascii"), "mode": mode}, len(data)
+
+
 def _snapshot(roots):
     files = {}
     total = 0
@@ -77,22 +95,13 @@ def _snapshot(roots):
             continue
         paths = itertools.chain((scope,), scope.rglob("*") if scope.is_dir() else ())
         for path in paths:
-            _safe(path)
-            if len(files) >= MAX_FILES:
-                raise TransactionError("Configuration backup exceeds safe size limits")
-            if path.is_dir():
-                files[_key(path, roots)] = {"directory": True, "mode": stat.S_IMODE(path.stat().st_mode)}
-                continue
-            if not path.is_file() or path.stat().st_size > MAX_BYTES:
-                raise TransactionError("Unsupported or oversized configuration file")
-            data = path.read_bytes()
-            total += len(data)
+            entry, size = _snapshot_entry(path)
+            total += size
             if total > MAX_BYTES or len(files) >= MAX_FILES:
                 raise TransactionError("Configuration backup exceeds safe size limits")
-            files[_key(path, roots)] = {
-                "data": base64.b64encode(data).decode("ascii"),
-                "mode": stat.S_IMODE(path.stat().st_mode),
-            }
+            if entry is None:
+                raise TransactionError("Configuration disappeared during snapshot")
+            files[_key(path, roots)] = entry
     return files
 
 
@@ -160,6 +169,15 @@ def preview(source, home, skills, names=SKILLS):
             "additions": role_plans + skill_plans, "activation": "NOT_RUN"}
 
 
+def _sync_directory(path):
+    if os.name != "nt":
+        fd = os.open(path, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
 def _save(path, value):
     _safe(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -170,56 +188,109 @@ def _save(path, value):
             f.flush()
             os.fsync(f.fileno())
         os.replace(temp, path)
-        if os.name != "nt":
-            directory_fd = os.open(path.parent, os.O_RDONLY)
-            try:
-                os.fsync(directory_fd)
-            finally:
-                os.close(directory_fd)
+        _sync_directory(path.parent)
     finally:
         if os.path.exists(temp):
             os.unlink(temp)
 
 
-def _restore(roots, before, after):
-    if _snapshot(roots) != after:
-        raise TransactionError("Rollback blocked: installed files changed; preserve edits and inspect local backup")
+def _restore_steps(roots, before, after):
     allowed_scopes = _scopes(roots)
     resolved = {}
-    for key in set(before) | set(after):
+    for key in sorted(set(before) | set(after)):
         label, relative = key.split("/", 1)
-        if label not in roots or Path(relative).is_absolute() or ".." in Path(relative).parts:
+        if (label not in ("home", "skills") or "\\" in relative or ":" in relative
+                or any(part in ("", ".", "..") for part in relative.split("/"))):
             raise TransactionError("Invalid rollback path")
         path = _safe(roots[label] / relative)
-        if not any(path == s or s in path.parents for s in allowed_scopes):
+        if not any(path == scope or scope in path.parents for scope in allowed_scopes):
             raise TransactionError("Unexpected rollback path")
-        resolved[key] = path
-    # Validate/decode the complete backup before making any restoration changes.
+        resolved[key] = (path, roots[label])
+    for snapshot in (before, after):
+        if any(not isinstance(entry, dict) or type(entry.get("mode")) is not int
+               or not 0 <= entry["mode"] <= 0o7777 for entry in snapshot.values()):
+            raise TransactionError("Invalid rollback entry")
     decoded = {}
     for key, entry in before.items():
-        if not isinstance(entry, dict) or not isinstance(entry.get("mode"), int):
-            raise TransactionError("Invalid rollback entry")
+        if key in after and bool(entry.get("directory")) != bool(after[key].get("directory")):
+            raise TransactionError("Rollback refuses changes of file type")
         if not entry.get("directory"):
             decoded[key] = base64.b64decode(entry["data"], validate=True)
-    # Remove only files the installation created. Directories are removed only
-    # when absent from the pre-install snapshot and empty.
-    for key, path in resolved.items():
-        if key not in before and not after[key].get("directory"):
-            path.unlink()
-    for key, path in sorted(resolved.items(), key=lambda pair: len(pair[1].parts), reverse=True):
-        if key not in before and after[key].get("directory"):
+    removed = sorted(after.keys() - before.keys(),
+                     key=lambda key: (bool(after[key].get("directory")), -key.count("/"), key))
+    restored = sorted((key for key in before if before[key] != after.get(key)),
+                      key=lambda key: (not before[key].get("directory"), key.count("/"), key))
+    return [(key, *resolved[key], before.get(key), decoded.get(key)) for key in removed + restored]
+
+
+def _restore_step(path, root, previous, entry, data):
+    if _snapshot_entry(path)[0] != previous:
+        raise TransactionError("Configuration changed during rollback")
+    if entry is None:
+        if previous.get("directory"):
             path.rmdir()
-    for key, entry in sorted(before.items(), key=lambda pair: len(resolved[pair[0]].parts)):
-        path = resolved[key]
-        if entry.get("directory"):
-            path.mkdir(parents=True, exist_ok=True)
-            os.chmod(path, entry["mode"])
         else:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = path.with_name(".aka-gui-restore-" + uuid.uuid4().hex)
-            tmp.write_bytes(decoded[key])
-            os.chmod(tmp, entry["mode"])
-            os.replace(tmp, path)
+            path.unlink()
+    elif entry.get("directory"):
+        path.mkdir(exist_ok=True)
+        os.chmod(path, entry["mode"])
+    else:
+        fd, temp = tempfile.mkstemp(prefix=".aka-chef-restore-", dir=root)
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(data)
+                handle.flush()
+                os.chmod(temp, entry["mode"])
+                os.fsync(handle.fileno())
+            os.replace(temp, path)
+        finally:
+            if os.path.exists(temp):
+                os.unlink(temp)
+    _sync_directory(path.parent)
+    if _snapshot_entry(path)[0] != entry:
+        raise TransactionError("Rollback operation failed verification")
+
+
+def _restore(roots, record, journal):
+    before, after = record["before"], record["after"]
+    steps = _restore_steps(roots, before, after)
+    progress = _safe(journal.with_name("restore.json"))
+    index = 0
+    if record["status"] == "RECOVERING" and progress.exists():
+        index = json.loads(progress.read_text(encoding="utf-8"))["next"]
+    if type(index) is not int or not 0 <= index <= len(steps):
+        raise TransactionError("Invalid rollback checkpoint")
+    expected = dict(after)
+
+    def advance(step):
+        key, _, _, entry, _ = step
+        if entry is None:
+            expected.pop(key)
+        else:
+            expected[key] = entry
+
+    for step in steps[:index]:
+        advance(step)
+    current = _snapshot(roots)
+    if current != expected:
+        if record["status"] != "RECOVERING" or index == len(steps):
+            raise TransactionError("Rollback blocked: configuration differs from the saved checkpoint")
+        # A process can exit after one atomic change and before saving its index.
+        advance(steps[index])
+        if current != expected:
+            raise TransactionError("Rollback blocked: configuration differs from the saved checkpoint")
+        index += 1
+        _save(progress, {"next": index})
+    if record["status"] != "RECOVERING":
+        record["status"] = "RECOVERING"
+        _save(journal, record)
+    for offset, step in enumerate(steps[index:], start=index + 1):
+        key, path, root, entry, data = step
+        _restore_step(path, root, expected.get(key), entry, data)
+        advance(step)
+        _save(progress, {"next": offset})
+    if _snapshot(roots) != before:
+        raise TransactionError("Recovery verification failed")
 
 
 def _bytes(entry):
@@ -368,6 +439,8 @@ def _install_locked(plan, consent=False, cancel=None, progress=None, release=Non
             raise TransactionError("Configuration changed during verification")
         record["after"] = known_after
         record["status"] = "FILES_VERIFIED"
+        if release is not None:
+            record["release_verified"] = True
         _save(journal, record)
         emit("files_verified_activation_not_run")
         return {"status": record["status"], "activation": "NOT_RUN", "journal": str(journal)}
@@ -376,9 +449,7 @@ def _install_locked(plan, consent=False, cancel=None, progress=None, release=Non
         record["status"] = "ROLLBACK_REQUIRED"
         _save(journal, record)
         try:
-            if _snapshot(roots) != known_after:
-                raise TransactionError("Unrecognized changes; preserve local backup")
-            _restore(roots, before, known_after)
+            _restore(roots, record, journal)
         except (ValueError, OSError):
             emit("blocked_rollback_required")
             return {"status": "BLOCKED_ROLLBACK_REQUIRED", "activation": "NOT_RUN",
@@ -401,7 +472,7 @@ def _rollback_locked(journal, consent=False):
     roots["names"] = _names(record.get("names", SKILLS))
     if journal.parent.parent != roots["home"] / ".aka-chef-gui" or journal.name != "journal.json":
         raise TransactionError("Unexpected journal location")
-    _restore(roots, record["before"], record["after"])
+    _restore(roots, record, journal)
     record["status"] = "ROLLED_BACK"
     _save(journal, record)
     return {"status": "ROLLED_BACK", "activation": "NOT_RUN", "journal": str(journal)}
@@ -485,17 +556,11 @@ def _recover_locked(journal, consent=False):
     roots["names"] = _names(record.get("names", SKILLS))
     if journal.parent.parent != roots["home"] / ".aka-chef-gui" or journal.name != "journal.json":
         raise TransactionError("Unexpected journal location")
-    current = _snapshot(roots)
-    if current == record["before"]:
-        pass
-    elif current == record["after"]:
-        record["status"] = "RECOVERING"
-        _save(journal, record)
-        _restore(roots, record["before"], record["after"])
-    else:
-        return {"status": "BLOCKED_ROLLBACK_REQUIRED", "journal": str(journal), "activation": "NOT_RUN"}
     if _snapshot(roots) != record["before"]:
-        raise TransactionError("Recovery verification failed")
+        try:
+            _restore(roots, record, journal)
+        except (OSError, ValueError, KeyError, TypeError):
+            return {"status": "BLOCKED_ROLLBACK_REQUIRED", "journal": str(journal), "activation": "NOT_RUN"}
     record["status"] = "RECOVERED_ROLLED_BACK"
     _save(journal, record)
     return {"status": record["status"], "journal": str(journal), "activation": "NOT_RUN"}
@@ -529,7 +594,8 @@ def release_history(home, skills):
         if not journal.is_file():
             continue
         record = json.loads(journal.read_text(encoding="utf-8"))
-        if (record.get("status") == "FILES_VERIFIED" and "release" in record
+        if ((record.get("status") in ("FILES_VERIFIED", "ROLLED_BACK") or record.get("release_verified") is True)
+                and "release" in record
                 and record.get("home") == str(roots["home"])
                 and record.get("skills") == str(roots["skills"])):
             history.append(release_identity(record["release"]))
