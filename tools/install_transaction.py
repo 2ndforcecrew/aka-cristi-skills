@@ -50,15 +50,17 @@ def _roots(home, skills):
 
 
 def _scopes(roots):
+    names = roots.get("names", SKILLS)
     return [roots["home"] / "AGENTS.md", roots["home"] / ".aka-chef-backups",
             roots["home"] / ".aka-chef-subagents",
             *(roots["home"] / "agents" / (x + ".toml") for x in codex_subagents.ROLE_NAMES),
             roots["skills"] / skill_installer.STATE,
-            *(roots["skills"] / x for x in SKILLS)]
+            *(roots["skills"] / x for x in names)]
 
 
 def _key(path, roots):
-    for name, root in roots.items():
+    for name in ("home", "skills"):
+        root = roots[name]
         if path.is_relative_to(root):
             return name + "/" + path.relative_to(root).as_posix()
     raise TransactionError("Unexpected transaction path")
@@ -96,11 +98,27 @@ def _fingerprint(files):
     return hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
 
 
-def _source_fingerprint(source):
+def _skill_source(source, name):
+    native = source / "skills" / name
+    return native if native.is_dir() else source / "vendor" / "addy-agent-skills" / "skills" / name
+
+
+def _names(names):
+    from tools.quick_install import SKILLS as FULL_SKILLS
+    names = tuple(names)
+    if not names or len(set(names)) != len(names) or not set(names) <= set(FULL_SKILLS):
+        raise TransactionError("Invalid managed skill scope")
+    return names
+
+
+def _source_fingerprint(source, names=SKILLS):
     paths = [source / "templates" / "AGENTS.global.md",
              *(source / "agents" / (x + ".toml") for x in codex_subagents.ROLE_NAMES)]
-    for name in SKILLS:
-        paths.extend(sorted((source / "skills" / name).rglob("*")))
+    for name in names:
+        folder = _skill_source(source, name)
+        if not (folder / "SKILL.md").is_file():
+            raise TransactionError("Missing skill source")
+        paths.extend(sorted(folder.rglob("*")))
     h = hashlib.sha256()
     for path in paths:
         _safe(path)
@@ -112,16 +130,17 @@ def _source_fingerprint(source):
     return h.hexdigest()
 
 
-def preview(source, home, skills):
+def preview(source, home, skills, names=SKILLS):
     source = _safe(source)
     roots = _roots(home, skills)
     template = source / "templates" / "AGENTS.global.md"
-    source_hash = _source_fingerprint(source)
+    roots["names"] = _names(names)
+    source_hash = _source_fingerprint(source, roots["names"])
     global_plan = chef_global_rules.plan("install", template, roots["home"])
     role_plans = [codex_subagents.plan(x, roots["home"], source / "agents")
                   for x in codex_subagents.ROLE_NAMES]
-    skill_plans = [skill_installer.inspect(source / "skills" / x, "directory", roots["skills"])
-                   for x in SKILLS]
+    skill_plans = [skill_installer.inspect(_skill_source(source, x), "directory", roots["skills"])
+                   for x in roots["names"]]
     if global_plan["state"] == "conflict_modified" or any(
             str(p.get("action", "")).lower().startswith("conflict")
             for p in role_plans + skill_plans):
@@ -134,6 +153,7 @@ def preview(source, home, skills):
                                      fromfile="AGENTS.md before", tofile="AGENTS.md after"))
     return {"source": str(source), "home": str(roots["home"]), "skills": str(roots["skills"]),
             "fingerprint": _fingerprint(_snapshot(roots)), "source_fingerprint": source_hash,
+            "names": list(roots["names"]),
             "rules_diff": diff or "No AGENTS.md change required.\n", "rules_after": new,
             "additions": role_plans + skill_plans, "activation": "NOT_RUN"}
 
@@ -229,7 +249,7 @@ def _guard_step(before, after, kind, name, result, source, plan, roots):
         old_tree = {key: value for key, value in before.items() if key == prefix or key.startswith(prefix + "/")}
         for key in old_tree:
             expected.pop(key)
-        src = source / "skills" / name
+        src = _skill_source(source, name)
         _expect_dir(expected, after, prefix)
         for path in src.rglob("*"):
             key = prefix + "/" + path.relative_to(src).as_posix()
@@ -280,14 +300,15 @@ def _guard_step(before, after, kind, name, result, source, plan, roots):
 def install(plan, consent=False, cancel=None, progress=None):
     if not consent:
         raise TransactionError("Explicit consent is required")
-    current = preview(plan["source"], plan["home"], plan["skills"])
+    current = preview(plan["source"], plan["home"], plan["skills"], plan.get("names", SKILLS))
     if current["fingerprint"] != plan["fingerprint"] or current["source_fingerprint"] != plan["source_fingerprint"]:
         raise TransactionError("Source or configuration changed since preview; preview again")
     roots = _roots(plan["home"], plan["skills"])
+    roots["names"] = _names(current["names"])
     before = _snapshot(roots)
     journal = roots["home"] / ".aka-chef-gui" / uuid.uuid4().hex / "journal.json"
     record = {"version": 1, "home": str(roots["home"]), "skills": str(roots["skills"]),
-              "before": before, "after": before, "status": "INSTALLING"}
+              "before": before, "after": before, "status": "INSTALLING", "names": list(roots["names"])}
     def emit(event):
         if progress:
             progress(event)
@@ -310,9 +331,9 @@ def install(plan, consent=False, cancel=None, progress=None):
                                         roots["home"], confirmed=True)
         commit_step("rules", "", result)
         emit("rules_installed")
-        for name in SKILLS:
+        for name in roots["names"]:
             checkpoint()
-            result = skill_installer.install(source / "skills" / name,
+            result = skill_installer.install(_skill_source(source, name),
                                              "directory", roots["skills"], apply=True)
             commit_step("skill", name, result)
             emit("skill_installed:" + name)
@@ -325,7 +346,7 @@ def install(plan, consent=False, cancel=None, progress=None):
         if chef_global_rules.plan("verify", Path(plan["source"]) / "templates" / "AGENTS.global.md",
                                   roots["home"])["state"] != "PASS":
             raise TransactionError("Global rules verification failed")
-        for name in SKILLS:
+        for name in roots["names"]:
             skill_installer.verify(name, "directory", roots["skills"])
         for name in codex_subagents.ROLE_NAMES:
             if codex_subagents.verify(name, roots["home"], Path(plan["source"]) / "agents")["integrity"] != "PASS":
@@ -364,6 +385,7 @@ def rollback(journal, consent=False):
     if record.get("version") != 1 or record.get("status") != "FILES_VERIFIED":
         raise TransactionError("Journal is not a completed, reversible installation")
     roots = _roots(record["home"], record["skills"])
+    roots["names"] = _names(record.get("names", SKILLS))
     if journal.parent.parent != roots["home"] / ".aka-chef-gui" or journal.name != "journal.json":
         raise TransactionError("Unexpected journal location")
     _restore(roots, record["before"], record["after"])
