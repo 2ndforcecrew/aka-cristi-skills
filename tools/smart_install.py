@@ -16,7 +16,7 @@ import subprocess
 import sys
 import tempfile
 
-from tools import quick_install, system_dependencies
+from tools import quick_install, system_dependencies, install_transaction
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILES = ("core", "pytest", "node-test", "mcp", "all")
@@ -169,7 +169,10 @@ def setup(*, profile="core", apply=False, install_dependencies=False,
             if not ok:
                 report.update(status="NODE_PROBE_FAILED", detail=details)
                 return report
-        result = quick_install.execute(apply=True, codex_home=codex_home, skills_root=skills_root)
+        home = Path(codex_home).resolve() if codex_home is not None else Path(quick_install.chef_global_rules.destination()).parent
+        skills = Path(skills_root).resolve() if skills_root is not None else quick_install.skill_installer.root_for("codex")
+        transaction_plan = install_transaction.preview(ROOT, home, skills, names=quick_install.SKILLS)
+        result = install_transaction.install(transaction_plan, consent=True)
         report["configuration"] = result
         report["status"] = result["status"]
         keep = result["status"] == "FILES_VERIFIED"
