@@ -65,6 +65,33 @@ def call(argv, *, timeout=300):
         return False, type(exc).__name__
 
 
+def retry_with_local_ca(argv, details):
+    """Use an existing trusted bundle, never disable certificate validation."""
+    if "CERTIFICATE_VERIFY_FAILED" not in details:
+        return False, details
+    candidates = [ssl.get_default_verify_paths().cafile]
+    try:
+        import certifi
+        candidates.append(certifi.where())
+    except ImportError:
+        pass
+    for candidate in dict.fromkeys(candidates):
+        if not candidate or not Path(candidate).is_file():
+            continue
+        try:
+            context = ssl.create_default_context(cafile=candidate)
+            if not context.cert_store_stats()["x509_ca"]:
+                continue
+        except (OSError, ssl.SSLError):
+            continue
+        # pip option is scoped to this invocation; no global trust changes.
+        ok, output = call([*argv[:3], "--cert", candidate, *argv[3:]])
+        if ok:
+            return True, output
+        details = output
+    return False, details
+
+
 def setup(*, profile="core", apply=False, codex_home=None, skills_root=None):
     report = {"environment": plan(profile), "status": "PREVIEW", "activation": "NOT_RUN"}
     env = report["environment"]
@@ -94,9 +121,12 @@ def setup(*, profile="core", apply=False, codex_home=None, skills_root=None):
                     packages.append("pytest>=8,<10")
                 if env["requires_mcp"]:
                     packages.append(str(ROOT) + "[mcp]")
-                ok, details = call([py, "-m", "pip", "--isolated", "install",
-                                    "--index-url", "https://pypi.org/simple",
-                                    "--disable-pip-version-check", "--retries", "1", *packages])
+                command = [py, "-m", "pip", "--isolated", "install",
+                           "--index-url", "https://pypi.org/simple",
+                           "--disable-pip-version-check", "--retries", "1", *packages]
+                ok, details = call(command)
+                if not ok and "CERTIFICATE_VERIFY_FAILED" in details:
+                    ok, details = retry_with_local_ca(command, details)
             if not ok:
                 report.update(status="DEPENDENCY_INSTALL_FAILED",
                               diagnostic="TLS_VERIFY_FAILED" if "CERTIFICATE_VERIFY_FAILED" in details else "INSTALL_FAILED",
