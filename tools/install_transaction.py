@@ -308,7 +308,7 @@ def _guard_step(before, after, kind, name, result, source, plan, roots):
         raise TransactionError("Unrecognized concurrent change; rollback requires manual review")
 
 
-def _install_locked(plan, consent=False, cancel=None, progress=None):
+def _install_locked(plan, consent=False, cancel=None, progress=None, release=None):
     if not consent:
         raise TransactionError("Explicit consent is required")
     current = preview(plan["source"], plan["home"], plan["skills"], plan.get("names", SKILLS))
@@ -320,6 +320,8 @@ def _install_locked(plan, consent=False, cancel=None, progress=None):
     journal = roots["home"] / ".aka-chef-gui" / uuid.uuid4().hex / "journal.json"
     record = {"version": 1, "home": str(roots["home"]), "skills": str(roots["skills"]),
               "before": before, "after": before, "status": "INSTALLING", "names": list(roots["names"])}
+    if release is not None:
+        record["release"] = dict(release)
     def emit(event):
         if progress:
             progress(event)
@@ -499,13 +501,13 @@ def _recover_locked(journal, consent=False):
     return {"status": record["status"], "journal": str(journal), "activation": "NOT_RUN"}
 
 
-def install(plan, consent=False, cancel=None, progress=None):
+def install(plan, consent=False, cancel=None, progress=None, release=None):
     if not consent:
         raise TransactionError("Explicit consent is required")
     with installation_lock(plan["home"]):
         if pending(plan["home"]):
             raise TransactionError("Pending installation; recover before installing")
-        return _install_locked(plan, consent=True, cancel=cancel, progress=progress)
+        return _install_locked(plan, consent=True, cancel=cancel, progress=progress, release=release)
 
 
 def _journal_home(journal):
