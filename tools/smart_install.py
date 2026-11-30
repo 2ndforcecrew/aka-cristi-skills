@@ -103,6 +103,7 @@ def missing_dependencies(env):
 
 def setup(*, profile="core", apply=False, install_dependencies=False,
           codex_home=None, skills_root=None):
+    system_dependencies.refresh_search_path()
     report = {"environment": plan(profile), "status": "PREVIEW", "activation": "NOT_RUN"}
     env = report["environment"]
     home = Path(codex_home).resolve() if codex_home is not None else Path(quick_install.chef_global_rules.destination()).parent
@@ -134,6 +135,7 @@ def setup(*, profile="core", apply=False, install_dependencies=False,
         if provision["status"] != "COMMANDS_COMPLETED_RECHECK_REQUIRED":
             report.update(status=provision["status"], missing=missing)
             return report
+        system_dependencies.refresh_search_path()
         env = plan(profile)
         report["environment"] = env
         missing = missing_dependencies(env)

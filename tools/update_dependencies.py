@@ -26,7 +26,7 @@ def upgrade_verifier(system, *, which=shutil.which, runner=subprocess.run):
     argv = None
     if system == "Windows" and which("winget"):
         argv = [which("winget"), "upgrade", "--id", "GitHub.cli", "--exact",
-                "--source", "winget", "--accept-source-agreements", "--accept-package-agreements"]
+                "--source", "winget", "--scope", "user", "--accept-source-agreements", "--accept-package-agreements"]
     elif system in ("Darwin", "Linux") and which("brew"):
         argv = [which("brew"), "upgrade", "gh"]
     elif system == "Linux" and hasattr(os, "geteuid") and os.geteuid() == 0 and which("apt-get"):
@@ -41,6 +41,7 @@ def upgrade_verifier(system, *, which=shutil.which, runner=subprocess.run):
 
 
 def ensure(*, repair=False):
+    system_dependencies.refresh_search_path()
     initial = inspect()
     if not repair or initial["status"] not in ("VERIFIER_MISSING", "VERIFIER_UPGRADE_REQUIRED"):
         return initial
@@ -50,5 +51,6 @@ def ensure(*, repair=False):
         result = system_dependencies.provision(platform.system(), ["gh"], apply=True)
     if result["status"] != "COMMANDS_COMPLETED_RECHECK_REQUIRED":
         return {"status": result["status"], "diagnosis": initial["status"], "repair": result}
+    system_dependencies.refresh_search_path()
     verified = inspect()
     return {**verified, "diagnosis": initial["status"], "repair": result}
