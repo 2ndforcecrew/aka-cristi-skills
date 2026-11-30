@@ -484,9 +484,7 @@ def _install_locked(plan, consent=False, cancel=None, progress=None, release=Non
                 "error_type": type(exc).__name__}
 
 
-def _rollback_locked(journal, consent=False):
-    if not consent:
-        raise TransactionError("Explicit rollback consent is required")
+def _rollback_target(journal):
     journal = _safe(journal)
     record = json.loads(journal.read_text(encoding="utf-8"))
     if record.get("version") != 1 or record.get("status") != "FILES_VERIFIED":
@@ -495,6 +493,23 @@ def _rollback_locked(journal, consent=False):
     roots["names"] = _names(record.get("names", SKILLS))
     if journal.parent.parent != roots["home"] / ".aka-chef-gui" or journal.name != "journal.json":
         raise TransactionError("Unexpected journal location")
+    return journal, record, roots
+
+
+def rollback_preview(journal):
+    journal, record, roots = _rollback_target(journal)
+    if _snapshot(roots) != record["after"]:
+        raise TransactionError("Installed configuration differs from the receipt")
+    steps = _restore_steps(roots, record["before"], record["after"])
+    return {"status": "UNINSTALL_PREVIEW", "journal": str(journal),
+            "skill_scope": list(roots["names"]), "changed_paths": len(steps),
+            "codex_home": str(roots["home"]), "skills_root": str(roots["skills"]), "activation": "NOT_RUN"}
+
+
+def _rollback_locked(journal, consent=False):
+    if not consent:
+        raise TransactionError("Explicit rollback consent is required")
+    journal, record, roots = _rollback_target(journal)
     _restore(roots, record, journal)
     record["status"] = "ROLLED_BACK"
     _save(journal, record)

@@ -7,7 +7,9 @@ import json
 import hashlib
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
+from aka_skills import __version__
 from tools import verify_release, install_transaction as txn
 from tools.managed_update import source_version
 
@@ -24,14 +26,12 @@ def stage(archive, commit, digest, root, *, current, apply=False, bundle=None, a
               "destination": str(destination), "activation": "NOT_RUN"}
     if activate and not apply:
         raise ValueError("Activation requires apply")
-    import tempfile
     with tempfile.TemporaryDirectory(prefix="chef-installer-") as tmp:
         source = verify_release.extract_archive(archive, commit, Path(tmp).resolve() / "source", digest)
         version = source_version(source)
         if expected_version is not None and version != expected_version:
             raise ValueError("Verified release version does not match the reviewed version")
-        if txn.version_key(version) <= txn.version_key(current):
-            raise ValueError("Installer candidate is not newer")
+        _require_newer(version, current, _read_active(root))
         if not (source / "tools" / "smart_install.py").is_file():
             raise ValueError("Missing installer entry")
         report["version"] = version
@@ -39,6 +39,7 @@ def stage(archive, commit, digest, root, *, current, apply=False, bundle=None, a
             return report
         root.mkdir(parents=True, exist_ok=True)
         with txn.installation_lock(root):
+            _require_newer(version, current, _read_active(root))
             if destination.exists():
                 if tree_digest(destination) != tree_digest(source):
                     raise ValueError("Existing installer candidate differs from verified release")
@@ -77,15 +78,24 @@ def _read_active(root):
     txn.release_identity({k: record[k] for k in ("version", "source_commit", "sha256")})
     if not verify_release.DIGEST.fullmatch(record["tree_sha256"]):
         raise ValueError("Invalid active installer record")
+    highest = record.get("highest_version", record["version"])
+    txn.release_identity({"version": highest, "source_commit": record["source_commit"],
+                          "sha256": record["sha256"]})
+    if txn.version_key(highest) < txn.version_key(record["version"]):
+        raise ValueError("Invalid installer version floor")
     return record
+
+
+def _require_newer(version, current, previous):
+    floor = max(txn.version_key(current), txn.version_key(__version__),
+                txn.version_key(previous.get("highest_version", previous["version"])) if previous else (0, 0, 0))
+    if txn.version_key(version) <= floor:
+        raise ValueError("Installer update would downgrade or reuse version")
 
 
 def _activate_locked(root, destination, version, commit, digest, current, report):
     previous = _read_active(root)
-    floor = max(txn.version_key(current),
-                txn.version_key(previous.get("highest_version", previous["version"])) if previous else (0, 0, 0))
-    if txn.version_key(version) <= floor:
-        raise ValueError("Installer activation would downgrade or reuse version")
+    _require_newer(version, current, previous)
     tree = tree_digest(destination)
     diagnosis = smoke(destination, tree)
     if diagnosis != "PASS":
