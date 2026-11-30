@@ -232,6 +232,27 @@ class TransactionTests(unittest.TestCase):
             txn.install(self.preview(), consent=True)
         self.assertEqual(len(txn.pending(self.home)), 1)
 
+    def test_release_history_rejects_downgrade_and_reused_version(self):
+        first = {"version": "1.10.0", "source_commit": "a"*40, "sha256": "b"*64}
+        result = txn.install(self.preview(), consent=True, release=first)
+        self.assertEqual(result["status"], "FILES_VERIFIED")
+        self.assertEqual(txn.release_history(self.home, self.skills), [first])
+        self.assertEqual(txn.check_release(self.home, self.skills, first), first)
+        for candidate in ({**first, "version": "1.9.0"},
+                          {**first, "source_commit": "c"*40}):
+            with self.assertRaises(txn.TransactionError):
+                txn.install(self.preview(), consent=True, release=candidate)
+        higher = {**first, "version": "1.11.0"}
+        self.assertEqual(txn.check_release(self.home, self.skills, higher), higher)
+        self.assertEqual(txn.release_history(self.home, self.skills), [first])
+
+    def test_failed_release_does_not_advance_history(self):
+        release = {"version": "2.0.0", "source_commit": "a"*40, "sha256": "b"*64}
+        with patch.object(txn.codex_subagents, "install", side_effect=OSError("injected")):
+            result = txn.install(self.preview(), consent=True, release=release)
+        self.assertEqual(result["status"], "FAILED_ROLLED_BACK")
+        self.assertEqual(txn.release_history(self.home, self.skills), [])
+
 
 if __name__ == "__main__":
     unittest.main()
