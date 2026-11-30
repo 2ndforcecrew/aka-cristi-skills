@@ -423,9 +423,28 @@ def run_codex(role, prompt, workspace, timeout=300, *, sandbox="read-only"):
                                    creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0)
         out_buf, err_buf, _out_lines, _err_lines, _lock, readers = (
             _start_pipe_readers(process))
-        try:
-            process.wait(timeout=timeout)
-        except subprocess.TimeoutExpired:
+        # Heartbeat (307ee46) re-expressed on process.wait() polling:
+        # communicate() cannot be used here — it races with the
+        # process-group kill and prints "ValueError: read of closed
+        # file" (Issue #100); the pipes are drained by reader threads.
+        deadline = time.monotonic() + timeout
+        started = time.monotonic()
+        timed_out = False
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                timed_out = True
+                break
+            try:
+                process.wait(timeout=min(remaining, 15))
+                break
+            except subprocess.TimeoutExpired:
+                if time.monotonic() >= deadline:
+                    timed_out = True
+                    break
+                print(f"[CHEF] {role}: running ({int(time.monotonic()-started)}s, pid={process.pid})",
+                      file=sys.stderr, flush=True)
+        if timed_out:
             terminate_tree()
             _join_readers(readers, 2.0)
             return {"status": "FAILED", "reason": "timeout",
@@ -629,6 +648,7 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                            json.dumps({"previous_attempt": rows[-1][0],
                                        "reason": "missing explicit delivery verdict"}))
                 else:
+                    print(f"[CHEF] {role}: verified checkpoint reused", file=sys.stderr, flush=True)
                     results[role] = result
                     previous = Path(result["workspace"])
                     role_index += 1
@@ -638,6 +658,7 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                 status = "BLOCKED"
                 break
             if preflight and host_map[role] == "codex":
+                print(f"[CHEF] {role}: checking connection", file=sys.stderr, flush=True)
                 probe = codex_preflight(previous, timeout)
                 record(db, task_id, role, "PREFLIGHT_" + probe["status"], json.dumps(probe))
                 if probe["status"] != "PASS":
@@ -645,6 +666,7 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                     status = "BLOCKED"
                     break
             attempt = len(rows) + 1
+            print(f"[CHEF] {role}: attempt {attempt} started", file=sys.stderr, flush=True)
             # A crash before durable result leaves an orphan directory, never reused.
             target = root / (role + "-" + str(attempt) + "-" + uuid.uuid4().hex)
             selected_host = host_map[role]
@@ -721,6 +743,7 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
             db.execute("UPDATE attempts SET result=? WHERE task_id=? AND role=? AND attempt=?", (json.dumps(result), task_id, role, attempt))
             db.execute("INSERT INTO events VALUES (?,?,?,?,?)", (task_id, role, result["status"], time.time(), json.dumps(result)))
             db.commit()
+            print(f"[CHEF] {role}: {result['status']}", file=sys.stderr, flush=True)
             if result["status"] != "COMPLETED":
                 current_rows = rows + [(attempt, json.dumps(result))]
                 network_retry = (result.get("failure_class") == "NETWORK"
@@ -742,7 +765,9 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
             role_index += 1
         delivery = {"status": "NOT_REQUESTED"}
         if deliver_unittest and status == "REVIEW_REQUIRED":
+            print("[CHEF] verifying and staging delivery", file=sys.stderr, flush=True)
             delivery = deliver_verified_unittest(workspace, head, results, timeout, profile=delivery_profile)
+            print(f"[CHEF] delivery: {delivery['status']}", file=sys.stderr, flush=True)
             record(db, task_id, "delivery", delivery["status"], json.dumps(delivery))
         db.execute("UPDATE tasks SET status=? WHERE task_id=?", (status, task_id))
         db.commit()
