@@ -501,12 +501,61 @@ def _recover_locked(journal, consent=False):
     return {"status": record["status"], "journal": str(journal), "activation": "NOT_RUN"}
 
 
+def release_identity(value):
+    if not isinstance(value, dict) or set(value) != {"version", "source_commit", "sha256"}:
+        raise TransactionError("Invalid release identity")
+    patterns = {"version": r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)",
+                "source_commit": r"[0-9a-f]{40}", "sha256": r"[0-9a-f]{64}"}
+    for key, pattern in patterns.items():
+        if not isinstance(value[key], str) or not re.fullmatch(pattern, value[key]):
+            raise TransactionError("Invalid release identity")
+    return dict(value)
+
+
+def version_key(version):
+    return tuple(map(int, version.split(".")))
+
+
+def release_history(home, skills):
+    roots = _roots(home, skills)
+    folder = _safe(roots["home"] / ".aka-chef-gui")
+    if not folder.is_dir():
+        return []
+    history = []
+    for entry in sorted(folder.iterdir()):
+        if not re.fullmatch(r"[a-f0-9]{32}", entry.name):
+            continue
+        journal = _safe(entry / "journal.json")
+        if not journal.is_file():
+            continue
+        record = json.loads(journal.read_text(encoding="utf-8"))
+        if (record.get("status") == "FILES_VERIFIED" and "release" in record
+                and record.get("home") == str(roots["home"])
+                and record.get("skills") == str(roots["skills"])):
+            history.append(release_identity(record["release"]))
+    return sorted(history, key=lambda item: version_key(item["version"]))
+
+
+def check_release(home, skills, release):
+    candidate = release_identity(release)
+    history = release_history(home, skills)
+    if history:
+        highest = history[-1]
+        if version_key(candidate["version"]) < version_key(highest["version"]):
+            raise TransactionError("Release downgrade refused")
+        if any(item["version"] == candidate["version"] and item != candidate for item in history):
+            raise TransactionError("Release version reused with different provenance")
+    return candidate
+
+
 def install(plan, consent=False, cancel=None, progress=None, release=None):
     if not consent:
         raise TransactionError("Explicit consent is required")
     with installation_lock(plan["home"]):
         if pending(plan["home"]):
             raise TransactionError("Pending installation; recover before installing")
+        if release is not None:
+            release = check_release(plan["home"], plan["skills"], release)
         return _install_locked(plan, consent=True, cancel=cancel, progress=progress, release=release)
 
 
