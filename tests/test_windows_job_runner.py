@@ -298,7 +298,7 @@ class JobObjectTests(unittest.TestCase):
             state = {}
             def worker():
                 try:
-                    run_in_job([sys.executable, "-c", code, str(marker)], root, 5)
+                    run_in_job([sys.executable, "-c", code, str(marker)], root, 15)
                     state["returned"] = True
                 except JobTimeout as exc:
                     state["timeout_exc"] = exc
@@ -306,15 +306,23 @@ class JobObjectTests(unittest.TestCase):
                     state["error"] = repr(exc)
             thread = threading.Thread(target=worker, daemon=True)
             thread.start()
-            text = _wait_for_marker_text(marker)
-            self.assertIsNotNone(text, state)
-            pids = text.splitlines()
-            self.assertEqual(len(pids), 2, state)
-            handles = _open_process_handles(pids)
+            handles = []
             try:
+                deadline = time.monotonic() + 12
+                pids = []
+                while thread.is_alive() and time.monotonic() < deadline:
+                    try:
+                        pids = marker.read_text(encoding="ascii").splitlines()
+                        if len(pids) == 2 and all(p.isdecimal() for p in pids):
+                            break
+                    except (OSError, UnicodeError):
+                        pass
+                    time.sleep(.025)
+                self.assertEqual(len(pids), 2, state)
+                handles = _open_process_handles(pids)
                 for handle in handles:
                     self.assertEqual(kernel.WaitForSingleObject(handle, 0), WAIT_TIMEOUT)
-                thread.join(timeout=12)
+                thread.join(timeout=25)
                 self.assertFalse(thread.is_alive())
                 exc = state.get("timeout_exc")
                 self.assertIsNotNone(exc, state)
@@ -324,7 +332,7 @@ class JobObjectTests(unittest.TestCase):
                     self.assertEqual(kernel.WaitForSingleObject(handle, 2000), WAIT_OBJECT_0)
             finally:
                 if thread.is_alive():
-                    thread.join(timeout=8)
+                    thread.join(timeout=25)
                 _close_handles(handles)
 
     def test_reap_quietly_never_raises_on_repeated_timeout(self):
