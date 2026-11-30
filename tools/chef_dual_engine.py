@@ -501,7 +501,8 @@ def _git(workspace, *args):
 def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                 host="codex", authorize_inference=False, studio_host=None,
                 qa_host=None, consent_live=False, allow_host_permissions=False,
-                auto_recover=False, deliver_unittest=False, preflight=False):
+                auto_recover=False, deliver_unittest=False, preflight=False,
+                delivery_profile=None):
     """Durable isolated proposals; never grants release or QA acceptance.
 
     Recovery starts failed attempts from committed snapshots. Each role has three
@@ -517,6 +518,14 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
       Studio and QA may each use a different host CLI via
       ``host_runtime.dispatch``; Factory always stays on Codex.
     """
+    if deliver_unittest and delivery_profile not in (None, "unittest"):
+        raise ValueError("conflicting delivery profiles")
+    delivery_profile = "unittest" if deliver_unittest else delivery_profile
+    if delivery_profile not in (None, "unittest", "pytest", "node-test"):
+        raise ValueError("unsupported delivery profile")
+    deliver_unittest = delivery_profile is not None
+    if delivery_profile is not None and kind != "hybrid":
+        raise ValueError("local delivery requires hybrid independent review")
     roles = route(kind) + ["qa"]
     # Cross-host style keeps Factory on the guarded Codex workspace-write
     # implementation; Studio/QA may use separate authorized host CLI sessions
@@ -662,7 +671,8 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                              "with exactly one plain-text line, no Markdown or backticks: "
                              "CHEF_QA_VERDICT: PASS or CHEF_QA_VERDICT: FAIL. "
                              "Choose only one. PASS requires actual independent tests and diff inspection; "
-                             "uncertain evidence is FAIL. This verdict is required for the local delivery gate.")
+                             "uncertain evidence is FAIL. This verdict is required for the local delivery gate. "
+                             "Authorized test profile: " + delivery_profile)
                 if selected_host == "codex":
                     result = run_codex(role, text, target, timeout,
                                        sandbox="workspace-write" if role == "factory" else "read-only")
@@ -732,7 +742,7 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
             role_index += 1
         delivery = {"status": "NOT_REQUESTED"}
         if deliver_unittest and status == "REVIEW_REQUIRED":
-            delivery = deliver_verified_unittest(workspace, head, results, timeout)
+            delivery = deliver_verified_unittest(workspace, head, results, timeout, profile=delivery_profile)
             record(db, task_id, "delivery", delivery["status"], json.dumps(delivery))
         db.execute("UPDATE tasks SET status=? WHERE task_id=?", (status, task_id))
         db.commit()
@@ -768,8 +778,8 @@ def _qa_verdict_lines(result):
             if line.strip().startswith("CHEF_QA_VERDICT:")]
 
 
-def deliver_verified_unittest(workspace, head, results, timeout):
-    """Opt-in local delivery only; never publishes, merges or grants release."""
+def deliver_verified_unittest(workspace, head, results, timeout, *, profile="unittest"):
+    """Opt-in local delivery using fixed test profiles; never publishes or grants release."""
     factory = results.get("factory", {})
     qa = results.get("qa", {})
     studio = results.get("studio", {})
@@ -794,15 +804,26 @@ def deliver_verified_unittest(workspace, head, results, timeout):
             return {"status": "BLOCKED", "reason": "QA snapshot does not match factory patch"}
         env = os.environ.copy()
         env["PYTHONDONTWRITEBYTECODE"] = "1"
-        # Explicit opt-in authorizes local execution of the project's unittest suite.
-        command = [sys.executable, "-B", "-m", "unittest", "discover", "-v"]
+        # Only explicit fixed profiles are supported; no model-generated shell.
+        # The caller authorizes execution of project test code outside the model sandbox.
+        profiles = {
+            "unittest": ([sys.executable, "-B", "-m", "unittest", "discover", "-v"],
+                         r"Ran (\d+) tests? in"),
+            "pytest": ([sys.executable, "-B", "-m", "pytest", "-p", "no:cacheprovider", "-q"],
+                       r"(\d+) passed\b"),
+            "node-test": (["node", "--test"], r"(?m)^# pass (\d+)\s*$"),
+        }
+        if profile not in profiles:
+            return {"status": "BLOCKED", "reason": "unsupported delivery profile"}
+        command, pattern = profiles[profile]
         test = subprocess.run(command, cwd=snapshot, env=env, capture_output=True,
                               text=True, timeout=timeout)
         evidence = (test.stdout + "\n" + test.stderr)[-4000:]
         import re
-        count = re.search(r"Ran (\d+) tests? in", evidence)
+        count = re.search(pattern, evidence)
         if test.returncode or not count or int(count.group(1)) == 0:
-            return {"status": "BLOCKED", "reason": "local unittest verification failed", "output": evidence}
+            return {"status": "BLOCKED", "reason": "local test verification failed", "output": evidence,
+                    "profile": profile}
         if (_git(snapshot, "status", "--porcelain")
                 or _git(snapshot, "rev-parse", "HEAD").decode().strip() != qa["snapshot"]
                 or _git(workspace, "status", "--porcelain")
@@ -815,7 +836,7 @@ def deliver_verified_unittest(workspace, head, results, timeout):
         actual = _git(workspace, "diff", "--cached", "--binary", head)
         return {"status": "DELIVERED" if actual == patch else "BLOCKED",
                 "reason": "local staged patch verified" if actual == patch else "post-apply diff mismatch",
-                "test_output": evidence, "committed": False, "published": False}
+                "test_output": evidence, "profile": profile, "committed": False, "published": False}
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         return {"status": "BLOCKED", "reason": type(exc).__name__}
 
@@ -841,7 +862,10 @@ def main():
     parser.add_argument("--resume", help="Explicitly retry a durable task ID (3 business attempts and 2 network failures per role)")
     parser.add_argument("--auto-recover", action="store_true", help="Retry Codex timeouts and classified transport failures within bounded budgets")
     parser.add_argument("--preflight", action="store_true", help="Run a real read-only Codex connection check before each new role attempt")
-    parser.add_argument("--deliver-unittest", action="store_true", help="Authorize local unittest execution and staged delivery after independent QA PASS")
+    delivery_group = parser.add_mutually_exclusive_group()
+    delivery_group.add_argument("--deliver-unittest", action="store_true", help="Authorize local unittest execution and staged delivery after independent QA PASS")
+    delivery_group.add_argument("--deliver-profile", choices=("unittest", "pytest", "node-test"),
+                                help="Authorize local project test execution outside the model sandbox and staged delivery; no install or publish")
     args = parser.parse_args()
     if not 1 <= args.timeout <= 3600:
         parser.error("timeout must be 1..3600")
@@ -857,9 +881,9 @@ def main():
                          consent_live=args.allow_live,
                          allow_host_permissions=args.allow_host_permissions,
                          auto_recover=args.auto_recover, deliver_unittest=args.deliver_unittest,
-                         preflight=args.preflight)
+                         preflight=args.preflight, delivery_profile=args.deliver_profile)
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    if args.deliver_unittest and result.get("delivery", {}).get("status") != "DELIVERED":
+    if (args.deliver_unittest or args.deliver_profile) and result.get("delivery", {}).get("status") != "DELIVERED":
         return 2
     return 0 if result["status"] == "REVIEW_REQUIRED" else 2
 
