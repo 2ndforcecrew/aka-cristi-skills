@@ -12,7 +12,8 @@ from tools import verify_release, install_transaction as txn
 from tools.managed_update import source_version
 
 
-def stage(archive, commit, digest, root, *, current, apply=False, bundle=None, activate=False):
+def stage(archive, commit, digest, root, *, current, apply=False, bundle=None, activate=False,
+          expected_version=None):
     root = txn._safe(root)
     txn.release_identity({"version": current, "source_commit": commit, "sha256": digest})
     verified = verify_release.verify_archive(archive, commit, digest, bundle=bundle)
@@ -27,6 +28,8 @@ def stage(archive, commit, digest, root, *, current, apply=False, bundle=None, a
     with tempfile.TemporaryDirectory(prefix="chef-installer-") as tmp:
         source = verify_release.extract_archive(archive, commit, Path(tmp).resolve() / "source", digest)
         version = source_version(source)
+        if expected_version is not None and version != expected_version:
+            raise ValueError("Verified release version does not match the reviewed version")
         if txn.version_key(version) <= txn.version_key(current):
             raise ValueError("Installer candidate is not newer")
         if not (source / "tools" / "smart_install.py").is_file():

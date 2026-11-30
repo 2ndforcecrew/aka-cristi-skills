@@ -26,22 +26,24 @@ def source_version(source):
     return values[0]
 
 
-def update(archive, commit, digest, home, skills, *, apply=False, bundle=None):
+def update(archive, commit, digest, home, skills, *, apply=False, bundle=None, expected_version=None):
     home, skills = txn._safe(home), txn._safe(skills)
-    if txn.pending(home):
-        if not apply:
-            return {"status": "RECOVERY_REQUIRED"}
-        recovered = txn.recover_pending(home, skills, consent=True)
-        if recovered["status"] not in ("RECOVERED_ROLLED_BACK", "NO_PENDING_TRANSACTION"):
-            return recovered
+    if not apply and txn.pending(home):
+        return {"status": "RECOVERY_REQUIRED"}
     provenance = verify_release.verify_archive(archive, commit, digest, bundle=bundle)
     if provenance.get("status") != "PASS":
         raise ValueError("Unverified release")
     with tempfile.TemporaryDirectory(prefix="chef-release-") as tmp:
         source = verify_release.extract_archive(archive, commit, Path(tmp).resolve() / "source", digest)
         version = source_version(source)
+        if expected_version is not None and version != expected_version:
+            raise ValueError("Verified release version does not match the reviewed version")
         identity = txn.check_release(home, skills, {"version": version,
                                      "source_commit": commit, "sha256": digest})
+        if apply and txn.pending(home):
+            recovered = txn.recover_pending(home, skills, consent=True)
+            if recovered["status"] not in ("RECOVERED_ROLLED_BACK", "NO_PENDING_TRANSACTION"):
+                return recovered
         plan = txn.preview(source, home, skills, names=quick_install.SKILLS)
         report = {"status": "PREVIEW", "version": version, "source_commit": commit,
                   "sha256": digest, "provenance": provenance["status"],
