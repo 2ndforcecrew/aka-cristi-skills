@@ -2,12 +2,40 @@
 import json
 import re
 import urllib.request
+import urllib.error
+import ssl
+from pathlib import Path
 from tools.install_transaction import version_key
 
 API = "https://api.github.com/repos/2ndforcecrew/aka-cristi-skills/releases/latest"
 
 
-def discover(current, opener=urllib.request.urlopen):
+def trusted_ca_opener(request, timeout=20):
+    """Retry once using an existing CA bundle; no persistent trust changes."""
+    try:
+        return urllib.request.urlopen(request, timeout=timeout)
+    except urllib.error.URLError as exc:
+        if not isinstance(exc.reason, ssl.SSLCertVerificationError):
+            raise
+        candidates = []
+        try:
+            import certifi
+            candidates.append(certifi.where())
+        except ImportError:
+            pass
+        default = ssl.get_default_verify_paths()
+        candidates.append(default.openssl_cafile)
+        for candidate in dict.fromkeys(candidates):
+            if not candidate or not Path(candidate).is_file():
+                continue
+            context = ssl.create_default_context(cafile=candidate)
+            if not context.cert_store_stats()["x509_ca"]:
+                continue
+            return urllib.request.urlopen(request, timeout=timeout, context=context)
+        raise
+
+
+def discover(current, opener=trusted_ca_opener):
     if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", current):
         raise ValueError("Invalid current version")
     req = urllib.request.Request(API, headers={"Accept": "application/vnd.github+json",
