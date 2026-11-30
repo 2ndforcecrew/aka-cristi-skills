@@ -50,7 +50,7 @@ class SmartInstallTests(unittest.TestCase):
     @patch.object(installer.quick_install, "execute")
     def test_tls_failure_cleans_new_runtime_without_configuration_writes(self, execute):
         with tempfile.TemporaryDirectory() as tmp:
-            with patch.object(installer.Path, "home", return_value=Path(tmp)), \
+            with patch.object(installer.Path, "home", return_value=Path(tmp).resolve()), \
                  patch.object(installer, "plan", return_value=self.env(requires_pytest=True)), \
                  patch.object(installer, "retry_with_local_ca", return_value=(False, "CERTIFICATE_VERIFY_FAILED")), \
                  patch.object(installer, "call", side_effect=[(True, ""), (False, "CERTIFICATE_VERIFY_FAILED")]) as call:
