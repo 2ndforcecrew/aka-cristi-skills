@@ -629,7 +629,7 @@ def deliver_verified_unittest(workspace, head, results, timeout, *, profile="uni
                          r"Ran (\d+) tests? in"),
             "pytest": ([sys.executable, "-B", "-m", "pytest", "-p", "no:cacheprovider", "-q"],
                        r"(\d+) passed\b"),
-            "node-test": (["node", "--test"], r"(?m)^# pass (\d+)\s*$"),
+            "node-test": (["node", "--test", "--test-reporter=tap"], r"(?m)^# pass (\d+)[ \t]*\r?$"),
         }
         if profile not in profiles:
             return {"status": "BLOCKED", "reason": "unsupported delivery profile"}
