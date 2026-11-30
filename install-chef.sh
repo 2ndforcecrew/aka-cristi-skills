@@ -21,7 +21,7 @@ case "${1:-}" in
 esac
 if [ "$#" -ne 0 ]; then exit 2; fi
 if [ "$mode" = ask ]; then
-  printf 'Install CHEF and required dependencies from this reviewed folder? [y/N] '
+  printf 'Install CHEF and required dependencies from this reviewed folder? [y/N] ' >&2
   IFS= read -r answer || answer=
   case "$answer" in y|Y|yes|YES) mode=apply ;; *) mode=preview ;; esac
 fi
@@ -43,9 +43,14 @@ find_python() {
 }
 if ! find_python; then
   if [ "$mode" != apply ]; then echo "Python 3.11+ with TLS support required; preview made no package changes." >&2; exit 1; fi
-  if manager="$(type -P brew)"; then "$manager" install python@3.13
-  elif [ "$system" = Linux ] && [ "$(id -u)" = 0 ] && manager="$(type -P apt-get)"; then "$manager" install -y python3 python3-venv
+  if manager="$(type -P brew)"; then bootstrap=("$manager" install python@3.13)
+  elif [ "$system" = Linux ] && [ "$(id -u)" = 0 ] && manager="$(type -P apt-get)"; then bootstrap=("$manager" install -y python3 python3-venv)
   else echo "Install Python 3.11+ from an approved provider; no automatic privilege escalation." >&2; exit 1
+  fi
+  echo "[CHEF] installing Python" >&2
+  if ! "${bootstrap[@]}" >/dev/null 2>&1; then
+    echo "Python installation failed. Check your approved package manager or install Python 3.11+ with TLS support manually." >&2
+    exit 1
   fi
   hash -r
   find_python || { echo "Python bootstrap verification failed; install a working Python 3.11+ with TLS support." >&2; exit 1; }

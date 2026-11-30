@@ -111,7 +111,7 @@ def provision(system, missing, *, apply=False, runner=subprocess.run, which=shut
     for name, argv in steps:
         print("[CHEF] installing " + name, file=sys.stderr, flush=True)
         try:
-            cp = runner(argv, check=False, timeout=900)
+            cp = runner(argv, check=False, timeout=900, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             if cp.returncode != 0:
                 report.update(status="SYSTEM_INSTALL_FAILED", failed=name)
                 return report

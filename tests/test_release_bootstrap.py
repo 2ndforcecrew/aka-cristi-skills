@@ -1,5 +1,6 @@
 """PowerShell security contract; Windows CI additionally parses/runs the script."""
 import os
+import json
 import shutil
 import subprocess
 import tempfile
@@ -33,7 +34,7 @@ class BootstrapReleaseTests(unittest.TestCase):
                     run = subprocess.run(args, env=env, stdin=subprocess.DEVNULL, capture_output=True,
                                          text=True, timeout=30, check=False)
                     self.assertEqual(run.returncode, 0, run.stderr)
-                    self.assertIn('"status": "PREVIEW"', run.stdout)
+                    self.assertEqual(json.loads(run.stdout)["status"], "PREVIEW")
                     self.assertFalse(home.exists())
 
     def test_windows_path_refresh_appends_only_qualified_unique_paths(self):

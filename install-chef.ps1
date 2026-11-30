@@ -53,7 +53,8 @@ if (-not $python) {
     if (-not $Apply) { Write-Host 'Python 3.11+ with TLS support required. Preview made no package changes.'; exit 1 }
     $winget = Get-Command winget -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $winget) { Write-Host 'Install Python 3.11+ from an approved provider first.'; exit 1 }
-    & $winget.Source install --id Python.Python.3.13 --exact --source winget --scope user --accept-source-agreements --accept-package-agreements
+    [Console]::Error.WriteLine('[CHEF] installing Python')
+    & $winget.Source install --id Python.Python.3.13 --exact --source winget --scope user --accept-source-agreements --accept-package-agreements *> $null
     if ($LASTEXITCODE -ne 0) { Write-Host 'Python install failed. Install Python 3.11+ for your account from an approved provider, then try again.'; exit 1 }
     Update-ProcessPath
     $python = Find-Python
