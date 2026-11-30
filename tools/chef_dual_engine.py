@@ -649,6 +649,7 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                 if (auto_recover and attempt < 3 and selected_host == "codex"
                         and result.get("reason") == "timeout"):
                     record(db, task_id, role, "AUTO_RETRY", json.dumps({"attempt": attempt, "reason": "timeout"}))
+                    results.pop(role, None)
                     continue
                 status = "BLOCKED"
                 break
