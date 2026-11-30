@@ -34,14 +34,15 @@ def update(archive, commit, digest, home, skills, *, apply=False, bundle=None):
     with tempfile.TemporaryDirectory(prefix="chef-release-") as tmp:
         source = verify_release.extract_archive(archive, commit, Path(tmp).resolve() / "source", digest)
         version = source_version(source)
+        identity = txn.check_release(home, skills, {"version": version,
+                                     "source_commit": commit, "sha256": digest})
         plan = txn.preview(source, home, skills, names=quick_install.SKILLS)
         report = {"status": "PREVIEW", "version": version, "source_commit": commit,
                   "sha256": digest, "provenance": provenance["status"],
                   "activation": "NOT_RUN", "scope": "CODEX_CONFIGURATION_ONLY"}
         if not apply:
             return report
-        result = txn.install(plan, consent=True, release={"version": version,
-                            "source_commit": commit, "sha256": digest})
+        result = txn.install(plan, consent=True, release=identity)
         report.update(result)
         return report
 
