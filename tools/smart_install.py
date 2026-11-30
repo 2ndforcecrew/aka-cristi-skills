@@ -105,6 +105,18 @@ def setup(*, profile="core", apply=False, install_dependencies=False,
           codex_home=None, skills_root=None):
     report = {"environment": plan(profile), "status": "PREVIEW", "activation": "NOT_RUN"}
     env = report["environment"]
+    home = Path(codex_home).resolve() if codex_home is not None else Path(quick_install.chef_global_rules.destination()).parent
+    skills = Path(skills_root).resolve() if skills_root is not None else quick_install.skill_installer.root_for("codex")
+    pending = install_transaction.pending(home)
+    if pending:
+        if not apply:
+            report.update(status="RECOVERY_REQUIRED", journals=pending)
+            return report
+        recovery = install_transaction.recover_pending(home, skills, consent=True)
+        report["recovery"] = recovery
+        if recovery["status"] not in ("RECOVERED_ROLLED_BACK", "NO_PENDING_TRANSACTION"):
+            report["status"] = recovery["status"]
+            return report
     report["configuration"] = quick_install.execute(codex_home=codex_home, skills_root=skills_root)
     missing = missing_dependencies(env)
     if missing:
@@ -169,8 +181,6 @@ def setup(*, profile="core", apply=False, install_dependencies=False,
             if not ok:
                 report.update(status="NODE_PROBE_FAILED", detail=details)
                 return report
-        home = Path(codex_home).resolve() if codex_home is not None else Path(quick_install.chef_global_rules.destination()).parent
-        skills = Path(skills_root).resolve() if skills_root is not None else quick_install.skill_installer.root_for("codex")
         transaction_plan = install_transaction.preview(ROOT, home, skills, names=quick_install.SKILLS)
         result = install_transaction.install(transaction_plan, consent=True)
         report["configuration"] = result
