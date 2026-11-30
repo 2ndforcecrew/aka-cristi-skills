@@ -90,7 +90,8 @@ class SmartInstallTests(unittest.TestCase):
         runner.assert_not_called()
         report = manager.provision("Darwin", ["git"], apply=True, runner=runner, which=finder)
         self.assertEqual(report["installed"], ["git"])
-        runner.assert_called_once_with(["/path/to/brew", "install", "git"], check=False, timeout=900)
+        runner.assert_called_once_with(["/path/to/brew", "install", "git"], check=False, timeout=900,
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     @patch.object(installer, "call")
     @patch.object(installer.quick_install, "execute")

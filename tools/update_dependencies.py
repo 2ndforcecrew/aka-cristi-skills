@@ -34,7 +34,7 @@ def upgrade_verifier(system, *, which=shutil.which, runner=subprocess.run):
     if not argv:
         return {"status": "MANUAL_PREREQUISITE_REQUIRED"}
     try:
-        cp = runner(argv, timeout=900, check=False)
+        cp = runner(argv, timeout=900, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired):
         return {"status": "SYSTEM_UPGRADE_FAILED"}
     return {"status": "COMMANDS_COMPLETED_RECHECK_REQUIRED" if cp.returncode == 0 else "SYSTEM_UPGRADE_FAILED"}
