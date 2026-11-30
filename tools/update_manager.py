@@ -5,7 +5,7 @@ from pathlib import Path
 import urllib.error
 import zipfile
 from aka_skills import __version__
-from tools import release_discovery, managed_update, installer_update, update_repair
+from tools import release_discovery, managed_update, installer_update, update_repair, update_dependencies
 
 
 def main(argv=None):
@@ -20,6 +20,7 @@ def main(argv=None):
         p.add_argument("--expected-sha256", required=True)
         p.add_argument("--bundle", type=Path)
         p.add_argument("--apply", action="store_true")
+        p.add_argument("--install-dependencies", action="store_true", help="authorize missing verifier installation")
         if action == "configuration":
             p.add_argument("--codex-home", type=Path, required=True)
             p.add_argument("--skills-root", type=Path, required=True)
@@ -28,7 +29,14 @@ def main(argv=None):
             p.add_argument("--current", default=__version__)
             p.add_argument("--activate", action="store_true", help="select verified candidate after CLI smoke test")
     a = parser.parse_args(argv)
+    if a.action != "check" and a.install_dependencies and not a.apply:
+        parser.error("--install-dependencies requires --apply")
     try:
+        if a.action != "check":
+            dependency = update_dependencies.ensure(repair=a.install_dependencies)
+            if dependency["status"] != "VERIFIER_READY":
+                print(json.dumps(dependency, indent=2))
+                return 1
         if a.action == "check":
             def check_release():
                 try:
