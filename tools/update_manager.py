@@ -5,7 +5,18 @@ from pathlib import Path
 import urllib.error
 import zipfile
 from aka_skills import __version__
-from tools import release_discovery, managed_update, installer_update, update_dependencies
+from tools import installer_update, managed_update, release_discovery, release_download, update_dependencies
+
+
+def _apply_release(args, archive):
+    options = {"apply": args.apply, "bundle": args.bundle}
+    if args.download is not None:
+        options["expected_version"] = args.download
+    if args.action == "configuration":
+        return managed_update.update(archive, args.expected_commit, args.expected_sha256,
+                                     args.codex_home, args.skills_root, **options)
+    return installer_update.stage(archive, args.expected_commit, args.expected_sha256,
+                                  args.versions_root, current=args.current, activate=args.activate, **options)
 
 
 def main(argv=None):
@@ -15,7 +26,10 @@ def main(argv=None):
     check.add_argument("--current", default=__version__)
     for action in ("configuration", "installer"):
         p = sub.add_parser(action)
-        p.add_argument("archive", type=Path)
+        source = p.add_mutually_exclusive_group(required=True)
+        source.add_argument("archive", type=Path, nargs="?")
+        source.add_argument("--download", metavar="VERSION",
+                            help="download the exact independently reviewed stable version")
         p.add_argument("--expected-commit", required=True)
         p.add_argument("--expected-sha256", required=True)
         p.add_argument("--bundle", type=Path)
@@ -33,8 +47,11 @@ def main(argv=None):
     a = parser.parse_args(argv)
     if a.action in ("configuration", "installer") and a.install_dependencies and not a.apply:
         parser.error("--install-dependencies requires --apply")
+    download = None
     try:
         if a.action in ("configuration", "installer"):
+            if a.download is not None:
+                release_download.validate_pins(a.download, a.expected_commit, a.expected_sha256)
             dependency = update_dependencies.ensure(repair=a.install_dependencies)
             if dependency["status"] != "VERIFIER_READY":
                 print(json.dumps(dependency, indent=2))
@@ -43,16 +60,17 @@ def main(argv=None):
             result = installer_update.select_for_launch(a.versions_root)
         elif a.action == "check":
             result = release_discovery.discover(a.current)
-        elif a.action == "configuration":
-            result = managed_update.update(a.archive, a.expected_commit, a.expected_sha256,
-                a.codex_home, a.skills_root, apply=a.apply, bundle=a.bundle)
+        elif a.download is None:
+            result = _apply_release(a, a.archive)
         else:
-            result = installer_update.stage(a.archive, a.expected_commit, a.expected_sha256,
-                a.versions_root, current=a.current, apply=a.apply, bundle=a.bundle, activate=a.activate)
+            with release_download.pinned_archive(a.download, a.expected_commit, a.expected_sha256) as (archive, download):
+                result = _apply_release(a, archive) if archive is not None else download
     except urllib.error.HTTPError as exc:
         result = {"status": "NO_PUBLIC_RELEASE" if a.action == "check" and exc.code == 404 else "BLOCKED"}
     except (OSError, ValueError, KeyError, TypeError, SyntaxError, zipfile.BadZipFile):
         result = {"status": "BLOCKED"}
+    if download is not None and result is not download:
+        result["download"] = download
     print(json.dumps(result, indent=2))
     return 0 if result["status"] in ("UPDATE_AVAILABLE", "NO_NEWER_RELEASE",
         "NO_PUBLIC_RELEASE", "PREVIEW", "FILES_VERIFIED", "INSTALLER_STAGED", "INSTALLER_ACTIVATED", "INSTALLER_READY", "INSTALLER_ROLLED_BACK") else 1

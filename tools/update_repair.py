@@ -13,6 +13,10 @@ TRANSIENT_HTTP = {408, 429, 500, 502, 503, 504}
 MAX_ATTEMPTS = 3
 
 
+class ApprovedAssetRedirect(OSError):
+    """A validated release redirect still consumes a network attempt."""
+
+
 def certificate_rejected(exc):
     cause = exc.reason if isinstance(exc, urllib.error.URLError) else exc
     return isinstance(cause, ssl.SSLCertVerificationError)
@@ -40,6 +44,8 @@ def trusted_ca_bundle(*, prefer_certifi=False):
 
 
 def diagnose(exc):
+    if isinstance(exc, ApprovedAssetRedirect):
+        return "ASSET_REDIRECT"
     if isinstance(exc, urllib.error.HTTPError):
         return "TRANSIENT_HTTP" if exc.code in TRANSIENT_HTTP else "HTTP_REJECTED"
     cause = exc.reason if isinstance(exc, urllib.error.URLError) else exc
@@ -47,7 +53,7 @@ def diagnose(exc):
         return "TLS_REJECTED"
     if isinstance(cause, TimeoutError):
         return "TIMEOUT"
-    if isinstance(cause, http.client.IncompleteRead):
+    if isinstance(cause, (http.client.IncompleteRead, http.client.RemoteDisconnected)):
         return "TRANSIENT_NETWORK"
     if isinstance(cause, OSError) and cause.errno in (
             errno.ECONNRESET, errno.ECONNREFUSED, errno.ETIMEDOUT,
@@ -76,10 +82,11 @@ def read_with_retry(operation, *, sleep=time.sleep, tls_fallback=None):
                 event["repair"] = "TRUSTED_CA_RETRY"
                 repaired = True
                 continue
-            if category not in ("TRANSIENT_HTTP", "TIMEOUT", "TRANSIENT_NETWORK"):
+            if category not in ("TRANSIENT_HTTP", "TIMEOUT", "TRANSIENT_NETWORK", "ASSET_REDIRECT"):
                 return {"status": "BLOCKED", "diagnostics": events, "attempts": attempt}
             if attempt == MAX_ATTEMPTS:
                 return {"status": "RETRY_EXHAUSTED", "diagnostics": events, "attempts": attempt}
-            sleep(attempt)
+            if category != "ASSET_REDIRECT":
+                sleep(attempt)
         else:
             return {**result, "diagnostics": events, "attempts": attempt}
