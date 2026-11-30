@@ -4,35 +4,26 @@
 
 **FROM EXPERIENCE TO CAPABILITY｜협업 경험을 재사용 가능한 능력으로**
 
-## 프로젝트 소개
+## 프로젝트 포지셔닝｜AI Agent 협업 및 역량 시스템
 
-AKA.CRISTI Skills는 공개되고, 검토 가능하며, 로컬에 설치할 수 있는 **AI Agent 작업 흐름 스킬 패키지**입니다. 안전한 설치 프로그램과 Codex용 CHEF 협업 설정을 함께 제공합니다. AI가 복잡한 작업을 수행할 때 단순히 제안만 출력하는 것이 아니라 「명확한 목표 → 환경 확인 → 분담 실행 → 결과 검증 → 오류 복구 → 재사용 가능한 경험 기록」이라는 작업 방식을 따르도록 하는 것이 목표입니다.
+AKA.CRISTI는 단순한 Skills 모음이 아닙니다. **CHEF Orchestrator**를 중심으로 공유 작업 규칙, 전문 Agent 역할, 재사용 가능한 Skills, Factory × Studio 워크플로, CLI / MCP 도구 및 멀티 호스트 어댑터를 통합하는 AI Agent 협업 및 역량 시스템입니다. 목표 이해, 계획, 협업 실행, 독립 검증, 오류 복구와 경험 축적을 하나의 흐름으로 연결합니다.
 
-**구분해야 할 점:** Skill은 Agent가 어떻게 일하는지를 안내하는 설명과 절차이며, **스스로 동작하는 AI 두뇌가 아닙니다**. GitHub, Codex, Hermes, Claude 또는 기타 서비스의 로그인 권한을 자동으로 얻지도 않습니다. 실제로 어떤 Agent를 호출할 수 있는지는 사용 중인 호스트 버전, 도구 연결 및 권한 부여에 따라 달라집니다.
+**FROM EXPERIENCE TO CAPABILITY.** 검증된 인간-AI 협업 경험을 설치·추적·재사용·개선할 수 있는 역량으로 전환합니다.
 
-이 저장소는 공개 배포판이며, AKA.CRISTI의 비공개 개발 저장소와 분리되어 있습니다. 비공개 작업 규칙, 계정 정보, 고객 데이터, 비공개 기록은 공개하지 않습니다.
+### Main 브랜치 기능 개요
 
-## 현재 공개 상태: Codex Beta 출시됨
+- 공유 학습 규칙 22개 + 글로벌 작업 규칙 12개 장
+- Skills 34개(네이티브 8 + 외부 도입 26), 설치 가능 33개 + 참조 1개
+- 전문 Agent 역할 4개, CLI 하위 명령 7개, MCP 도구 7개
+- CHEF Orchestrator, Factory × Studio, Skill 생성·검증, 설치 프로그램, 호스트 어댑터 및 Runtime 개발 모듈
 
-**[v1.0.0-beta.2](https://github.com/2ndforcecrew/aka-cristi-skills/releases/tag/v1.0.0-beta.2)**는 공개 테스트 버전입니다. CHEF 규칙, Skills 4개, Codex 역할 설정 4개, Windows GUI 및 Windows / macOS / Ubuntu 통합 설치 명령을 제공합니다. **세 운영체제의 CI, Windows EXE 빌드, GitHub 출처 증명이 성공했습니다.** 외부 사용자 설치 검증과 실제 4 Agent 실행은 별도로 검증해야 합니다.
+### 릴리스 버전과 Main 브랜치 구분
 
-Git과 Python 3.11+가 필요합니다. 변경사항 미리보기를 보여주고 사용자가 `INSTALL`을 입력한 후에만 파일을 수정합니다.
+현재 공개된 정식 Release는 **v1.0.0**입니다. Main 브랜치에는 이후 개발 업데이트가 포함되므로 Main의 최신 기능이 v1.0.0 배포물에 포함된다고 볼 수 없습니다. 사용 전에 [GitHub Releases](https://github.com/2ndforcecrew/aka-cristi-skills/releases)를 확인하세요.
 
-Windows PowerShell:
+**기능 범위:** Skill과 규칙은 Agent의 작업 지침이지 독립적인 AI 자체가 아닙니다. 외부 서비스 로그인 권한을 자동으로 얻지 않습니다. 설치 성공은 Agent의 실제 실행을 의미하지 않으며, CI·Mock·오프라인 테스트도 외부 호스트의 E2E 검증과 다릅니다. 자세한 상태는 [기능 카탈로그](docs/FEATURE_CATALOG.md)와 각 검증 문서를 확인하세요.
 
-```powershell
-git clone https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($LASTEXITCODE -ne 0) { throw 'Clone failed' }; cd aka-cristi-skills; git checkout v1.0.0-beta.2; if ($LASTEXITCODE -ne 0) { throw 'Tag checkout failed' }; py -3 -m tools.quick_install --interactive
-```
-
-macOS / Ubuntu / Linux:
-
-```bash
-git clone https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && git checkout v1.0.0-beta.2 && python3 -m tools.quick_install --interactive
-```
-
-`FILES_VERIFIED`는 파일 무결성 확인 결과이며 실제 Agent 시작을 보증하지 않습니다. Windows EXE에는 Authenticode 서명이 없습니다. 격리 환경에서 출처를 검증하세요.
-
-**과거 검사에 관하여:** 이전 SkillSpector `DO_NOT_INSTALL` 및 검출 항목은 당시 특정 소스 버전의 기록이며 현재 Beta의 실시간 보안 판정이 아닙니다. 필수 설치/배포 도구가 아닙니다. [역사적 감사 기록](docs/SECURITY_REVIEW_2026-11-15.md)은 보존하되 검출 항목을 모두 실제 취약점 혹은 오탐이라 단정하지 않습니다.
+이 저장소는 공개 배포판이며 비공개 규칙, 계정 인증정보 또는 고객 데이터를 포함하지 않습니다.
 
 ## 1. 핵심 기능
 

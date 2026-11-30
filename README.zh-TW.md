@@ -4,33 +4,26 @@
 
 **FROM EXPERIENCE TO CAPABILITY｜將協作經驗變成可複用能力**
 
-## 項目是什麼
+## 項目定位｜AI Agent 協作與能力系統
 
-AKA.CRISTI Skills 是一套公開、可審查、可在本地安裝的 **AI Agent 工作流程技能包**，配套安全安裝器和 Codex 的 CHEF 協作配置。目標是讓 AI 在執行復雜任務時，不只輸出建議，而是遵循「明確目標 → 檢查環境 → 分工執行 → 驗證結果 → 錯誤恢復 → 記錄可複用經驗」的工作方法。
+AKA.CRISTI 不只是一組 Skills，而是一套以 **CHEF Orchestrator** 為核心的 AI Agent 協作與能力系統。它整合共享訓練規則、專業 Agent 角色、可複用 Skills、Factory × Studio 雙引擎工作流程、CLI / MCP 工具及跨宿主適配，連接任務理解、規劃、協作執行、獨立驗證、錯誤恢復與經驗沉澱。
 
-**需要區分：** Skill 是指導 Agent 如何工作的說明與流程，**不是**獨立運行的 AI 大腦，也不會自動獲得 GitHub、Codex、Hermes、Claude 或其他服務的登錄權限。是否能真正調用某個 Agent，取決於本機宿主版本、工具連接和授權。
+**FROM EXPERIENCE TO CAPABILITY.** 把經過驗證的人機協作經驗，轉化為可安裝、可追蹤、可複用、可持續改進的能力。
 
-本倉庫是公開發行版，與 AKA.CRISTI 的私有開發倉庫分離；不會發布私有工作規則、賬號信息、客戶數據、私有歷史記錄。
+### Main 目前能力概覽
 
-## 最新公開狀態：Codex Beta 已正式發佈
+- **22 項共享訓練規則** + **12 章全局工作規範**
+- **34 個 Skills**：8 個原生 + 26 個引入；其中 33 個可安裝、1 個為參考項目
+- **4 個專業 Agent 角色**、**7 個 CLI 子命令**、**7 個 MCP 工具**
+- CHEF Orchestrator、Factory × Studio、Skill 建立與驗證、安裝器、跨宿主適配及 Runtime 開發模組
 
-**[v1.0.0-beta.2 公開測試版](https://github.com/2ndforcecrew/aka-cristi-skills/releases/tag/v1.0.0-beta.2)** 已發佈，提供 CHEF 工作規則、四個 Skills、四個 Codex 角色設定，以及 Windows 圖形安裝器和跨平台命令安裝。**Windows / macOS / Ubuntu CI、Windows EXE 建置和 GitHub 來源證明已通過。** 這是 Beta，仍需獨立用戶驗收，並非所有 Agent 已完成真實調用驗證。
+### 發佈版本與 Main 開發狀態
 
-Windows PowerShell（Git + Python 3.11+）：
+**v1.0.0** 是目前已發佈的正式 Release；Main 分支包含其後持續整合的更新，不能把 Main 的最新能力視為已包含在 v1.0.0 安裝包內。請查看 [GitHub Releases](https://github.com/2ndforcecrew/aka-cristi-skills/releases)，再按需要選擇正式 Release 或 Main 原始碼。
 
-```powershell
-git clone https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($LASTEXITCODE -ne 0) { throw 'Clone failed' }; cd aka-cristi-skills; git checkout v1.0.0-beta.2; if ($LASTEXITCODE -ne 0) { throw 'Tag checkout failed' }; py -3 -m tools.quick_install --interactive
-```
+**重要能力邊界：** Skill 與規則是 Agent 的工作指引，不是獨立 AI 大腦，也不會自動取得第三方登入權限。安裝成功不等於 Agent 已真實啟動；CI、Mock、離線測試亦不等於外部宿主端到端驗收。各模組狀態以 [完整功能目錄](docs/FEATURE_CATALOG.md) 及對應驗收文件為準。
 
-macOS / Ubuntu / Linux（Git + Python 3.11+）：
-
-```bash
-git clone https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && git checkout v1.0.0-beta.2 && python3 -m tools.quick_install --interactive
-```
-
-先檢查變更預覽，只有明確輸入 `INSTALL` 才會修改檔案；`FILES_VERIFIED` 指檔案驗證，**不是實際啟動四個 Agent 的證據**。Windows EXE 尚未有 Authenticode 簽名，請驗證 GitHub 來源並在獨立測試環境使用。
-
-**關於歷史掃描：** 舊版第三方 SkillSpector 的 `DO_NOT_INSTALL` 標記和檢測項目是當時固定快照的歷史資料，不是針對當前 `beta.2` 的即時安全判斷。它不是本專案安裝或發佈所必須的工具。歷史結果保留於 [審核記錄](docs/SECURITY_REVIEW_2026-11-15.md)，不能將「檢測項目」一概斷言為漏洞，也不能在沒有證據的情況下稱它們全部無風險。
+本倉庫是公開發行版，與 AKA.CRISTI 私有開發資料分離；不應包含私人規則、帳號憑證或客戶資料。
 
 ## 一、核心功能
 
