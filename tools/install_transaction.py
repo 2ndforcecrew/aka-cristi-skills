@@ -13,6 +13,7 @@ import os
 import re
 import stat
 import tempfile
+from contextlib import contextmanager
 import uuid
 from pathlib import Path
 
@@ -307,7 +308,7 @@ def _guard_step(before, after, kind, name, result, source, plan, roots):
         raise TransactionError("Unrecognized concurrent change; rollback requires manual review")
 
 
-def install(plan, consent=False, cancel=None, progress=None):
+def _install_locked(plan, consent=False, cancel=None, progress=None):
     if not consent:
         raise TransactionError("Explicit consent is required")
     current = preview(plan["source"], plan["home"], plan["skills"], plan.get("names", SKILLS))
@@ -387,7 +388,7 @@ def install(plan, consent=False, cancel=None, progress=None):
                 "error_type": type(exc).__name__}
 
 
-def rollback(journal, consent=False):
+def _rollback_locked(journal, consent=False):
     if not consent:
         raise TransactionError("Explicit rollback consent is required")
     journal = _safe(journal)
@@ -402,6 +403,51 @@ def rollback(journal, consent=False):
     record["status"] = "ROLLED_BACK"
     _save(journal, record)
     return {"status": "ROLLED_BACK", "activation": "NOT_RUN", "journal": str(journal)}
+
+
+class InstallerBusy(TransactionError):
+    pass
+
+
+@contextmanager
+def installation_lock(home):
+    """OS-held lock released on process exit; never unlink the lock file."""
+    folder = _safe(Path(home) / ".aka-chef-gui")
+    folder.mkdir(parents=True, exist_ok=True)
+    path = _safe(folder / "install.lock")
+    flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o600)
+    locked = False
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise TransactionError("Invalid installer lock")
+        if os.name == "nt":
+            import msvcrt
+            if os.fstat(fd).st_size == 0:
+                os.write(fd, b"0")
+            os.lseek(fd, 0, os.SEEK_SET)
+            try:
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            except OSError as exc:
+                raise InstallerBusy("Another installer is active") from exc
+        else:
+            import fcntl
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise InstallerBusy("Another installer is active") from exc
+        locked = True
+        yield
+    finally:
+        try:
+            if locked:
+                if os.name == "nt":
+                    os.lseek(fd, 0, os.SEEK_SET)
+                    msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+                else:
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+        finally:
+            os.close(fd)
 
 
 def pending(home):
@@ -422,7 +468,7 @@ def pending(home):
     return found
 
 
-def recover(journal, consent=False):
+def _recover_locked(journal, consent=False):
     """Recover a checkpointed interruption, only when no installer is running.
 
     Never infer ownership of uncheckpointed edits or partially restored files.
@@ -451,3 +497,50 @@ def recover(journal, consent=False):
     record["status"] = "RECOVERED_ROLLED_BACK"
     _save(journal, record)
     return {"status": record["status"], "journal": str(journal), "activation": "NOT_RUN"}
+
+
+def install(plan, consent=False, cancel=None, progress=None):
+    if not consent:
+        raise TransactionError("Explicit consent is required")
+    with installation_lock(plan["home"]):
+        if pending(plan["home"]):
+            raise TransactionError("Pending installation; recover before installing")
+        return _install_locked(plan, consent=True, cancel=cancel, progress=progress)
+
+
+def _journal_home(journal):
+    path = _safe(journal)
+    if path.name != "journal.json" or path.parent.parent.name != ".aka-chef-gui":
+        raise TransactionError("Unexpected journal location")
+    return path.parent.parent.parent
+
+
+def recover(journal, consent=False):
+    if not consent:
+        raise TransactionError("Explicit recovery consent is required")
+    with installation_lock(_journal_home(journal)):
+        return _recover_locked(journal, consent=True)
+
+
+def rollback(journal, consent=False):
+    if not consent:
+        raise TransactionError("Explicit rollback consent is required")
+    with installation_lock(_journal_home(journal)):
+        return _rollback_locked(journal, consent=True)
+
+
+def recover_pending(home, skills, consent=False):
+    """Recover one interrupted transaction for the requested roots only."""
+    if not consent:
+        raise TransactionError("Explicit recovery consent is required")
+    roots = _roots(home, skills)
+    with installation_lock(roots["home"]):
+        journals = pending(roots["home"])
+        if not journals:
+            return {"status": "NO_PENDING_TRANSACTION"}
+        if len(journals) != 1:
+            return {"status": "BLOCKED_MULTIPLE_PENDING_TRANSACTIONS"}
+        record = json.loads(Path(journals[0]).read_text(encoding="utf-8"))
+        if record.get("home") != str(roots["home"]) or record.get("skills") != str(roots["skills"]):
+            return {"status": "BLOCKED_RECOVERY_ROOT_MISMATCH"}
+        return _recover_locked(journals[0], consent=True)
