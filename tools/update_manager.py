@@ -5,7 +5,7 @@ from pathlib import Path
 import urllib.error
 import zipfile
 from aka_skills import __version__
-from tools import release_discovery, managed_update, installer_update
+from tools import release_discovery, managed_update, installer_update, update_repair
 
 
 def main(argv=None):
@@ -30,7 +30,14 @@ def main(argv=None):
     a = parser.parse_args(argv)
     try:
         if a.action == "check":
-            result = release_discovery.discover(a.current)
+            def check_release():
+                try:
+                    return release_discovery.discover(a.current)
+                except urllib.error.HTTPError as exc:
+                    if exc.code == 404:
+                        return {"status": "NO_PUBLIC_RELEASE"}
+                    raise
+            result = update_repair.read_with_retry(check_release)
         elif a.action == "configuration":
             result = managed_update.update(a.archive, a.expected_commit, a.expected_sha256,
                 a.codex_home, a.skills_root, apply=a.apply, bundle=a.bundle)
