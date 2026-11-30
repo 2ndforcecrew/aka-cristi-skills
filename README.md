@@ -1,12 +1,12 @@
 <div align="center">
 
-![AKA.CRISTI SKILLS — AI Agent Orchestration Framework: CHEF 总指挥调度 Planning、Coding、Testing、Deployment、Monitoring 五个 Agent，按需求 → 计划 → 执行 → 验证 → 部署 → 反馈流程协作，底层为 Infrastructure as Code 与 Tools / APIs / Cloud Infrastructure](docs/assets/aka-cristi-skills-hero.png)
+![AKA.CRISTI — AI Agent Collaboration & Capability System](docs/assets/aka-cristi-skills-hero.png)
 
-# AKA.CRISTI / SKILLS
+# AKA.CRISTI / AI AGENT COLLABORATION SYSTEM
 
 **FROM EXPERIENCE TO CAPABILITY.**
 
-把人与 AI 的成功协作，变成一个可以安装、可以运行、可以调用的工具。
+把人与 AI 的成功协作，沉淀为可安装、可复用、可验证、可持续扩展的工作能力。
 
 `DESIGN` × `CODE` × `AI` × `AUTOMATION` × `BUSINESS`
 
@@ -32,7 +32,7 @@
 >
 > 不只是让 AI 回答问题，而是让它理解目标、主动解决问题、验证结果，并将成功经验沉淀为下一次可以复用的能力。
 >
-> **现在它是一个工具**：装一条命令就能用，任何支持 MCP 的 AI 都能直接调用。
+> **一个协作系统，多种专业能力。** 通过共享规则、Skills、角色配置、CLI、MCP 与宿主适配，把任务理解、规划、执行、验证、恢复和经验沉淀连接起来。实际调用能力仍取决于宿主、权限与真实验收。
 
 ---
 
