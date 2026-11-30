@@ -27,7 +27,8 @@ class BootstrapReleaseTests(unittest.TestCase):
             home = Path(tmp).resolve() / "private-home"
             codex = home / "codex"
             env = {**os.environ, "HOME": str(home), "CODEX_HOME": str(codex)}
-            for args in ([str(ROOT / "install-chef.sh")], [str(ROOT / "Install CHEF.command"), "--preview"]):
+            for args in ([str(ROOT / "install-chef.sh")], [str(ROOT / "Install CHEF.command"), "--preview"],
+                         [str(ROOT / "Install CHEF Linux.sh"), "--preview"]):
                 with self.subTest(launcher=args[0]):
                     run = subprocess.run(args, env=env, stdin=subprocess.DEVNULL, capture_output=True,
                                          text=True, timeout=30, check=False)
