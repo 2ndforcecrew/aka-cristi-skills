@@ -248,10 +248,18 @@ def _restore_step(path, stage, previous, entry, data):
             os.replace(_safe(stage), path)
             _sync_directory(stage.parent)
         finally:
-            _safe(stage).unlink(missing_ok=True)
+            _remove_restore_stage(stage)
     _sync_directory(path.parent)
     if _snapshot_entry(path)[0] != entry:
         raise TransactionError("Rollback operation failed verification")
+
+
+def _remove_restore_stage(stage):
+    stage = _safe(stage)
+    if stage.exists():
+        if os.name == "nt":
+            stage.chmod(stat.S_IREAD | stat.S_IWRITE)
+        stage.unlink()
 
 
 def _restore(roots, record, journal):
@@ -299,7 +307,7 @@ def _restore(roots, record, journal):
         with stage.open("rb") as handle:
             if not data.startswith(handle.read(len(data) + 1)):
                 raise TransactionError("Rollback staging file changed")
-        stage.unlink()
+        _remove_restore_stage(stage)
         _sync_directory(root)
     if record["status"] != "RECOVERING":
         if record["status"] == "FILES_VERIFIED" and "release" in record:
@@ -498,6 +506,8 @@ def _rollback_target(journal):
 
 def rollback_preview(journal):
     journal, record, roots = _rollback_target(journal)
+    if pending(roots["home"]):
+        raise TransactionError("Recover the pending installation before uninstalling")
     if _snapshot(roots) != record["after"]:
         raise TransactionError("Installed configuration differs from the receipt")
     steps = _restore_steps(roots, record["before"], record["after"])
@@ -510,6 +520,8 @@ def _rollback_locked(journal, consent=False):
     if not consent:
         raise TransactionError("Explicit rollback consent is required")
     journal, record, roots = _rollback_target(journal)
+    if pending(roots["home"]):
+        raise TransactionError("Recover the pending installation before uninstalling")
     _restore(roots, record, journal)
     record["status"] = "ROLLED_BACK"
     _save(journal, record)

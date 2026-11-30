@@ -7,6 +7,7 @@ import ntpath
 import os
 import shutil
 import subprocess
+import sys
 
 PREREQUISITES = {
     "codex": "Install and open the Codex CLI from https://developers.openai.com/codex/cli.",

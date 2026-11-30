@@ -15,6 +15,8 @@ def _apply_release(args, archive):
     if args.action == "configuration":
         return managed_update.update(archive, args.expected_commit, args.expected_sha256,
                                      args.codex_home, args.skills_root, **options)
+    if args.seed_baseline:
+        options["seed_baseline"] = True
     return installer_update.stage(archive, args.expected_commit, args.expected_sha256,
                                   args.versions_root, current=args.current, activate=args.activate, **options)
 
@@ -41,12 +43,17 @@ def main(argv=None):
         else:
             p.add_argument("--versions-root", type=Path, required=True)
             p.add_argument("--current", default=__version__)
-            p.add_argument("--activate", action="store_true", help="select verified candidate after CLI smoke test")
+            selection = p.add_mutually_exclusive_group()
+            selection.add_argument("--activate", action="store_true", help="select a verified update with rollback")
+            selection.add_argument("--seed-baseline", action="store_true",
+                                   help="select an independently verified copy of the current version first")
     launch = sub.add_parser("select-installer", help="validate active installer and recover previous selection if needed")
     launch.add_argument("--versions-root", type=Path, required=True)
     a = parser.parse_args(argv)
     if a.action in ("configuration", "installer") and a.install_dependencies and not a.apply:
         parser.error("--install-dependencies requires --apply")
+    if a.action == "installer" and (a.activate or a.seed_baseline) and not a.apply:
+        parser.error("--activate and --seed-baseline require --apply")
     download = None
     try:
         if a.action in ("configuration", "installer"):
@@ -67,13 +74,16 @@ def main(argv=None):
                 result = _apply_release(a, archive) if archive is not None else download
     except urllib.error.HTTPError as exc:
         result = {"status": "NO_PUBLIC_RELEASE" if a.action == "check" and exc.code == 404 else "BLOCKED"}
+    except installer_update.InstallerSelectionError as exc:
+        result = {"status": "BLOCKED", "reason": str(exc)}
     except (OSError, ValueError, KeyError, TypeError, SyntaxError, zipfile.BadZipFile):
         result = {"status": "BLOCKED"}
     if download is not None and result is not download:
         result["download"] = download
     print(json.dumps(result, indent=2))
     return 0 if result["status"] in ("UPDATE_AVAILABLE", "NO_NEWER_RELEASE",
-        "NO_PUBLIC_RELEASE", "PREVIEW", "FILES_VERIFIED", "INSTALLER_STAGED", "INSTALLER_ACTIVATED", "INSTALLER_READY", "INSTALLER_ROLLED_BACK") else 1
+        "NO_PUBLIC_RELEASE", "PREVIEW", "FILES_VERIFIED", "INSTALLER_STAGED", "INSTALLER_ACTIVATED",
+        "INSTALLER_BASELINE_SELECTED", "INSTALLER_READY", "INSTALLER_ROLLED_BACK") else 1
 
 
 if __name__ == "__main__":
