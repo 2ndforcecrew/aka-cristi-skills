@@ -29,8 +29,14 @@ def source_version(source):
 def update(archive, commit, digest, home, skills, *, apply=False, bundle=None):
     home, skills = txn._safe(home), txn._safe(skills)
     if txn.pending(home):
-        return {"status": "RECOVERY_REQUIRED"}
+        if not apply:
+            return {"status": "RECOVERY_REQUIRED"}
+        recovered = txn.recover_pending(home, skills, consent=True)
+        if recovered["status"] not in ("RECOVERED_ROLLED_BACK", "NO_PENDING_TRANSACTION"):
+            return recovered
     provenance = verify_release.verify_archive(archive, commit, digest, bundle=bundle)
+    if provenance.get("status") != "PASS":
+        raise ValueError("Unverified release")
     with tempfile.TemporaryDirectory(prefix="chef-release-") as tmp:
         source = verify_release.extract_archive(archive, commit, Path(tmp).resolve() / "source", digest)
         version = source_version(source)
