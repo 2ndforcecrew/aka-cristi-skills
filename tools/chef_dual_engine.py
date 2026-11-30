@@ -185,6 +185,8 @@ def run_codex(role, prompt, workspace, timeout=300, *, sandbox="read-only"):
         raise ValueError("invalid role sandbox")
     # Read-only sandbox by default. Real modifications require a separately authorized workflow.
     cmd = ["codex", "exec", "--json", "--sandbox", sandbox, "-c", 'approval_policy="never"', "-c", "sandbox_workspace_write.network_access=false", "--skip-git-repo-check", "-C", str(workspace), ROLES[role] + "\n\nTask: " + prompt]
+    env = os.environ.copy()
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
     process = None
     def terminate_tree():
         if process is None:
@@ -202,14 +204,20 @@ def run_codex(role, prompt, workspace, timeout=300, *, sandbox="read-only"):
     try:
         process = subprocess.Popen(cmd, cwd=workspace, stdout=subprocess.PIPE,
                                    stderr=subprocess.PIPE, text=True,
-                                   stdin=subprocess.DEVNULL,
+                                   stdin=subprocess.DEVNULL, env=env,
                                    start_new_session=os.name == "posix",
                                    creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0)
         stdout, stderr = process.communicate(timeout=timeout)
         result = subprocess.CompletedProcess(cmd, process.returncode, stdout, stderr)
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as exc:
         terminate_tree()
-        return {"status": "FAILED", "reason": "timeout"}
+        def tail(value):
+            if isinstance(value, bytes):
+                value = value.decode("utf-8", errors="replace")
+            return (value or "")[-4000:]
+        return {"status": "FAILED", "reason": "timeout",
+                "timeout": timeout, "stdout_tail": tail(exc.output),
+                "stderr_tail": tail(exc.stderr)}
     except OSError as exc:
         return {"status": "FAILED", "reason": type(exc).__name__}
     except BaseException:
@@ -344,8 +352,18 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
             db.execute("INSERT INTO tasks VALUES (?,?,?)", (task_id, config, "IN_PROGRESS"))
         else:
             old = db.execute("SELECT config FROM tasks WHERE task_id=?", (task_id,)).fetchone()
-            if old is None or old[0] != config:
-                raise ValueError("resume configuration or source commit mismatch")
+            if old is None:
+                raise ValueError("resume task ID not found")
+            stored = json.loads(old[0])
+            changed = sorted(k for k in set(stored) | set(details)
+                             if stored.get(k) != details.get(k))
+            # Timeout is an execution budget, not a source or authority change.
+            if any(k != "timeout" for k in changed):
+                raise ValueError("resume configuration or source commit mismatch: " + ", ".join(changed))
+            if changed:
+                db.execute("UPDATE tasks SET config=? WHERE task_id=?", (config, task_id))
+                record(db, task_id, "orchestrator", "RESUME_TIMEOUT_CHANGED",
+                       json.dumps({"previous": stored.get("timeout"), "current": timeout}))
         db.commit()
         root = db_path.parent / (db_path.name + ".runs") / task_id
         root.mkdir(parents=True, exist_ok=True, mode=0o700)
