@@ -12,15 +12,15 @@ import sys
 
 def commands(system, missing, which=shutil.which):
     wanted = set(missing)
-    if wanted - {"git", "node", "codex", "python"}:
+    if wanted - {"git", "node", "codex", "python", "gh"}:
         raise ValueError("unknown system dependency")
     result = []
     if system == "Windows":
         manager = which("winget")
         ids = {"git": "Git.Git", "node": "OpenJS.NodeJS.LTS",
-               "python": "Python.Python.3.13", "codex": "OpenAI.Codex"}
+               "python": "Python.Python.3.13", "codex": "OpenAI.Codex", "gh": "GitHub.cli"}
         if manager:
-            for item in ("python", "git", "node", "codex"):
+            for item in ("python", "git", "node", "codex", "gh"):
                 if item in wanted:
                     result.append((item, [manager, "install", "--id", ids[item],
                                          "--exact", "--source", "winget",
@@ -29,8 +29,8 @@ def commands(system, missing, which=shutil.which):
     elif system in ("Darwin", "Linux"):
         manager = which("brew")
         if manager:
-            names = {"git": "git", "node": "node", "python": "python@3.13"}
-            for item in ("python", "git", "node"):
+            names = {"git": "git", "node": "node", "python": "python@3.13", "gh": "gh"}
+            for item in ("python", "git", "node", "gh"):
                 if item in wanted:
                     result.append((item, [manager, "install", names[item]]))
             if "codex" in wanted and system == "Darwin":
@@ -38,8 +38,8 @@ def commands(system, missing, which=shutil.which):
         elif system == "Linux" and hasattr(os, "geteuid") and os.geteuid() == 0:
             manager = which("apt-get")
             if manager:
-                names = {"git": "git", "node": "nodejs", "python": "python3"}
-                for item in ("python", "git", "node"):
+                names = {"git": "git", "node": "nodejs", "python": "python3", "gh": "gh"}
+                for item in ("python", "git", "node", "gh"):
                     if item in wanted:
                         result.append((item, [manager, "install", "-y", names[item]]))
     return result
