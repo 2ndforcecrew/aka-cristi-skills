@@ -1,0 +1,17 @@
+# Codex Cloud handoff — release readiness
+
+Continue actual implementation on this branch and draft PR #86, not just planning. Baseline f1f3203fa48adec56501a8f4dd05dd545fbbf61a; inspect newer HEAD before editing. Previous f36492e passed all six CI jobs; newest launcher CI 46409763981 was in progress at handoff, Windows Job Object 46409764109 passed. Never transfer old green checks to a new commit.
+
+Goal: public CHEF installer for Windows, macOS and Linux, download/open/consent/install, with safe recovery and verified updates. Preserve 33 skills, four agent roles, global rules and dual-engine behavior.
+
+Execute in order, test each change, diagnose failures, repair safely, rerun and record evidence:
+1. Fix launcher regressions, PATH refresh after installs, Python bootstrap verification, PowerShell policy compatibility without weakening machine policy. Add usable macOS double-click and Linux launch packaging. Explicit consent before package changes; never auto-elevate or pipe downloads to shell. Unsupported platforms must report actionable prerequisites.
+2. Bound total TLS/network attempts and record sanitized diagnosis and repair. Use existing trusted CA only, preserve hostname and certificate verification. Test transient and permanent failures, malformed metadata and successful fallback.
+3. Complete dependency repair, isolated runtime lifecycle, configuration transaction recovery and verified installer rollback. Never replay an ambiguous mutating operation. Ensure crash checkpoint and restore verification, reject external edits; test real subprocess interruptions.
+4. Complete safe update download and provenance flow: independently reviewed SHA-256 and commit, exact trusted workflow/source identity, bounded extraction, atomic activation, prior version preservation, anti-downgrade. Discovery alone is not trust. Inspect tracked symlink packaging issue. Do not execute unverified archives.
+5. Finish customer-facing progress/error reporting, uninstall scope and residual cleanup, dual-engine crash recovery, documentation and signed/attested packaging. Maintain backward compatibility and avoid unrelated feature expansion.
+6. Run focused tests, complete regression suite, all six GitHub CI jobs on the same final head. Test real clean Windows/macOS/Linux environments including absent dependencies, repeat install, interruption, rollback, update, uninstall. Hosted CI with preinstalled tools is not clean-device acceptance. Mark unavailable evidence as BLOCKED, never invent a pass.
+7. Produce release readiness report with commit, run URLs, test counts, skipped tests, artifact hashes, verified provenance, live host evidence and remaining risks. Only after every required gate passes may release proceed; do not merge main, tag, publish, bypass signing, or disable safeguards if anything remains unverified. User has authorized release only after full acceptance. If cloud lacks required credentials or clean hosts, stop at explicit blocker with exact action needed; preserve branch and draft PR.
+8. If task runtime ends before completion, commit safe tested progress to the working branch where permitted and update this handoff with exact next step. Do not claim continuous autonomous execution after task ends.
+
+No secrets in logs or commits. No forced pushes. Do not weaken or remove tests to obtain green results. Work autonomously on reversible changes within scope, ask only for consequential missing authorization or external access. Report evidence, not estimated percentages.
