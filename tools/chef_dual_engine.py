@@ -566,10 +566,18 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                         _git(saved, "rev-parse", "HEAD").decode().strip() != result["snapshot"] or
                         not artifact.is_file() or hashlib.sha256(artifact.read_bytes()).hexdigest() != result["patch_sha256"]):
                     raise ValueError("resume artifact missing or modified")
-                results[role] = result
-                previous = Path(result["workspace"])
-                role_index += 1
-                continue
+                # A completed legacy QA turn may predate the delivery contract.
+                # Re-audit from the verified Studio snapshot, never synthesize PASS.
+                if (role == "qa" and deliver_unittest and len(rows) < 3
+                        and not _qa_verdict_lines(result)):
+                    record(db, task_id, role, "QA_REAUDIT_REQUIRED",
+                           json.dumps({"previous_attempt": rows[-1][0],
+                                       "reason": "missing explicit delivery verdict"}))
+                else:
+                    results[role] = result
+                    previous = Path(result["workspace"])
+                    role_index += 1
+                    continue
             if len(rows) >= 3:
                 status = "BLOCKED"
                 break
@@ -596,7 +604,11 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                 baseline = _git(target, "rev-parse", "HEAD").decode().strip()
                 text = json.dumps(handoff, ensure_ascii=False) + "\nInspect prior deliverables. " + prompt
                 if role == "qa" and deliver_unittest:
-                    text += "\nFor explicitly authorized local delivery, conclude with a standalone CHEF_QA_VERDICT: PASS or CHEF_QA_VERDICT: FAIL line. PASS requires actual independent tests and diff inspection; uncertain evidence is FAIL."
+                    text += ("\nMANDATORY DELIVERY CONTRACT: after your evidence report, end the final answer "
+                             "with exactly one plain-text line, no Markdown or backticks: "
+                             "CHEF_QA_VERDICT: PASS or CHEF_QA_VERDICT: FAIL. "
+                             "Choose only one. PASS requires actual independent tests and diff inspection; "
+                             "uncertain evidence is FAIL. This verdict is required for the local delivery gate.")
                 if selected_host == "codex":
                     result = run_codex(role, text, target, timeout,
                                        sandbox="workspace-write" if role == "factory" else "read-only")
@@ -653,6 +665,12 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                     continue
                 status = "BLOCKED"
                 break
+            if (role == "qa" and deliver_unittest and auto_recover and attempt < 3
+                    and not _qa_verdict_lines(result)):
+                record(db, task_id, role, "QA_REAUDIT_REQUIRED",
+                       json.dumps({"previous_attempt": attempt, "reason": "missing explicit delivery verdict"}))
+                results.pop(role, None)
+                continue
             previous = target
             role_index += 1
         delivery = {"status": "NOT_REQUESTED"}
@@ -683,6 +701,11 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
             lock.close()
 
 
+def _qa_verdict_lines(result):
+    return [line.strip() for line in result.get("output", "").splitlines()
+            if line.strip().startswith("CHEF_QA_VERDICT:")]
+
+
 def deliver_verified_unittest(workspace, head, results, timeout):
     """Opt-in local delivery only; never publishes, merges or grants release."""
     factory = results.get("factory", {})
@@ -691,8 +714,7 @@ def deliver_verified_unittest(workspace, head, results, timeout):
     if (factory.get("status") != "COMPLETED" or studio.get("status") != "COMPLETED"
             or qa.get("status") != "COMPLETED"):
         return {"status": "BLOCKED", "reason": "required independent roles incomplete"}
-    verdicts = [line.strip() for line in qa.get("output", "").splitlines()
-                if line.strip().startswith("CHEF_QA_VERDICT:")]
+    verdicts = _qa_verdict_lines(qa)
     if verdicts != ["CHEF_QA_VERDICT: PASS"]:
         return {"status": "BLOCKED", "reason": "explicit independent QA verdict missing"}
     try:
