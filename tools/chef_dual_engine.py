@@ -356,12 +356,12 @@ def _network_failure(events, stderr):
 def _attempt_budget(rows):
     network = sum(json.loads(row[1]).get("failure_class") == "NETWORK"
                   and json.loads(row[1]).get("status") == "FAILED" for row in rows)
-    return len(rows) - network, network
+    return len(rows) - min(network, NETWORK_ATTEMPTS), network
 
 
 def _can_attempt(rows):
     business, network = _attempt_budget(rows)
-    return business < BUSINESS_ATTEMPTS and network < NETWORK_ATTEMPTS
+    return business < BUSINESS_ATTEMPTS and len(rows) < BUSINESS_ATTEMPTS + NETWORK_ATTEMPTS
 
 
 def codex_preflight(workspace, timeout):
@@ -713,8 +713,10 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
             db.commit()
             if result["status"] != "COMPLETED":
                 current_rows = rows + [(attempt, json.dumps(result))]
+                network_retry = (result.get("failure_class") == "NETWORK"
+                                 and _attempt_budget(current_rows)[1] < NETWORK_ATTEMPTS)
                 if (auto_recover and _can_attempt(current_rows) and selected_host == "codex"
-                        and (result.get("reason") == "timeout" or result.get("failure_class") == "NETWORK")):
+                        and (result.get("reason") == "timeout" or network_retry)):
                     record(db, task_id, role, "AUTO_RETRY", json.dumps({"attempt": attempt, "reason": result.get("reason"), "failure_class": result.get("failure_class")}))
                     results.pop(role, None)
                     continue
@@ -757,7 +759,12 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
 
 
 def _qa_verdict_lines(result):
-    return [line.strip() for line in result.get("output", "").splitlines()
+    # Only the final agent message may issue the verdict, not tool output or
+    # preliminary progress messages. Older adapters provide output only.
+    messages = [e.get("item", {}).get("text", "") for e in result.get("events", [])
+                if e.get("type") == "item.completed" and e.get("item", {}).get("type") == "agent_message"]
+    output = messages[-1] if messages else result.get("output", "")
+    return [line.strip() for line in output.splitlines()
             if line.strip().startswith("CHEF_QA_VERDICT:")]
 
 
@@ -769,6 +776,9 @@ def deliver_verified_unittest(workspace, head, results, timeout):
     if (factory.get("status") != "COMPLETED" or studio.get("status") != "COMPLETED"
             or qa.get("status") != "COMPLETED"):
         return {"status": "BLOCKED", "reason": "required independent roles incomplete"}
+    identities = [r.get("thread_ids", []) for r in (factory, studio, qa)]
+    if any(len(ids) != 1 or not ids[0] for ids in identities) or len({ids[0] for ids in identities}) != 3:
+        return {"status": "BLOCKED", "reason": "independent role identity missing or duplicated"}
     verdicts = _qa_verdict_lines(qa)
     if verdicts != ["CHEF_QA_VERDICT: PASS"]:
         return {"status": "BLOCKED", "reason": "explicit independent QA verdict missing"}
@@ -849,6 +859,8 @@ def main():
                          auto_recover=args.auto_recover, deliver_unittest=args.deliver_unittest,
                          preflight=args.preflight)
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    if args.deliver_unittest and result.get("delivery", {}).get("status") != "DELIVERED":
+        return 2
     return 0 if result["status"] == "REVIEW_REQUIRED" else 2
 
 
