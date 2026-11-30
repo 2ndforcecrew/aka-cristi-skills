@@ -6,6 +6,7 @@ bypass, no model quota, no account changes. OS bootstrap is a separate layer.
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
@@ -14,9 +15,8 @@ import shutil
 import ssl
 import subprocess
 import sys
-import tempfile
 
-from tools import quick_install, system_dependencies, install_transaction, update_repair
+from tools import quick_install, system_dependencies, install_transaction, installer_runtime, update_repair
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILES = ("core", "pytest", "node-test", "mcp", "all")
@@ -142,11 +142,12 @@ def setup(*, profile="core", apply=False, install_dependencies=False,
         return report
     # Every dependency environment is isolated. Never replace an existing env.
     # Keep successful env at its original path: venv launchers are not relocatable.
-    runtime = None
-    keep = False
-    try:
+    with ExitStack() as runtime_scope:
+        retain_runtime = None
         if env["requires_pytest"] or env["requires_mcp"]:
-            runtime = Path(tempfile.mkdtemp(prefix="chef-runtime-", dir=str(Path.home())))
+            runtime, retain_runtime, recovered = runtime_scope.enter_context(installer_runtime.provision(Path.home()))
+            if recovered:
+                report["interrupted_runtimes_removed"] = recovered
             ok, details = call([sys.executable, "-m", "venv", str(runtime)])
             py = str(python_in(runtime))
             if ok:
@@ -186,14 +187,12 @@ def setup(*, profile="core", apply=False, install_dependencies=False,
         result = install_transaction.install(transaction_plan, consent=True)
         report["configuration"] = result
         report["status"] = result["status"]
-        keep = result["status"] == "FILES_VERIFIED"
-        if keep:
+        if result["status"] == "FILES_VERIFIED":
+            if retain_runtime is not None:
+                retain_runtime()
             ok, _ = call([env["codex"], "login", "status"], timeout=30)
             report["login"] = "SIGNED_IN" if ok else "SIGN_IN_REQUIRED_OR_UNAVAILABLE"
         return report
-    finally:
-        if runtime is not None and not keep:
-            shutil.rmtree(runtime)
 
 
 def main(argv=None):

@@ -1,5 +1,7 @@
 import tempfile
 import unittest
+import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import patch, Mock
 
@@ -57,7 +59,7 @@ class SmartInstallTests(unittest.TestCase):
                 result = installer.setup(apply=True, profile="pytest")
             self.assertEqual(result["status"], "DEPENDENCY_INSTALL_FAILED")
             self.assertEqual(result["diagnostic"], "TLS_VERIFY_FAILED")
-            self.assertEqual(list(Path(tmp).iterdir()), [])
+            self.assertEqual(list((Path(tmp) / ".aka-chef-runtimes").glob("runtime-*")), [])
             execute.assert_called_once_with(codex_home=None, skills_root=None)
             self.assertNotIn("--trusted-host", call.call_args.args[0])
 
@@ -121,6 +123,35 @@ class SmartInstallTests(unittest.TestCase):
         self.assertEqual(call.call_args_list[1].args[0], command[:3] + ["--cert", "/approved/CA"] + command[3:])
         self.assertEqual(call.call_count, 2)
         repair.assert_called_once()
+
+    def test_isolated_runtime_reaps_only_interrupted_managed_processes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder).resolve()
+            with installer.installer_runtime.provision(home) as (retained, keep, _):
+                (retained / "keep").write_text("retained", encoding="utf-8")
+                keep()
+            unrelated = retained.parent / "unmanaged"
+            unrelated.mkdir()
+            crash = """
+import os, sys
+from pathlib import Path
+from tools.installer_runtime import provision
+with provision(Path(sys.argv[1])) as (runtime, keep, _):
+    (runtime / "partial").write_text("incomplete", encoding="utf-8")
+    os._exit(72)
+"""
+            failed = subprocess.run([sys.executable, "-B", "-c", crash, str(home)],
+                                    cwd=installer.ROOT, timeout=30, check=False)
+            self.assertEqual(failed.returncode, 72)
+            interrupted, = [path for path in retained.parent.glob("runtime-*")
+                            if path.is_dir() and path != retained]
+            self.assertTrue((interrupted / "partial").exists())
+            with installer.installer_runtime.provision(home) as (current, _, recovered):
+                self.assertEqual(recovered, 1)
+                self.assertFalse(interrupted.exists())
+                self.assertTrue((retained / "keep").is_file())
+                self.assertTrue(unrelated.is_dir())
+            self.assertFalse(current.exists())
 
     def test_profile_requirements(self):
         self.assertFalse(installer.plan("core")["requires_pytest"])
