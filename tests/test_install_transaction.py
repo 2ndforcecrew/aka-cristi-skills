@@ -197,6 +197,41 @@ class TransactionTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), b"external edit")
         self.assertEqual(txn.pending(self.home), [journal])
 
+    def test_lock_blocks_second_installer_and_releases_on_exception(self):
+        plan = self.preview()
+        with self.assertRaises(RuntimeError):
+            with txn.installation_lock(self.home):
+                with self.assertRaises(txn.InstallerBusy):
+                    txn.install(plan, consent=True)
+                raise RuntimeError("injected")
+        with txn.installation_lock(self.home):
+            self.assertEqual(txn.pending(self.home), [])
+
+    def test_recover_pending_requires_matching_roots(self):
+        def interrupt(event):
+            if event == "rules_installed":
+                raise KeyboardInterrupt()
+        with self.assertRaises(KeyboardInterrupt):
+            txn.install(self.preview(), consent=True, progress=interrupt)
+        with self.assertRaises(txn.TransactionError):
+            txn.recover_pending(self.home, self.skills)
+        result = txn.recover_pending(self.home, self.root / "other", consent=True)
+        self.assertEqual(result["status"], "BLOCKED_RECOVERY_ROOT_MISMATCH")
+        result = txn.recover_pending(self.home, self.skills, consent=True)
+        self.assertEqual(result["status"], "RECOVERED_ROLLED_BACK")
+        self.assertEqual(txn.pending(self.home), [])
+        self.assertFalse((self.home / "AGENTS.md").exists())
+
+    def test_pending_blocks_new_transaction(self):
+        def interrupt(event):
+            if event == "rules_installed":
+                raise KeyboardInterrupt()
+        with self.assertRaises(KeyboardInterrupt):
+            txn.install(self.preview(), consent=True, progress=interrupt)
+        with self.assertRaises(txn.TransactionError):
+            txn.install(self.preview(), consent=True)
+        self.assertEqual(len(txn.pending(self.home)), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
