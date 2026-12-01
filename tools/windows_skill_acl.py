@@ -7,6 +7,7 @@ sandbox access is a separate live acceptance test, never inferred from ACLs.
 import base64
 import json
 import os
+import re
 import stat
 import subprocess
 import tempfile
@@ -104,7 +105,8 @@ try {
     }
     [pscustomobject]@{sid=$sid.Value; rows=@($results)} | ConvertTo-Json -Depth 5 -Compress
 } catch {
-    [Console]::Error.WriteLine('ACL operation blocked: ' + $_.Exception.GetType().Name)
+    # Exception type and source line only; no paths, SIDs or descriptors in logs.
+    [Console]::Error.WriteLine(('ACL_FAILURE:{0}:{1}' -f $_.Exception.GetType().Name, $_.InvocationInfo.ScriptLineNumber))
     exit 1
 }
 """
@@ -128,7 +130,10 @@ def _backend(mode, rows, sid=None):
         except subprocess.TimeoutExpired as exc:
             raise ValueError("ACL backend timed out; inspect journal before retry") from exc
         if cp.returncode:
-            raise ValueError("ACL backend blocked; check group and local permissions")
+            diagnostic = re.search(r"ACL_FAILURE:([A-Za-z0-9_]+):([0-9]+)",
+                                   cp.stderr.decode("utf-8", errors="replace"))
+            reason = ":".join(diagnostic.groups()) if diagnostic else "UNCLASSIFIED"
+            raise ValueError("ACL backend blocked: " + reason)
         return json.loads(cp.stdout.decode("utf-8-sig"))
 
 
