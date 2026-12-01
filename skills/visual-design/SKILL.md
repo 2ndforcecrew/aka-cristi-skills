@@ -7,7 +7,7 @@ description: Evaluate, design and independently review visual work across illust
 
 ## Overview
 
-Turn a design brief into an intentional, buildable artifact with traceable aesthetic decisions and honest QA evidence. This skill is brand-neutral: never force AKA.CRISTI colors, logos or tastes onto another user's brand. V0.1 is implemented but NOT FIELD-VALIDATED — real acceptance requires at least three varied briefs, side-by-side comparison with and without this skill, reproducible evidence, and an independent reviewer.
+Turn a design brief into an intentional, buildable artifact with traceable aesthetic decisions and honest QA evidence. This skill is brand-neutral: never force AKA.CRISTI colors, logos or tastes onto another user's brand. V0.1 is implemented but NOT FIELD-VALIDATED — real acceptance requires at least three varied briefs, side-by-side comparison with and without this skill, reproducible evidence, and an independent reviewer. Field validation 2/3 — poster and website briefs passed, brand system pending.
 
 ## When to Use
 Select the production route below for each requested deliverable. Respect the user's supplied assets, likenesses, logo geometry and existing project constraints. For reference works, extract principles rather than copying distinctive layouts or copyrighted imagery. Never claim that a screenshot, browser test, or implementation exists without evidence.
@@ -219,6 +219,6 @@ A passing local Skill validation proves file structure only. Real acceptance req
 
 Run only when a real website brief arrives — never with a synthetic brief, and never as part of a skill edit. (1) Build the same brief twice: once with this skill, once without, keeping brief, assets and reviewer blind to which is which where possible. (2) An independent reviewer (not the implementer) scores both against the hard-check matrix (with thresholds) and the aesthetic critique. (3) Evidence bundle: side-by-side comparison, reproducible build/test evidence, and the reviewer report. A website pass validates web only — it supplies no evidence for illustration, packaging or motion.
 
-Website brief status (2026-12-01 homepage rewrite): in progress — evidence bundle in `docs/visual-design-field-validation-website-20261201.md`; reviewer verdict pending. Field validation remains 1/3 until the evidence bundle is complete, the reviewer verdict is a pass, and the full test suite plus both evals pass.
+Website brief status (2026-12-01 homepage rewrite): passed — evidence bundle complete in `docs/visual-design-field-validation-website-20261201.md`; independent reviewer verdict PASS (2026-12-01, no regression); full test suite (521 passed, skipped=31) and both evals exit 0. Field validation is now 2/3 — poster and website briefs passed, brand system pending.
 
 Track field validation separately for each additional medium. A passing web case supplies no evidence for illustration continuity, a packaging proof or a motion export.
