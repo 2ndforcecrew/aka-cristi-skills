@@ -180,7 +180,8 @@ def _launch(argv: list[str], workspace: Path, timeout: int):
                     try:
                         subprocess.run(["taskkill", "/PID", str(process.pid),
                                         "/T", "/F"], capture_output=True,
-                                       timeout=10, check=False)
+                                       timeout=10, check=False,
+                                       stdin=subprocess.DEVNULL)
                     except (OSError, subprocess.TimeoutExpired):
                         process.kill()
                 else:
@@ -363,7 +364,8 @@ def _terminate(process):
     else:
         try:
             subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"],
-                           capture_output=True, timeout=10, check=False)
+                           capture_output=True, timeout=10, check=False,
+                           stdin=subprocess.DEVNULL)
         except (OSError, subprocess.TimeoutExpired):
             process.kill()
 

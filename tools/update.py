@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def git(*args):
     result = subprocess.run(["git", *args], cwd=ROOT, text=True,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                            timeout=90, check=False)
+                            timeout=90, check=False,
+                            stdin=subprocess.DEVNULL)
     if result.returncode:
         raise RuntimeError(f"git {args[0]} failed: {result.stderr.strip()}")
     return result.stdout.strip()

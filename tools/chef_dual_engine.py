@@ -177,7 +177,14 @@ def run_in_process_group(command, cwd, timeout, env=None, *, text=False,
         raise ValueError("run_in_process_group is POSIX-only")
     proc = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, text=text, encoding=encoding,
-                            errors=errors, env=env, start_new_session=True)
+                            errors=errors, env=env, start_new_session=True,
+                            # Never inherit stdin: `codex exec` reads stdin
+                            # for additional input, so an inherited open
+                            # pipe stalls the session before any event
+                            # (attempt 1/2/L4 all stalled this way; the
+                            # identical prompt with stdin=/dev/null
+                            # completed in 53 s, see layer-L4-stdin).
+                            stdin=subprocess.DEVNULL)
     if line_sink is None and on_heartbeat is None:
         try:
             stdout, stderr = proc.communicate(timeout=timeout)
@@ -292,7 +299,8 @@ def run_codex(role, prompt, workspace, timeout=300, *, sandbox="read-only"):
                 pass
         else:
             subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"],
-                           capture_output=True, timeout=10, check=False)
+                           capture_output=True, timeout=10, check=False,
+                           stdin=subprocess.DEVNULL)
         process.kill()
         process.communicate()
     try:
@@ -355,7 +363,8 @@ def execute(kind, prompt, workspace, db_path, timeout=300):
 
 def _git(workspace, *args):
     return subprocess.run(["git", "-C", str(workspace), *args], check=True,
-                          capture_output=True, timeout=60).stdout
+                          capture_output=True, timeout=60,
+                          stdin=subprocess.DEVNULL).stdout
 
 
 def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,

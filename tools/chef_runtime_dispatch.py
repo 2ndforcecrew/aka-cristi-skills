@@ -85,7 +85,8 @@ def _terminate_tree(process):
     if os.name == "nt":
         try:
             subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"],
-                           capture_output=True, timeout=10, check=False)
+                           capture_output=True, timeout=10, check=False,
+                           stdin=subprocess.DEVNULL)
         except (OSError, subprocess.TimeoutExpired):
             pass
     else:

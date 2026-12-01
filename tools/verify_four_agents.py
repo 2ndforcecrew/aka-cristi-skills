@@ -466,7 +466,8 @@ def run(timeout=600, codex_bin="codex", codex_home=None, role_source=None,
         result["reason"] = "Codex CLI missing on this machine"
         return result
     try:
-        version = subprocess.run([exe, "--version"], capture_output=True, timeout=10, check=False, env=probe_env)
+        version = subprocess.run([exe, "--version"], capture_output=True, timeout=10, check=False, env=probe_env,
+                                 stdin=subprocess.DEVNULL)
         match = re.fullmatch(r"codex-cli [0-9A-Za-z.+_-]+", decode_output(version.stdout).strip())
         result["codex_cli_version"] = match.group(0) if version.returncode == 0 and match else "UNKNOWN"
     except (OSError, subprocess.TimeoutExpired):
@@ -478,7 +479,8 @@ def run(timeout=600, codex_bin="codex", codex_home=None, role_source=None,
         return result
     try:
         auth = subprocess.run([exe, "login", "status"], capture_output=True,
-                              timeout=20, check=False, env=probe_env)
+                              timeout=20, check=False, env=probe_env,
+                              stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired):
         result["reason"] = "Cannot inspect Codex CLI authentication"
         return result

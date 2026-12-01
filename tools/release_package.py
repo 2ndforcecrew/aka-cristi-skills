@@ -19,7 +19,7 @@ MAX_BYTES = 32 * 1024 * 1024
 
 def git(repo, *arguments):
     proc = subprocess.run(['git', '-C', str(repo), *arguments], capture_output=True,
-                          check=False, timeout=30)
+                          check=False, timeout=30, stdin=subprocess.DEVNULL)
     if proc.returncode:
         raise ValueError('Cannot read requested Git source snapshot')
     return proc.stdout
