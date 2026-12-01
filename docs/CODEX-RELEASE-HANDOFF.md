@@ -20,7 +20,7 @@ CHEF is permanently free and open source. Its release process uses free GitHub O
 
 ## Cloud continuation
 
-Release status is **BLOCKED**. Work is on `fix/chef-resume-diagnostics` in PR #86. The latest public `v1.0.0` release has zero attached assets. The work branch prepares package version `1.0.1` for an upgrade from that version.
+Release status is **BLOCKED**. Work is on `fix/chef-resume-diagnostics` in PR #86. The public `v1.0.0` release has zero attached assets. The attested `1.0.1` work-branch candidate is the baseline for live upgrade and rollback testing against the newer `1.0.2` work-branch candidate.
 
 - Launcher work covers Windows PowerShell and CMD, a macOS Terminal launcher, and a Linux terminal launcher. Preview is read-only. Approved package-manager changes are followed by rediscovery and verification. Restricted Windows policy and unsupported package-manager paths require the documented alternatives.
 - Download retries, approved redirects, and trusted CA fallback share a three-request budget. Installer archives require independent version, commit, SHA-256, and workflow/source provenance before use. The first upgrade requires an independently verified baseline and a successful startup probe before selection.

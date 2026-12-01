@@ -4,4 +4,4 @@
 ``pyproject.toml`` reads it dynamically via ``[tool.hatch.version]``.
 """
 
-__version__ = "1.0.1"
+__version__ = "1.0.2"
