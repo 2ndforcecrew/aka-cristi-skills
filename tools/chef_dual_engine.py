@@ -8,6 +8,7 @@ import signal
 import sqlite3
 import stat
 import subprocess
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -60,10 +61,14 @@ class ProcessGroupTimeout(subprocess.TimeoutExpired):
     without psutil).
     """
 
-    def __init__(self, cmd, timeout, *, descendants_verified_terminated=False, alive_pids=()):
+    def __init__(self, cmd, timeout, *, descendants_verified_terminated=False, alive_pids=(), partial_stdout=b"", partial_stderr=b""):
         super().__init__(cmd, timeout)
         self.descendants_verified_terminated = bool(descendants_verified_terminated)
         self.alive_pids = list(alive_pids)
+        # Issue #97: bytes captured before a timeout kill, so the event
+        # stream survives the kill instead of being discarded with it.
+        self.partial_stdout = bytes(partial_stdout or b"")
+        self.partial_stderr = bytes(partial_stderr or b"")
 
 def _process_group_empty(pgid):
     """True when no live process remains in *pgid*.
@@ -144,7 +149,8 @@ def _kill_and_verify_process_group(proc, *, verify_timeout=5.0, poll_interval=0.
 
 def run_in_process_group(command, cwd, timeout, env=None, *, text=False,
                          encoding=None, errors=None, verify_timeout=5.0,
-                         poll_interval=0.05):
+                         poll_interval=0.05, line_sink=None,
+                         heartbeat_interval=60.0, on_heartbeat=None):
     """Run *command* in its own POSIX process group; return CompletedProcess.
 
     POSIX counterpart of WP-B's run_in_job: the child gets a fresh
@@ -154,27 +160,117 @@ def run_in_process_group(command, cwd, timeout, env=None, *, text=False,
     descendants_verified_terminated (True only when the group was
     observed empty) and alive_pids. Raises OSError if the child
     cannot start. POSIX only; Windows callers must use run_in_job.
+
+    Issue #97 (optional streaming): when ``line_sink`` or
+    ``on_heartbeat`` is given, stdout/stderr are drained incrementally
+    by reader threads instead of communicate(): every line is decoded
+    (UTF-8, replace) and passed to ``line_sink(line, stream)`` as it
+    arrives, and ``on_heartbeat(elapsed_s, out_lines, err_lines)``
+    fires every ``heartbeat_interval`` seconds, so a timeout kill never
+    loses the event stream. The raised ProcessGroupTimeout carries
+    ``partial_stdout`` / ``partial_stderr`` (bytes captured so far).
+    Streaming mode always returns bytes. With no streaming requested
+    the original communicate() path runs unchanged (its drained output
+    is attached to the timeout exception the same way).
     """
     if os.name != "posix":
         raise ValueError("run_in_process_group is POSIX-only")
     proc = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, text=text, encoding=encoding,
                             errors=errors, env=env, start_new_session=True)
-    try:
-        stdout, stderr = proc.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        verified, alive = _kill_and_verify_process_group(
-            proc, verify_timeout=verify_timeout, poll_interval=poll_interval)
+    if line_sink is None and on_heartbeat is None:
         try:
-            # Reap and drain like subprocess.run does after a timeout;
-            # also closes the pipes (no ResourceWarning on the caller).
-            proc.communicate()
+            stdout, stderr = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            verified, alive = _kill_and_verify_process_group(
+                proc, verify_timeout=verify_timeout, poll_interval=poll_interval)
+            try:
+                # Reap and drain like subprocess.run does after a timeout;
+                # also closes the pipes (no ResourceWarning on the caller).
+                stdout, stderr = proc.communicate()
+            except (OSError, ValueError):
+                stdout, stderr = b"", b""
+            raise ProcessGroupTimeout(
+                command, timeout,
+                descendants_verified_terminated=verified,
+                alive_pids=alive,
+                partial_stdout=stdout if isinstance(stdout, bytes) else b"",
+                partial_stderr=stderr if isinstance(stderr, bytes) else b"") from None
+        return subprocess.CompletedProcess(command, proc.returncode, stdout, stderr)
+    out_buf = bytearray()
+    err_buf = bytearray()
+    out_lines = []
+    err_lines = []
+    lock = threading.Lock()
+
+    def _reader(stream, buf, lines, name):
+        try:
+            for raw in iter(stream.readline, b""):
+                with lock:
+                    buf.extend(raw)
+                    lines.append(raw)
+                if line_sink is not None:
+                    try:
+                        line_sink(raw.decode("utf-8", errors="replace"), name)
+                    except Exception:
+                        pass
         except (OSError, ValueError):
             pass
-        raise ProcessGroupTimeout(command, timeout,
-                                  descendants_verified_terminated=verified,
-                                  alive_pids=alive) from None
-    return subprocess.CompletedProcess(command, proc.returncode, stdout, stderr)
+        finally:
+            try:
+                stream.close()
+            except Exception:
+                pass
+
+    readers = [
+        threading.Thread(target=_reader,
+                         args=(proc.stdout, out_buf, out_lines, "stdout"),
+                         daemon=True),
+        threading.Thread(target=_reader,
+                         args=(proc.stderr, err_buf, err_lines, "stderr"),
+                         daemon=True),
+    ]
+    for t in readers:
+        t.start()
+    started = time.monotonic()
+    next_beat = started + heartbeat_interval
+    timed_out = False
+    while True:
+        remaining = timeout - (time.monotonic() - started)
+        if remaining <= 0:
+            timed_out = True
+            break
+        try:
+            proc.wait(timeout=min(1.0, remaining,
+                                  max(0.05, next_beat - time.monotonic())))
+        except subprocess.TimeoutExpired:
+            pass
+        else:
+            break
+        now = time.monotonic()
+        if on_heartbeat is not None and now >= next_beat:
+            with lock:
+                n_out, n_err = len(out_lines), len(err_lines)
+            try:
+                on_heartbeat(now - started, n_out, n_err)
+            except Exception:
+                pass
+            next_beat = now + heartbeat_interval
+    if timed_out:
+        verified, alive = _kill_and_verify_process_group(
+            proc, verify_timeout=verify_timeout, poll_interval=poll_interval)
+        for t in readers:
+            t.join(timeout=2.0)
+        raise ProcessGroupTimeout(
+            command, timeout,
+            descendants_verified_terminated=verified,
+            alive_pids=alive,
+            partial_stdout=bytes(out_buf),
+            partial_stderr=bytes(err_buf))
+    for t in readers:
+        t.join(timeout=5.0)
+    return subprocess.CompletedProcess(command, proc.returncode,
+                                       bytes(out_buf), bytes(err_buf))
 
 def run_codex(role, prompt, workspace, timeout=300, *, sandbox="read-only"):
     if role not in ROLES:
