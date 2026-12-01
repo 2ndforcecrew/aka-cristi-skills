@@ -62,6 +62,7 @@ def _all_spawns():
     return events
 
 
+@unittest.skipUnless(os.name == "posix", "run_in_process_group is POSIX-only")
 class StreamedRunnerTests(unittest.TestCase):
     def test_lines_arrive_before_exit(self):
         seen = []
