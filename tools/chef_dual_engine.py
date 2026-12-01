@@ -23,6 +23,14 @@ offline_guard.install()
 
 ROLES = {"factory": "Implement and test the requested change.", "studio": "Review user journey, visual quality and product intent.", "qa": "Independently audit the actual outputs and report concrete evidence."}
 
+
+def _normalize_crlf(data):
+    """CRLF -> LF for a runner's public stream: Windows children emit
+    CRLF, but the returned stdout/stderr and the events stream are
+    LF-terminated on every platform. Only \r\n pairs are touched; a
+    lone \r (e.g. progress output) stays."""
+    return data.replace(b"\r\n", b"\n")
+
 def route(kind):
     if kind not in ("factory", "studio", "hybrid"):
         raise ValueError("unknown task kind")
@@ -286,12 +294,13 @@ def run_in_process_group(command, cwd, timeout, env=None, *, text=False,
             command, timeout,
             descendants_verified_terminated=verified,
             alive_pids=alive,
-            partial_stdout=bytes(out_buf),
-            partial_stderr=bytes(err_buf))
+            partial_stdout=_normalize_crlf(bytes(out_buf)),
+            partial_stderr=_normalize_crlf(bytes(err_buf)))
     for t in readers:
         t.join(timeout=5.0)
     return subprocess.CompletedProcess(command, proc.returncode,
-                                       bytes(out_buf), bytes(err_buf))
+                                       _normalize_crlf(bytes(out_buf)),
+                                       _normalize_crlf(bytes(err_buf)))
 
 def run_codex(role, prompt, workspace, timeout=300, *, sandbox="read-only"):
     if role not in ROLES:
