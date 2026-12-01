@@ -29,7 +29,7 @@ Issue #93 additionally requires a same-brief Skill / no-Skill comparison, reprod
 
 **User brief context:** 2026-11-26 — redesign the `aka-cristi-skills` GitHub homepage poster from the repository's actual content; the direction was changed to flat/information-graphic, with black and white variants requested.
 
-**Located artifact:** `image-gen-1(2).png` in the user's ChatGPT Library. It is a black-background, white/gray infographic candidate headed “AKA.CRISTI / SKILLS”; visible counts include 22 Shared Training, 12 Global Rules, 31 Skills, 04 Agent Roles, 06 CLI Commands and 07 MCP Tools. It is not committed to this repository. The located candidate does not show the green fine text referenced by an older README note, so that specific contrast claim cannot be reproduced from this file.
+**Located artifact:** `image-gen-1(2).png` in the user's ChatGPT Library. It is a black-background, white/gray infographic candidate headed “AKA.CRISTI / SKILLS”; visible counts include 22 Shared Training, 12 Global Rules, 31 Skills, 04 Agent Roles, 06 CLI Commands and 07 MCP Tools. The current main README lists 35 Skills, so the poster's visible count of 31 Skills is stale. Only this black-background candidate was found in the 2026-11-26 image set; no separate white-background variant was located. It is not committed to this repository. The located candidate does not show the green fine text referenced by an older README note, so that specific contrast claim cannot be reproduced from this file.
 
 **Missing strict gates:**
 - No matching final export/source file is stored in the repository.
