@@ -131,7 +131,59 @@ class IsolatedRuntimeTests(unittest.TestCase):
         self.assertFalse(marker.exists(), 'timed-out descendant survived and wrote output')
 
     @unittest.skipUnless(__import__('os').name == 'posix', 'POSIX process group regression')
+    def test_run_codex_timeout_kill_prints_no_closed_file_traceback(self):
+        # Final QA 2026-12-02 (Finding 2): 02916bf claimed run_codex was
+        # migrated off communicate(), but it still used it — the same
+        # "ValueError: read of closed file" race as the verifier path.
+        # run_codex now drains through _start_pipe_readers like
+        # run_in_process_group. Same sys.stderr capture as
+        # test_timeout_kill_prints_no_closed_file_traceback. Caveat, as
+        # there: on Linux the old code may also pass (the noise
+        # reproduced on Windows CI); this test guards the Windows run.
+        import io
+        import os
+        import sys
+        import time
+        executable = self.root / 'codex'
+        executable.write_text(
+            '#!/usr/bin/env python3\n'
+            'import json, sys, time\n'
+            'print(json.dumps({"type": "item.completed"}), flush=True)\n'
+            'time.sleep(20)\n')
+        executable.chmod(0o700)
+        captured = io.StringIO()
+        old_stderr = sys.stderr
+        try:
+            sys.stderr = captured
+            with patch.dict(os.environ, {'PATH': str(self.root) + os.pathsep +
+                                         os.environ['PATH']}):
+                result = runtime.run_codex('qa', 'fixture', self.repo, timeout=0.2)
+            time.sleep(0.5)
+        finally:
+            sys.stderr = old_stderr
+        self.assertEqual(result['reason'], 'timeout')
+        self.assertNotIn("read of closed file", captured.getvalue())
+
+    @unittest.skipUnless(__import__('os').name == 'posix', 'POSIX process group regression')
     def test_run_in_process_group_timeout_verifies_descendants_dead(self):
+        # WP-C: the shared POSIX helper used by verify_* must raise
+        # ProcessGroupTimeout carrying verified=True (not just kill)
+        # when the whole process group is observed empty.
+        import sys
+        import time
+        marker = self.root / 'group-orphan-wrote'
+        grandchild_code = ('import time; from pathlib import Path; time.sleep(2.0); '
+                           'Path(' + repr(str(marker)) + ').write_text("orphan")')
+        parent_code = ('import subprocess, sys, time; '
+                       'subprocess.Popen([sys.executable, "-c", ' + repr(grandchild_code) + ']); '
+                       'time.sleep(60)')
+        with self.assertRaises(runtime.ProcessGroupTimeout) as ctx:
+            runtime.run_in_process_group(
+                [sys.executable, '-c', parent_code], self.repo, 1)
+        self.assertIs(ctx.exception.descendants_verified_terminated, True)
+        self.assertEqual(ctx.exception.alive_pids, [])
+        time.sleep(2.5)  # Past the grandchild's 2s marker delay.
+        self.assertFalse(marker.exists(), 'timed-out grandchild survived and wrote output')
         # WP-C: the shared POSIX helper used by verify_* must raise
         # ProcessGroupTimeout carrying verified=True (not just kill)
         # when the whole process group is observed empty.

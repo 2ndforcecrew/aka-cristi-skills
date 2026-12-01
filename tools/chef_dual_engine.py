@@ -343,6 +343,7 @@ def run_codex(role, prompt, workspace, timeout=300, *, sandbox="read-only"):
     # Read-only sandbox by default. Real modifications require a separately authorized workflow.
     cmd = ["codex", "exec", "--json", "--sandbox", sandbox, "-c", 'approval_policy="never"', "-c", "sandbox_workspace_write.network_access=false", "--skip-git-repo-check", "-C", str(workspace), ROLES[role] + "\n\nTask: " + prompt]
     process = None
+    readers = None
     def terminate_tree():
         if process is None:
             return
@@ -355,36 +356,46 @@ def run_codex(role, prompt, workspace, timeout=300, *, sandbox="read-only"):
             subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"],
                            capture_output=True, timeout=10, check=False,
                            stdin=subprocess.DEVNULL)
-        process.kill()
-        # wait() + close, never communicate(): communicate() leaves
-        # CPython reader threads blocked on the pipes, and the kill
-        # above closes them mid-read, printing "ValueError: read of
-        # closed file" (Issue #100).
+        try:
+            process.kill()
+        except Exception:
+            pass
+        # wait() only: no communicate() and no stream close here. The
+        # pipes are drained by _start_pipe_readers, whose threads catch
+        # the close-mid-read themselves; communicate() leaves CPython
+        # reader threads blocked on the pipes, and the kill above closes
+        # them mid-read, printing "ValueError: read of closed file"
+        # (Issue #100; final QA 2026-12-02 found this function was
+        # never actually migrated in 02916bf).
         try:
             process.wait(timeout=10)
         except Exception:
             pass
-        for stream in (process.stdout, process.stderr):
-            try:
-                if stream is not None:
-                    stream.close()
-            except Exception:
-                pass
     try:
         process = subprocess.Popen(cmd, cwd=workspace, stdout=subprocess.PIPE,
-                                   stderr=subprocess.PIPE, text=True,
+                                   stderr=subprocess.PIPE,
                                    stdin=subprocess.DEVNULL,
                                    start_new_session=os.name == "posix",
                                    creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0)
-        stdout, stderr = process.communicate(timeout=timeout)
+        out_buf, err_buf, _out_lines, _err_lines, _lock, readers = (
+            _start_pipe_readers(process))
+        try:
+            process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            terminate_tree()
+            _join_readers(readers, 2.0)
+            return {"status": "FAILED", "reason": "timeout"}
+        _join_readers(readers, 5.0)
+        stdout = bytes(out_buf).decode("utf-8", errors="replace").replace("\r\n", "\n")
+        stderr = bytes(err_buf).decode("utf-8", errors="replace").replace("\r\n", "\n")
         result = subprocess.CompletedProcess(cmd, process.returncode, stdout, stderr)
-    except subprocess.TimeoutExpired:
-        terminate_tree()
-        return {"status": "FAILED", "reason": "timeout"}
     except OSError as exc:
         return {"status": "FAILED", "reason": type(exc).__name__}
     except BaseException:
-        terminate_tree()
+        if process is not None:
+            terminate_tree()
+            if readers is not None:
+                _join_readers(readers, 2.0)
         raise
     events = []
     for line in result.stdout.splitlines():
