@@ -25,6 +25,17 @@ REAL_CODEX = shutil.which("codex")
 
 @unittest.skipUnless(os.name == "posix", "run_in_process_group is POSIX-only")
 class TestOfflineIsolation(unittest.TestCase):
+    def setUp(self):
+        # Final QA (2026-12-02): the env-prefix test runs alphabetically
+        # before test_guard_is_armed (the only test importing a runner),
+        # so on a standalone run the guard was never armed and
+        # _is_real_codex_exec saw _REAL_CODEX=None. Arm it here so
+        # every test in this class verifies its own subject; install()
+        # is idempotent. Subprocess-spawned tests are unaffected (fresh
+        # interpreters).
+        from tools import offline_guard
+        offline_guard.install()
+
     def test_guard_is_armed(self):
         import tools.chef_dual_engine  # noqa: F401 - import arms the guard
         self.assertTrue(
