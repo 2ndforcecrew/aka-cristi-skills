@@ -37,6 +37,45 @@ class EvidenceLedgerTests(unittest.TestCase):
         data["checks"].append(data["checks"][0].copy())
         self.assertTrue(any("Duplicate" in e for e in validate(data)))
 
+    def test_unhashable_status_is_reported_not_raised(self):
+        data = self.base()
+        data["checks"][0]["status"] = {"unexpected": "object"}
+        self.assertTrue(any("status invalid" in e for e in validate(data)))
+
+    def test_non_string_medium_is_reported_not_raised(self):
+        data = self.base()
+        data["medium"] = ["web"]
+        self.assertTrue(any("medium must be a nonempty string" in e for e in validate(data)))
+
+    def test_duplicate_names_are_normalized(self):
+        data = self.base()
+        duplicate = data["checks"][0].copy()
+        duplicate["name"] = " Responsive "
+        data["checks"].append(duplicate)
+        self.assertTrue(any("Duplicate check" in e for e in validate(data)))
+
+    def test_not_run_requires_nonempty_string_limitation(self):
+        data = self.base()
+        data["checks"][0]["limitation"] = []
+        self.assertTrue(any("requires limitation" in e for e in validate(data)))
+
+    def test_interactive_medium_and_names_are_case_insensitive(self):
+        data = self.base()
+        data["medium"] = " WEB "
+        for check in data["checks"]:
+            check["name"] = check["name"].upper()
+        self.assertEqual(validate(data), [])
+
+    def test_verified_requires_nonempty_evidence(self):
+        data = self.base()
+        data["checks"][0] = {
+            "name": "responsive",
+            "status": "VERIFIED",
+            "method": "Browser",
+            "evidence": "   ",
+        }
+        self.assertTrue(any("requires evidence" in e for e in validate(data)))
+
 
 if __name__ == "__main__":
     unittest.main()
