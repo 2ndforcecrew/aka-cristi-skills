@@ -328,23 +328,28 @@ class JobObjectTests(unittest.TestCase):
                 _close_handles(handles)
 
     def test_reap_quietly_never_raises_on_repeated_timeout(self):
-        """The finally-masking fix: even if communicate() keeps raising
+        """The finally-masking fix: even if wait() keeps raising
         TimeoutExpired after kill(), _reap_quietly must return normally
-        so cleanup can never replace the original exception."""
+        so cleanup can never replace the original exception.
+        (Issue #100: reaping uses wait() + pipe close now, never
+        communicate() — communicate() left CPython reader threads
+        blocked on the pipes, which died with 'ValueError: read of
+        closed file' when the job kill closed them.)"""
         class StubProc:
             def __init__(self):
                 self.kill_calls = 0
-            def communicate(self, timeout=None):
-                raise subprocess.TimeoutExpired("stub", timeout)
+                self.wait_calls = 0
             def poll(self):
                 return None
             def kill(self):
                 self.kill_calls += 1
             def wait(self, timeout=None):
-                return 0
+                self.wait_calls += 1
+                raise subprocess.TimeoutExpired("stub", timeout)
         stub = StubProc()
         aka_windows_job_runner._reap_quietly(stub, timeout=1)
         self.assertEqual(stub.kill_calls, 1)
+        self.assertGreaterEqual(stub.wait_calls, 2)
 
     def test_active_process_limit_blocks_grandchild(self):
         """Opt-in ActiveProcessLimit: with max_processes=1 the child is
