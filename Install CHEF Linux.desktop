@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install CHEF
+Icon=system-software-install
+TryExec=/usr/bin/python3
+Exec=/usr/bin/python3 -I -c "import os, sys; launcher = sys.argv[1]; os.path.isabs(launcher) or sys.exit(1); script = os.path.join(os.path.dirname(launcher), 'Install CHEF Linux.sh'); os.execl('/bin/bash', 'bash', script)" %k
+Terminal=false
+Categories=System;
