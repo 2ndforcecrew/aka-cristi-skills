@@ -1,6 +1,6 @@
 # AKA.CRISTI Skills · 完整功能目录
 
-> 本文以仓库 `main` 的实际代码为准，不把规划、静态配置、CI 模拟测试与真实 Agent 联动混为一谈。主页入口：[README](../README.md)。当前已发布正式 Release 为 [v1.0.0](https://github.com/2ndforcecrew/aka-cristi-skills/releases/tag/v1.0.0)；Main 分支包含 Release 之后持续整合的开发更新，未必全部包含在 v1.0.0 发布包内。使用前请按需求选择正式 Release 或 Main，并以本目录各模块的状态和证据为准。
+> 本文以仓库 Main 的实际代码为准，不把规划、静态配置、CI 模拟测试与真实 Agent 联动混为一谈。主页入口：[README](../README.md)。当前已发布正式 Release 为 [v1.0.0](https://github.com/2ndforcecrew/aka-cristi-skills/releases/tag/v1.0.0)；Main 分支包含 Release 之后持续整合的开发更新，未必全部包含在 v1.0.0 发布包内。使用前请按需求选择正式 Release 或 Main，并以本目录各模块的状态和证据为准。
 
 ## 如何理解功能状态
 

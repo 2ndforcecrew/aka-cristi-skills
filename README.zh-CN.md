@@ -1,6 +1,6 @@
 <div align="center">
 
-# AKA.CRISTI / AI AGENT COLLABORATION SYSTEM
+# AKA.CRISTI / SKILLS
 
 **把人与 AI 的成功协作，转化为可安装、可验证、可持续进化的工作能力。**
 
@@ -21,15 +21,14 @@
 > AKA.CRISTI 是一套以 **CHEF Orchestrator** 为核心的 AI Agent 协作与能力系统，整合共享训练规则、专业 Agent 角色、可复用 Skills、Factory × Studio 双引擎工作流、CLI / MCP 工具及跨宿主适配，连接任务理解、规划、协作执行、独立验证、错误恢复与经验沉淀。
 >
 > 我们关注的不只是「AI 能完成一次任务」，更是「它能否安全地重复完成、用证据证明结果，并把经验转化为下一次可直接复用的能力」。
->
-> ### Main 当前能力概览
->
-> - 22 项共享训练规则 + 12 章全局工作规范
-> - 34 个 Skills（8 个原生 + 26 个引入），33 个可安装 + 1 个参考
-> - 4 个专业 Agent 角色、7 个 CLI 子命令、7 个 MCP 工具
-> - CHEF Orchestrator、Factory × Studio、Skill 创建与验证、安装器及跨宿主适配
->
-> **版本边界：** 已发布正式 Release 为 **v1.0.0**；Main 分支包含其后持续整合的更新，Main 最新能力不一定包含在 v1.0.0 安装包中。安装成功不代表 Agent 已真实启动；CI、Mock 与离线测试不等于外部宿主端到端验收。完整状态见 [功能目录](docs/FEATURE_CATALOG.md)。。
+
+### Main 当前能力概览
+
+- 22 项共享训练规则 + 12 章全局工作规范
+- 34 个 Skills（8 个原生 + 26 个引入），33 个可安装 + 1 个参考
+- 4 个专业 Agent 角色、7 个 CLI 子命令、7 个 MCP 工具
+
+**版本边界：** 已发布正式 Release 为 **v1.0.0**；Main 分支包含其后持续整合的更新，Main 最新能力不一定包含在 v1.0.0 安装包中。请按需查看 [GitHub Releases](https://github.com/2ndforcecrew/aka-cristi-skills/releases)。安装成功不代表 Agent 已真实启动；CI、Mock 与离线测试不等于外部宿主端到端验收。完整状态见 [功能目录](docs/FEATURE_CATALOG.md)。
 
 ### 解决什么问题？
 
