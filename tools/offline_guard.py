@@ -99,9 +99,13 @@ def install():
     if "unittest" not in sys.modules:
         return
     real = _REAL_WHICH("codex")
-    if not real:
-        return
-    _REAL_CODEX = os.path.realpath(real)
+    # Arm even when no real codex binary exists (CI runners): the
+    # wrapper is a no-op then (_REAL_CODEX None never matches), but
+    # the guard must not silently disarm on a host without the CLI
+    # installed — test_guard_is_armed asserts the guard is armed, and
+    # CI failed on exactly this (run 46685582674) because install()
+    # returned early here.
+    _REAL_CODEX = os.path.realpath(real) if real else None
     original_popen = subprocess.Popen
     original_run = subprocess.run
 
