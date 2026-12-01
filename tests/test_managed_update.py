@@ -45,6 +45,18 @@ class ManagedUpdateTests(unittest.TestCase):
         self.assertEqual(result["version"], "1.2.3")
         install.assert_not_called()
 
+    def test_update_checks_running_version_before_planning_or_writing(self):
+        with patch.object(update.txn, "__version__", "1.2.4"), \
+                patch.object(update.verify_release, "verify_archive", return_value={"status": "PASS"}), \
+                patch.object(update.verify_release, "extract_archive", return_value=self.source), \
+                patch.object(update.txn, "preview") as preview, patch.object(update.txn, "install") as install:
+            for apply in (False, True):
+                with self.subTest(apply=apply):
+                    with self.assertRaisesRegex(update.txn.TransactionError, "older than the running CHEF version"):
+                        update.update(*self.args, apply=apply)
+            preview.assert_not_called()
+            install.assert_not_called()
+
     @patch.object(update.txn, "install", return_value={"status": "FAILED_ROLLED_BACK"})
     @patch.object(update.txn, "preview", return_value={"plan": True})
     @patch.object(update.verify_release, "extract_archive")

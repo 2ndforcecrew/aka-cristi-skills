@@ -17,6 +17,7 @@ from contextlib import contextmanager
 import uuid
 from pathlib import Path
 
+from aka_skills import __version__
 from tools import chef_global_rules, codex_subagents, skill_installer
 
 SKILLS = ("chef-orchestrator", "verified-change-loop", "feature-journey-map", "skill-evaluation-gate")
@@ -655,6 +656,8 @@ def release_history(home, skills):
 
 def check_release(home, skills, release):
     candidate = release_identity(release)
+    if version_key(candidate["version"]) < version_key(__version__):
+        raise TransactionError("Release is older than the running CHEF version")
     history = release_history(home, skills)
     if history:
         highest = history[-1]
