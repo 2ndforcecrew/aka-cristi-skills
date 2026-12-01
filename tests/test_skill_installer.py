@@ -111,6 +111,61 @@ class InstallerTests(unittest.TestCase):
         with self.assertRaises(InstallError):
             remove("sample-skill",root=self.out,apply=True)
 
+    def test_missing_files_uninstall_clears_state_then_reinstalls(self):
+        # Release acceptance (2026-12-02): files deleted after install
+        # report conflict_missing, and the old code then refused every
+        # recovery path — install, uninstall and rollback all failed —
+        # leaving hand-edited state.json as the only way out. Uninstall
+        # of an already-missing skill now clears its state entry, so a
+        # fresh install works again.
+        import shutil
+        install(self.src, root=self.out, apply=True)
+        shutil.rmtree(self.out / "sample-skill")
+        self.assertEqual(inspect(self.src, root=self.out)["action"],
+                         "conflict_missing")
+        result = remove("sample-skill", root=self.out, apply=True)
+        self.assertTrue(result["applied"])
+        self.assertIsNone(result["archive"])
+        self.assertEqual(inspect(self.src, root=self.out)["action"],
+                         "install")
+        result = install(self.src, root=self.out, apply=True)
+        self.assertTrue(result["applied"])
+        self.assertEqual(verify("sample-skill", root=self.out)["integrity"],
+                         "PASS")
+
+    def test_missing_files_rollback_restores_backup_directly(self):
+        # Same missing-files recovery via rollback: with no installed
+        # directory to swap out, the recorded backup is restored
+        # directly instead of failing on the swap.
+        import shutil
+        install(self.src, root=self.out, apply=True)
+        self.write_skill("Procedure two")
+        install(self.src, root=self.out, apply=True)
+        shutil.rmtree(self.out / "sample-skill")
+        result = rollback("sample-skill", root=self.out, apply=True)
+        self.assertTrue(result["applied"])
+        self.assertEqual(
+            (self.out / "sample-skill" / "SKILL.md").read_text(),
+            "---\nname: sample-skill\ndescription: Sample safe skill\n---\n\n# Sample\nProcedure one\n")
+        self.assertEqual(verify("sample-skill", root=self.out)["integrity"],
+                         "PASS")
+
+    def test_broken_partial_install_uninstall_archives_remains(self):
+        # Partial deletion is the other shape of the same recovery gap:
+        # SKILL.md deleted, the rest of the directory still present.
+        # The old code refused (package() could not read the directory);
+        # uninstall now archives the remains and clears state.
+        install(self.src, root=self.out, apply=True)
+        (self.out / "sample-skill" / "SKILL.md").unlink()
+        self.assertEqual(inspect(self.src, root=self.out)["action"],
+                         "conflict_missing")
+        result = remove("sample-skill", root=self.out, apply=True)
+        self.assertTrue(result["applied"])
+        self.assertIsNotNone(result["archive"])
+        self.assertFalse((self.out / "sample-skill").exists())
+        self.assertEqual(inspect(self.src, root=self.out)["action"],
+                         "install")
+
     def test_symlinks_in_source_rejected(self):
         other=self.base/"outside.txt"
         other.write_text("private")
