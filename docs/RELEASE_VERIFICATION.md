@@ -10,6 +10,8 @@
 
 公开仓库使用 GitHub 提供的免费 OIDC/Sigstore 来源证明。`.github/workflows/release-candidate.yml` 生成源码 ZIP 和清单，`.github/workflows/windows-gui-candidate.yml` 生成 Windows 候选产物。使用对应工作流明确允许的可信分支和已审查的完整提交。源码与 Windows 候选流程均限产出与验证，正式发布另有完整验收门槛。代码审查、安全检查、干净设备和独立验收均应保留各自的证据。 [GitHub 产物证明文档](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
 
+在 `fix/chef-resume-diagnostics` 上预先生成候选包时，两项工作流都使用手动运行，并以 `expected_commit` 指定已独立审查的完整提交。提交必须与所选分支的运行提交及实际 checkout 一致。运行结果在验证对应文件的来源证明后提供候选产物。
+
 ## 打包与核验
 
 从已经审查的 checkout 运行；不要先执行 ZIP 内的 verifier 来验证该 ZIP 自己。
