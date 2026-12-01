@@ -100,7 +100,7 @@ skill alone. See NOT_RUN §6 for why a true reproduction was not done.
 Rendered HTML sources in the same directory: `a.html` (old README),
 `b-en.html` (new README.md), `b-zh.html` (new README.zh-CN.md).
 
-### Scores — PENDING (reviewer)
+### Scores — complete (reviewer, 2026-12-01)
 
 > Scored by the independent reviewer (2026-12-01) from the
 > screenshots in §3 plus the README text. Scale 1–5 per dimension
@@ -126,7 +126,7 @@ Rendered HTML sources in the same directory: `a.html` (old README),
 | Clean-venv install (`pip install` the repo, then `aka-skills --version` / `aka-skills list-skills`) | PASS — see Appendix B for the verifier's independent run record (fresh venv `/tmp/verify-clean-venv`, 2026-12-01). This is the traceable evidence behind the README's "干净 venv 安装验证通过" claim (README.md L354, L460). |
 | LCP < 2.5s, CLS < 0.1 | NOT_RUN — see §6. These thresholds apply only to a running build; a GitHub-rendered static Markdown page has nothing to measure. |
 
-## 5. Reviewer verdict — PENDING
+## 5. Reviewer verdict — PASS (2026-12-01)
 
 > **Reviewer:** the pipeline reviewer (independent reviewer
 > subagent — did not implement, did not verify; received only the
@@ -221,15 +221,14 @@ Rendered HTML sources in the same directory: `a.html` (old README),
 
 ## 7. Current state
 
-- Evidence bundle: complete except for the reviewer score table (§3)
-  and verdict (§5), which remain pending. Screenshots (§3: 9 PNGs +
+- Evidence bundle: complete. Reviewer score table (§3) and verdict
+  (§5, PASS, 2026-12-01) are recorded. Screenshots (§3: 9 PNGs +
   3 HTML sources) and the `check-ui` result (§4) are recorded; the
   Impl A DDR is in Appendix A and the clean-venv verification record
   in Appendix B.
 - Skill status: `skills/visual-design/SKILL.md` `## Verification`
-  records this brief as in progress and field validation as 1/3.
-  Overview unchanged — it moves to 2/3 only when all three §4c
-  conditions hold, including a reviewer pass.
+  records this brief as passed and field validation as 2/3
+  (poster and website briefs passed, brand system pending).
 - Test/evals status at time of writing: full suite 521 passed,
   skipped=31; both evals exit 0 (verifier re-ran independently,
   2026-12-01).
