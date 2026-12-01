@@ -291,11 +291,22 @@ def run_codex(role, prompt, workspace, timeout=300, *, sandbox="read-only"):
                        if e.get("type") == "item.completed" and
                        e.get("item", {}).get("type") == "agent_message")
     completed = any(e.get("type") == "turn.completed" for e in events)
-    success = result.returncode == 0 and completed
-    network = not success and _network_failure(events, result.stderr)
-    return {"status": "COMPLETED" if success else "FAILED",
-            "reason": None if success else ("network transport failure" if network else "incomplete Codex turn"),
-            "failure_class": None if success else ("NETWORK" if network else "EXECUTION"),
+    reason = failure_class = None
+    for event in events:
+        item = event.get("item")
+        if (event.get("type") == "item.completed" and isinstance(item, dict) and item.get("type") == "command_execution"
+                and item.get("exit_code") == 1 and str(item.get("aggregated_output", "")).startswith(
+                    "error building bubblewrap command: app-server socket directory must be a user-owned directory with mode 0700")):
+            reason = "Codex cannot start sandboxed commands on this host"
+            failure_class = "SANDBOX_UNAVAILABLE"
+            break
+    if failure_class is None and (result.returncode != 0 or not completed):
+        if _network_failure(events, result.stderr):
+            reason, failure_class = "network transport failure", "NETWORK"
+        else:
+            reason, failure_class = "incomplete Codex turn", "EXECUTION"
+    return {"status": "COMPLETED" if failure_class is None else "FAILED",
+            "reason": reason, "failure_class": failure_class,
             "exit_code": result.returncode, "event_count": len(events), "output": output,
             "events": events, "sandbox": sandbox,
             "thread_ids": [e.get("thread_id") for e in events if e.get("type") == "thread.started" and e.get("thread_id")],

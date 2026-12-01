@@ -1,4 +1,5 @@
 """Offline tests; mocked adapters do not count as live agent acceptance."""
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,6 +15,20 @@ class DualEngineTests(unittest.TestCase):
     def test_missing_cli_is_not_run(self):
         with patch.object(chef_dual_engine, "codex_available", return_value=False):
             self.assertEqual(chef_dual_engine.run_codex("factory", "x", Path.cwd())["status"], "NOT_RUN")
+
+    def test_cannot_complete_when_codex_reports_sandbox_startup_denied(self):
+        denial = "error building bubblewrap command: app-server socket directory must be a user-owned directory with mode 0700"
+        for command_output, status, failure in ((denial, "FAILED", "SANDBOX_UNAVAILABLE"),
+                                                ("fixture test failed", "COMPLETED", None)):
+            with self.subTest(command_output=command_output), \
+                 patch.object(chef_dual_engine, "codex_available", return_value=True), \
+                 patch.object(chef_dual_engine.subprocess, "Popen") as popen:
+                events = [{"type": "item.completed", "item": {"type": "command_execution", "exit_code": 1,
+                           "aggregated_output": command_output}}, {"type": "turn.completed"}]
+                popen.return_value.communicate.return_value = ("\n".join(map(json.dumps, events)), "")
+                popen.return_value.returncode = 0
+                result = chef_dual_engine.run_codex("factory", "inspect fixture", Path.cwd())
+                self.assertEqual((result["status"], result["failure_class"], result["exit_code"]), (status, failure, 0))
 
     def test_real_execution_not_claimed_from_mock(self):
         with tempfile.TemporaryDirectory() as folder:
