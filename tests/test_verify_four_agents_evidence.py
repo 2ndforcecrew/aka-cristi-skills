@@ -78,6 +78,23 @@ class StreamedRunnerTests(unittest.TestCase):
         self.assertEqual([line for _, line in seen],
                          ["line0\n", "line1\n", "line2\n"])
 
+    def test_crlf_lines_normalized_to_lf_at_sink(self):
+        # Windows CI failure (run 46682391903): the child emits \r\n
+        # and the sink must deliver \n on every platform, while the
+        # raw bytes stay verbatim for partial output.
+        seen = []
+        prog = ("import sys\n"
+                "sys.stdout.buffer.write(b'line-one\\r\\nline-two\\r\\n')\n"
+                "sys.stdout.buffer.flush()\n")
+        proc = run_in_process_group(
+            [sys.executable, "-c", prog], tempfile.gettempdir(), 30,
+            line_sink=lambda line, stream: seen.append((stream, line))
+            if stream == "stdout" else None)
+        self.assertEqual(proc.returncode, 0)
+        self.assertEqual(proc.stdout, b"line-one\r\nline-two\r\n")
+        self.assertEqual([line for _, line in seen],
+                         ["line-one\n", "line-two\n"])
+
     def test_timeout_keeps_partial_output(self):
         prog = ("import sys, time\n"
                 "for i in range(3):\n"

@@ -224,7 +224,15 @@ def run_in_process_group(command, cwd, timeout, env=None, *, text=False,
                     lines.append(raw)
                 if line_sink is not None:
                     try:
-                        line_sink(raw.decode("utf-8", errors="replace"), name)
+                        # Normalize CRLF to LF at the sink: on Windows
+                        # the child emits \r\n, but the events stream
+                        # is \n-terminated on every platform. Raw bytes
+                        # in buf/lines stay verbatim for partial
+                        # stdout/stderr.
+                        text = raw.decode("utf-8", errors="replace")
+                        if text.endswith("\r\n"):
+                            text = text[:-2] + "\n"
+                        line_sink(text, name)
                     except Exception:
                         pass
         except (OSError, ValueError):
