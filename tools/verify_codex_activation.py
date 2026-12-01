@@ -82,7 +82,8 @@ def run(name, codex="codex", timeout=180, root=None):
         return result
     try:
         login = subprocess.run([exe, "login", "status"], capture_output=True,
-                               timeout=15, check=False, env=probe_env)
+                               timeout=15, check=False, env=probe_env,
+                               stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired):
         result["reason"] = "Could not check Codex CLI authentication"
         return result

@@ -65,7 +65,8 @@ class HostAdapter:
             return result
         try:
             run = subprocess.run([executable, '--version'], capture_output=True,
-                                 timeout=5, check=False)
+                                 timeout=5, check=False,
+                                 stdin=subprocess.DEVNULL)
         except subprocess.TimeoutExpired:
             return {**result, 'version_status': 'TIMEOUT'}
         except OSError:

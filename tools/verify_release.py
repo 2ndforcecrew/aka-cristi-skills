@@ -35,7 +35,8 @@ def regular(path):
 
 def run_process(command, timeout):
     try:
-        result = subprocess.run(command, capture_output=True, timeout=timeout, check=False)
+        result = subprocess.run(command, capture_output=True, timeout=timeout, check=False,
+                                stdin=subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError) as exc:
         raise ValueError('Provenance verifier unavailable or timed out') from exc
     if result.returncode:
