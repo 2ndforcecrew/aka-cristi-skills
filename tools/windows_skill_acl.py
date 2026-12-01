@@ -33,6 +33,8 @@ try {
         if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'Reparse point' }
         $acl = Get-Acl -LiteralPath $path
         if (-not $acl.AreAccessRulesCanonical) { throw 'Noncanonical DACL' }
+        $raw = [System.Security.AccessControl.RawSecurityDescriptor]::new($acl.GetSecurityDescriptorBinaryForm(), 0)
+        if ($null -eq $raw.DiscretionaryAcl) { throw 'Null DACL requires manual review' }
         return $acl
     }
     function Proposed($acl, $path) {
