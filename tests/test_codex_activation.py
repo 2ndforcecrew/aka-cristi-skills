@@ -132,7 +132,10 @@ class CodexAgentEvidenceTests(unittest.TestCase):
         allowed = {"CODEX_HOME", "PATH", "Path", "SystemRoot", "SYSTEMROOT",
                    "WINDIR", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE",
                    "APPDATA", "LOCALAPPDATA", "COMSPEC", "PATHEXT",
-                   "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"}
+                   # Egress proxy configuration (Issue #100): must mirror
+                   # the allowlist in tools/codex_probe_isolation.py.
+                   "HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy",
+                   "ALL_PROXY", "all_proxy", "NO_PROXY", "no_proxy"}
         def fake_run(args, **kwargs):
             env = kwargs.get("env") or {}
             self.assertTrue(set(env) <= allowed,

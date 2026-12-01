@@ -11,6 +11,12 @@ ALLOWED_PROBE_ENV_KEYS = frozenset({
     "CODEX_HOME", "PATH", "Path", "SystemRoot", "SYSTEMROOT", "WINDIR",
     "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "APPDATA",
     "LOCALAPPDATA", "COMSPEC", "PATHEXT",
+    # Egress proxy configuration (Issue #100): without these the CLI
+    # cannot reach the model backend at all (attempt-4/5 died at
+    # "workspace routing discovery failed"). Host's own egress
+    # settings, not probe secrets.
+    "HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy",
+    "ALL_PROXY", "all_proxy", "NO_PROXY", "no_proxy",
 })
 SECRET_SENTINELS = ("SECRET_TOKEN", "GH_TOKEN", "OPENAI_API_KEY")
 
@@ -35,6 +41,28 @@ class ProbeIsolationTests(unittest.TestCase):
             self.assertEqual(resolved, home.resolve())
             self.assertEqual(env["CODEX_HOME"], str(home.resolve()))
             self.assertNotIn("SECRET_TOKEN", env)
+
+    def test_egress_proxy_vars_pass_through(self):
+        # Issue #100 / attempt-4, -5: the CLI needs the host's egress
+        # proxy to reach the model backend; without these variables
+        # every verifier run died at "workspace routing discovery
+        # failed", while the identical call with the full ambient
+        # environment connected. Values pass verbatim; no other keys
+        # leak in.
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d) / "probe"
+            home.mkdir()
+            _, env = probe_environment(
+                Path(d) / "case",
+                environ={"AKA_CODEX_PROBE_HOME": str(home),
+                         "HTTPS_PROXY": "http://proxy.invalid:3128",
+                         "NO_PROXY": "localhost",
+                         "SECRET_TOKEN": "do-not-leak"})
+            self.assertEqual(env["HTTPS_PROXY"],
+                             "http://proxy.invalid:3128")
+            self.assertEqual(env["NO_PROXY"], "localhost")
+            self.assertNotIn("SECRET_TOKEN", env)
+            self.assertTrue(set(env) <= ALLOWED_PROBE_ENV_KEYS)
 
     def test_mcp_registration_rejected(self):
         with tempfile.TemporaryDirectory() as d:
