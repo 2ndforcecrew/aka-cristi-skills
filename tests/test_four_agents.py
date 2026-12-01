@@ -331,6 +331,37 @@ class StrictCorrelationTests(unittest.TestCase):
         self.children[ROLES[1]] = self.children[ROLES[0]]
         self.assertNotEqual(self.assess()['status'], 'PASS')
 
+    def test_task_path_requires_matching_activity_and_child_turn(self):
+        parent_turn = str(uuid.uuid4())
+        child_turn = str(uuid.uuid4())
+        task_path = '/root/research'
+
+        def with_activity(records, activity_parent):
+            records[2]['payload']['output'] = json.dumps({'task_name': task_path})
+            records.insert(2, {'type': 'event_msg', 'payload': {
+                'type': 'item_completed', 'thread_id': activity_parent, 'turn_id': parent_turn,
+                'item': {'type': 'SubAgentActivity', 'kind': 'started', 'id': '0',
+                         'agent_path': task_path, 'agent_thread_id': self.children[ROLES[0]]}}})
+
+        def with_forked_history(records, completed_turn):
+            metadata = records[0]['payload']
+            metadata.update(agent_path=task_path, forked_from_id=self.root)
+            metadata['source']['subagent']['thread_spawn']['agent_path'] = task_path
+            records.insert(1, {'type': 'session_meta', 'payload': {'id': self.root}})
+            records.insert(-1, {'type': 'event_msg', 'payload': {'type': 'task_started',
+                            'turn_id': child_turn, 'root_turn_id': parent_turn}})
+            records[-1]['payload'].update(turn_id=completed_turn, root_turn_id=parent_turn)
+
+        for activity_parent, completed_turn, expected in (
+            (self.root, child_turn, 'PASS'),
+            (str(uuid.uuid4()), child_turn, 'INCONCLUSIVE'),
+            (self.root, parent_turn, 'INCONCLUSIVE'),
+        ):
+            with self.subTest(activity_parent=activity_parent, completed_turn=completed_turn):
+                result = self.assess(lambda rows: with_forked_history(rows, completed_turn),
+                                     lambda rows: with_activity(rows, activity_parent))
+                self.assertEqual(result['status'], expected)
+
     def test_wrong_root_metadata_id_never_passes(self):
         result = self.assess(root_mutate=lambda r: r[0]['payload'].update(id=str(uuid.uuid4())))
         self.assertNotEqual(result['status'], 'PASS')
