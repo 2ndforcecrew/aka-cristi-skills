@@ -48,7 +48,7 @@ Python 3.11+。ZIP 文件上限为 34 MiB，解包内容上限为 32 MiB 与 2,0
 
 ## 从已核验的完整包安装
 
-1. 核验 ZIP 后解包。Windows 打开 `Install-CHEF.cmd`。macOS 在 Finder 打开 `Install CHEF.command`。Linux 在文件管理器对 `Install CHEF Linux.sh` 选择执行，或在终端运行 `./install-chef.sh`。
+1. 核验 ZIP 后解包。Windows 打开 `Install-CHEF.cmd`。macOS 在 Finder 打开 `Install CHEF.command`。Linux 从解包目录打开 `Install CHEF Linux.desktop`，按桌面环境的安全提示处理。如果系统没有 `/usr/bin/python3`，或桌面环境不支持从该目录运行启动项，可以在终端运行 `./install-chef.sh`。
 2. 查看安装提示后选择是否同意。终端中使用 `./install-chef.sh --preview` 或 `Install-CHEF.cmd --preview` 可直接预览。启用安装前请使用 Python 3.11 或更新版本以及系统信任的包管理器。
 3. 等待 `FILES_VERIFIED` 并保存安装报告中的 `journal` 路径。登录状态和真实角色激活有各自的验证结果。
 
