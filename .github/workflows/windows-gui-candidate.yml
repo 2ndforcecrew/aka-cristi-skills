@@ -3,12 +3,23 @@ on:
   push:
     branches: [feat/chef-six-gates-20261115]
   workflow_dispatch:
+    inputs:
+      expected_commit:
+        description: Independently reviewed commit SHA, required for the CHEF work branch
+        required: false
+        type: string
 permissions:
   contents: read
 jobs:
   windows-gui:
-    # No pull_request/untrusted ref obtains a provenance signing identity.
-    if: github.repository == '2ndforcecrew/aka-cristi-skills' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/chef-six-gates-20261115')
+    # The CHEF work branch requires an explicit dispatch tied to the selected revision.
+    if: >-
+      github.repository == '2ndforcecrew/aka-cristi-skills' &&
+      (github.ref == 'refs/heads/main' ||
+       github.ref == 'refs/heads/feat/chef-six-gates-20261115' ||
+       (github.event_name == 'workflow_dispatch' &&
+        github.ref == 'refs/heads/fix/chef-resume-diagnostics' &&
+        inputs.expected_commit == github.sha))
     runs-on: windows-latest
     timeout-minutes: 20
     permissions:
@@ -26,6 +37,10 @@ jobs:
         with:
           python-version: '3.11'
           architecture: x64
+      - name: Check the candidate source
+        run: |
+          $head = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $head -cne $env:GITHUB_SHA) { throw 'Candidate checkout does not match the build SHA' }
       - name: Test real Tk controls and isolated transaction backend
         run: |
           python -m unittest discover -s tests -p 'test_gui*.py' -v
