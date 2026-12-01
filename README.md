@@ -293,11 +293,11 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($
 
 另外有 [Phase 1 视觉研究](skills/visual-design/references/phase-1-visual-research.md) 和 [视觉语言批次 01–02](skills/visual-design/references/visual-language-batches-01-02.md)。
 
-### 诚实状态：V0.1，实战验收进行中（2 / 3）
+### 诚实状态：V0.1，严格实战验收未完成（0 / 3）
 
-本地 Skill 校验只证明文件结构对。完整实战验收仍需三个不同的 brief（网站、海报 / 编辑、品牌系统）、有／无 Skill 的对照、可复现证据及独立审查。当前进度为 2 / 3；网站证据的历史对照组和 reviewer 部分独立性等限制已在下方证据包披露。**三项全部通过前，不得宣称 V0.1 已完成完整实战验收。**
+本地 Skill 校验只证明文件结构；CI 只证明自动化检查。Issue #93 的严格实战验收要求三个不同 brief（网站、海报／编辑、品牌系统）分别具备真实可复现成品、同一 brief 的有／无 Skill 配对对照、独立审查与完整证据。当前严格通过为 **0 / 3**；已有两份部分证据（海报概念图、网站／README 证据包），不计为通过。详见 [2026-12-02 证据审计](docs/visual-design-skill/reviews/2026-12-02-field-validation-evidence-audit.md)。**文件存在、结构预检或 CI PASS 均不代表真实 Agent 已加载、调用或完成设计任务。**
 
-目前进度 **2 / 3**：海报 brief 与网站／README brief 均已记录为通过。网站证据包记录了 reviewer PASS 及仓库测试／eval 结果，同时明确列出限制：对照组是历史 README，并非同一 brief 的无 Skill 重做；reviewer 独立性为部分满足；GitHub 线上焦点样式、LCP／CLS 和真实访客 A/B 测试均未执行。品牌系统 brief 仍待完成。详见 [网站实战验收证据包](docs/visual-design-field-validation-website-20261201.md)。
+目前状态：海报 `ARTIFACT_FOUND / NOT_FIELD_VALIDATED`；网站 `PARTIAL_EVIDENCE / NOT_FIELD_VALIDATED`；品牌系统 `BLOCKED`（等待原始 A-mark 矢量源文件）。网站证据包的 reviewer PASS 只适用于 README 文档改版，不能替代同 brief 对照、运行网站或真实 Agent 验收。详细限制见 [网站证据包](docs/visual-design-field-validation-website-20261201.md) 与 [证据审计](docs/visual-design-skill/reviews/2026-12-02-field-validation-evidence-audit.md)。
 
 **Creative Web Toolkit 是候选计划，还没建成**：滚动动画、爆炸视图、电影转场、Shader、动态字体；按需选用 GSAP、Three.js 等。不要把它当成已经交付的工具箱。
 
@@ -317,7 +317,7 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($
 | **[Verified Change Loop](skills/verified-change-loop/SKILL.md)** | 复现 → 修复 → 回归 → 复核，改完一定要验 | 已有本地安装实现 |
 | **[Feature Journey Map](skills/feature-journey-map/SKILL.md)** | 从用户入口验证完整实际路径 | 已有本地安装实现 |
 | **[Skill Evaluation Gate](skills/skill-evaluation-gate/SKILL.md)** | 评估风险、质量、兼容性及发布证据 | 已有本地安装实现 |
-| **[Visual Design](skills/visual-design/SKILL.md)** | 视觉设计全流程 + QA + 设计参考案例 | V0.1 已实现；实战验收进行中（2 / 3），完整三场景验收尚未完成，见 [§01](#visual-design) |
+| **[Visual Design](skills/visual-design/SKILL.md)** | 视觉设计全流程 + QA + 设计参考案例 | V0.1 已实现；严格实战验收 0 / 3（两份部分证据，品牌系统阻塞），见 [§01](#visual-design) |
 | **[Awwwards Web Design](skills/awwwards-web-design/SKILL.md)** | Awwwards 风格网页方向 + 模式库 + 24 个 SOTD 案例 | V0.1 已实现，未实战验证 |
 | **[interview-me](skills/interview-me/SKILL.md)** | 一次一问、每问附推荐答案，榨需求到 ~95% 信心再开工 | 已实现（PR #63 新增） |
 | **[Vendored skills × 25](vendor/addy-agent-skills/)** | Addy Osmani agent-skills 全树引入（上游 pinned revision `e997ac5`，MIT）：spec、TDD、code-review、ship 等 25 个工程 skill，补齐原生 9 个之外的生命周期覆盖 | 已合併（PR #66，2026-11-26）；同一安装器、CHEF 路由 + 渐进式载入；真机加载 NOT_RUN，见下 |
@@ -469,7 +469,7 @@ Vendored skills（25 个）与原生 9 个走同一安装器，落盘路径与�
 
 | 项目 | 状态 |
 | :--- | :--- |
-| Visual Design Skill | V0.1 已实现；实战验收 2 / 3（海报与网站 brief 已通过；品牌系统待做，网站限制见证据包） |
+| Visual Design Skill | V0.1 已实现；严格实战验收 0 / 3（海报与网站仅有部分证据；品牌系统阻塞） |
 | Visual Design 完整技术 Toolkit | 开发中（候选计划，未建成） |
 | 真实跨宿主端到端验收 | 尚未全部完成；7 宿主加载 / 调用一律 NOT_RUN |
 | 四角色真实调用验收 | BLOCKED |
