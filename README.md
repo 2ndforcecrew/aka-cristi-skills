@@ -18,8 +18,8 @@
 
 | SHARED TRAINING | GLOBAL RULES | SKILLS | AGENT ROLES |
 | :---: | :---: | :---: | :---: |
-| **22** | **12** | **34** | **04** |
-| 共享训练规则 | 全局工作规范 | 工作方法：8 原生 + 26 vendored，33 可安装 + 1 参考 | 专业角色配置 |
+| **22** | **12** | **35** | **04** |
+| 共享训练规则 | 全局工作规范 | 工作方法：9 原生 + 26 vendored，34 可安装 + 1 参考 | 专业角色配置 |
 
 | CLI 命令 | MCP 工具 |
 | :---: | :---: |
@@ -141,7 +141,7 @@ aka-skills install --interactive  # 预览后输入 YES 才真正安装
 **第 4 步：看看装了什么**
 
 ~~~bash
-aka-skills list-skills             # 列出全部 33 个可安装 Skills
+aka-skills list-skills             # 列出全部 34 个可安装 Skills
 aka-skills validate visual-design  # 只读预检单个 Skill，不写文件
 aka-skills verify                  # 校验已安装的文件
 ~~~
@@ -286,12 +286,13 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($
 | **[Feature Journey Map](skills/feature-journey-map/SKILL.md)** | 从用户入口验证完整实际路径 | 已有本地安装实现 |
 | **[Skill Evaluation Gate](skills/skill-evaluation-gate/SKILL.md)** | 评估风险、质量、兼容性及发布证据 | 已有本地安装实现 |
 | **[Visual Design](skills/visual-design/SKILL.md)** | 视觉设计全流程 + QA + 设计参考案例 | V0.1 已实现，未实战验证，见 [§02](#visual-design) |
+| **[Awwwards Web Design](skills/awwwards-web-design/SKILL.md)** | Awwwards 风格网页方向 + 模式库 + 24 个 SOTD 案例 | V0.1 已实现，未实战验证 |
 | **[interview-me](skills/interview-me/SKILL.md)** | 一次一问、每问附推荐答案，榨需求到 ~95% 信心再开工 | 已实现（PR #63 新增） |
 | **[Vendored skills × 25](vendor/addy-agent-skills/)** | Addy Osmani agent-skills v0.6.18（MIT）全树引入：spec、TDD、code-review、ship 等 25 个工程 skill，补齐原生 6 个之外的生命周期覆盖 | 已合併（PR #66，2026-11-26）；同一安装器、CHEF 路由 + 渐进式载入；真机加载 NOT_RUN，见下 |
 
 ### Hybrid Agent System（PR #66，已合併）
 
-8 个原生 skill + 25 个 vendored skill 走同一安装器、同一 CHEF 路由表、同一渐进式载入索引（`docs/skill-index.json`，脚本生成）。vendored `interview-me` 是参考（原生优先），永不安装；hooks 默认不接线；上游 Node 校验脚本只作参考。文件级验证已过：测试 521 个全过、原生 evals 8/8 + 18/18、vendor evals 26/26 + 26/26、隔离安装演练 33 个 skill 落盘、wheel 1,122 KB。但**没有一个真机宿主加载过**——7 宿主加载 / 调用一律 NOT_RUN，六道门禁仍 BLOCKED。详见 [去重裁决](docs/dedup-decisions.md) · [载入索引](docs/skill-index.json) · [跨宿主适配](docs/host-adaptation.md) · [导入状态](vendor/addy-agent-skills/IMPORT_STATUS.md)。
+9 个原生 skill + 25 个 vendored skill 走同一安装器、同一 CHEF 路由表、同一渐进式载入索引（`docs/skill-index.json`，脚本生成）。vendored `interview-me` 是参考（原生优先），永不安装；hooks 默认不接线；上游 Node 校验脚本只作参考。文件级验证已过：测试 521 个全过、原生 evals 9/9 + 18/18、vendor evals 26/26 + 26/26、隔离安装演练 34 个 skill 落盘、wheel 1,122 KB。但**没有一个真机宿主加载过**——7 宿主加载 / 调用一律 NOT_RUN，六道门禁仍 BLOCKED。详见 [去重裁决](docs/dedup-decisions.md) · [载入索引](docs/skill-index.json) · [跨宿主适配](docs/host-adaptation.md) · [导入状态](vendor/addy-agent-skills/IMPORT_STATUS.md)。
 
 ### 训练、标准与验收框架
 
@@ -506,7 +507,7 @@ Vendored skills（25 个）与原生 6 个走同一安装器，落盘路径与�
 | :--- | :--- |
 | 共享训练规则公开至 Skills 源码 | 已完成，PR #55 已合并 |
 | 训练 MD 随 CHEF Skill 分发 | 本次源码集成；安装回归见 PR #57 |
-| 核心安装器、33 个可安装 Skills（8 原生 + 25 vendored）、角色文件、CLI、MCP server | 已有本地实现；干净 venv 安装验证通过；wheel 1,122 KB |
+| 核心安装器、34 个可安装 Skills（9 原生 + 25 vendored）、角色文件、CLI、MCP server | 已有本地实现；干净 venv 安装验证通过；wheel 1,122 KB |
 | PR #63：借鉴 agent-skills 的 4 项机制 | 已合并（Rationalizations + Red Flags、interview-me、evals 框架、comparison.md） |
 | PR #64：Skill 格式统一 | 已合并（10 节固定顺序、字面标题、格式标准 docs/skill-format.md） |
 | PR #66：Addy Osmani agent-skills 全量引入 + Hybrid Agent System | 已合并（merge 97e4a25，2026-11-26）；vendor 273 文件 + 1 symlink（上游 e997ac5，280 项，排除 6 个）；全树扫描 235 项（180 误报、55 真问题为未 pin 版本 npx，低风险）；六道门禁仍 BLOCKED；真机加载 NOT_RUN |

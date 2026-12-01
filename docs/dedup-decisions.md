@@ -10,7 +10,7 @@
 
 - Pinned vendor revision: `e997ac5b9a74eab332d5e9793bb38a38c8cfdd74` (v0.6.18)
 - Date: 2026-11-26
-- Counts: **34 capabilities** (8 native + 26 vendored), **33 installable**,
+- Counts: **35 capabilities** (9 native + 26 vendored), **34 installable**,
   **1 reference-only** (vendored `interview-me`)
 - Rule: on a near-identical duplicate, the native skill wins — it already
   carries this repo's format standard, evals routing, and stop tests.
@@ -28,7 +28,7 @@
 | `frontend-ui-engineering` / `accessibility-engineering` | `visual-design` | Web/UI and a11y overlap. Native visual-design is broader (brand, packaging, photography, motion, 58 design cases); vendored pair is engineering implementation and WCAG audit. | **Split by layer.** Brand / visual direction / layout / style judgement → native visual-design. Production UI implementation and a11y audit → vendored pair. Chainable: visual-design sets direction, frontend-ui-engineering builds it. |
 | `using-agent-skills` (meta) | `chef-orchestrator` | Both "route". Upstream AGENTS.md explicitly rejects a separate router persona; routing is the orchestrator's job. | **CHEF routes; no new persona.** `using-agent-skills` is referenced by CHEF only as the discovery flowchart (phase → skill). It is not a routing entity and never spawns reviewers. |
 
-## 2. Full verdict table (all 26 vendored + 8 native)
+## 2. Full verdict table (all 26 vendored + 9 native)
 
 Install = the skill is installed with its references/scripts and named
 in the CHEF routing table. Reference-only = kept in `vendor/` for
