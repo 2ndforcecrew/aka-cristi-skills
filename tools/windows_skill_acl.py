@@ -92,6 +92,15 @@ try {
             Set-Acl -LiteralPath $path -AclObject $acl -ErrorAction Stop
             if ((Get-SafeAcl $path).GetSecurityDescriptorSddlForm($section) -cne $to) { throw 'ACL verification failed' }
         }
+        # Verify every final descriptor after all writes: parent ACL updates
+        # can affect inherited entries in a descendant.
+        foreach ($row in @($req.rows)) {
+            if ($req.mode -eq 'apply') { $expected = $row.after }
+            else { $expected = $row.before }
+            if ((Get-SafeAcl ([string]$row.path)).GetSecurityDescriptorSddlForm($section) -cne $expected) {
+                throw 'Final scope ACL verification failed'
+            }
+        }
     }
     [pscustomobject]@{sid=$sid.Value; rows=@($results)} | ConvertTo-Json -Depth 5 -Compress
 } catch {
