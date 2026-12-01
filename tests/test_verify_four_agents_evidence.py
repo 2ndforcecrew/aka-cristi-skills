@@ -80,8 +80,9 @@ class StreamedRunnerTests(unittest.TestCase):
 
     def test_crlf_lines_normalized_to_lf_at_sink(self):
         # Windows CI failure (run 46682391903): the child emits \r\n
-        # and the sink must deliver \n on every platform, while the
-        # raw bytes stay verbatim for partial output.
+        # and the sink must deliver \n on every platform; the returned
+        # stdout/stderr are normalized the same way. A lone \r is
+        # untouched (only \r\n pairs are replaced).
         seen = []
         prog = ("import sys\n"
                 "sys.stdout.buffer.write(b'line-one\\r\\nline-two\\r\\n')\n"
@@ -91,7 +92,7 @@ class StreamedRunnerTests(unittest.TestCase):
             line_sink=lambda line, stream: seen.append((stream, line))
             if stream == "stdout" else None)
         self.assertEqual(proc.returncode, 0)
-        self.assertEqual(proc.stdout, b"line-one\r\nline-two\r\n")
+        self.assertEqual(proc.stdout, b"line-one\nline-two\n")
         self.assertEqual([line for _, line in seen],
                          ["line-one\n", "line-two\n"])
 

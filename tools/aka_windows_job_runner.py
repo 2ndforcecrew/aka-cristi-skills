@@ -69,6 +69,14 @@ __all__ = [
 ]
 
 
+def _normalize_crlf(data):
+    """CRLF -> LF for a runner's public stream: Windows children emit
+    CRLF, but the returned stdout/stderr and the events stream are
+    LF-terminated on every platform. Only \r\n pairs are touched; a
+    lone \r (e.g. progress output) stays."""
+    return data.replace(b"\r\n", b"\n")
+
+
 class _BasicLimit(ctypes.Structure):
     _fields_ = [
         ("PerProcessUserTimeLimit", ctypes.c_longlong),
@@ -542,13 +550,14 @@ def run_in_job(command, cwd, timeout, env=None, max_processes=None,
             timeout_exc.alive_pids = alive
             for t in readers:
                 t.join(timeout=2.0)
-            timeout_exc.partial_stdout = bytes(out_buf)
-            timeout_exc.partial_stderr = bytes(err_buf)
+            timeout_exc.partial_stdout = _normalize_crlf(bytes(out_buf))
+            timeout_exc.partial_stderr = _normalize_crlf(bytes(err_buf))
             raise timeout_exc
         for t in readers:
             t.join(timeout=5.0)
         return subprocess.CompletedProcess(command, proc.returncode,
-                                         bytes(out_buf), bytes(err_buf))
+                                         _normalize_crlf(bytes(out_buf)),
+                                         _normalize_crlf(bytes(err_buf)))
     finally:
         # CloseHandle first: kill-on-close is the backstop that kills any
         # job member still alive; _reap_quietly then reaps the direct
