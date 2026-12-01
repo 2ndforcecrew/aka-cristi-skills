@@ -332,14 +332,24 @@ def _terminate_quietly(proc):
 def _reap_quietly(proc, timeout=10):
     """Reap *proc* without ever raising, so cleanup cannot mask the original error.
 
-    A second communicate() timeout after kill() is swallowed here instead
-    of escaping from a finally block and replacing the original
-    exception (previously: a TimeoutExpired from the reaping
+    A reaping timeout after kill() is swallowed here instead of
+    escaping from a finally block and replacing the original
+    exception (previously, a TimeoutExpired from a reaping
     communicate() could hide the JobTimeout / JobError that caused
-    cleanup in the first place).
+    cleanup in the first place; communicate() is no longer used
+    here at all).
+
+    Deliberately uses wait() + explicit pipe close, never
+    communicate(): communicate() leaves CPython reader threads blocked
+    on the pipes, and when the job kill closes them those threads die
+    with "ValueError: read of closed file" printed to stderr
+    (threading.excepthook). The traceback is only noise — it never
+    failed a test — but it pollutes CI logs and Issue #100 requires it
+    gone. Our own reader threads (run_in_job) catch ValueError
+    themselves, so they never print it.
     """
     try:
-        proc.communicate(timeout=timeout)
+        proc.wait(timeout=timeout)
     except Exception:
         try:
             if proc.poll() is None:
@@ -347,7 +357,13 @@ def _reap_quietly(proc, timeout=10):
         except Exception:
             pass
         try:
-            proc.communicate(timeout=timeout)
+            proc.wait(timeout=timeout)
+        except Exception:
+            pass
+    for stream in (getattr(proc, "stdout", None), getattr(proc, "stderr", None)):
+        try:
+            if stream is not None:
+                stream.close()
         except Exception:
             pass
     try:
@@ -362,6 +378,69 @@ def _close_job_quietly(job):
         _kernel.CloseHandle(job)
     except Exception:
         pass
+
+
+def _start_pipe_readers(proc, line_sink=None):
+    """Drain proc.stdout/stderr on daemon reader threads.
+
+    Returns (out_buf, err_buf, out_lines, err_lines, threads). The
+    reader catches OSError/ValueError itself: after a job kill the
+    pipes close while a reader may be mid-read, and the exception must
+    end the thread quietly. CPython's communicate() reader threads do
+    NOT catch it — that is where the "ValueError: read of closed file"
+    noise in CI logs came from (Issue #100). No communicate() call in
+    this module may race with a job kill; all draining goes through
+    these threads.
+    """
+    out_buf = bytearray()
+    err_buf = bytearray()
+    out_lines = []
+    err_lines = []
+    lock = threading.Lock()
+
+    def _reader(stream, buf, lines, name):
+        try:
+            for raw in iter(stream.readline, b""):
+                with lock:
+                    buf.extend(raw)
+                    lines.append(raw)
+                if line_sink is not None:
+                    try:
+                        # Normalize CRLF to LF at the sink: on
+                        # Windows the child emits \r\n, but the
+                        # events stream is \n-terminated on every
+                        # platform. Raw bytes in buf/lines stay
+                        # verbatim for partial_stdout/stderr.
+                        text = raw.decode("utf-8", errors="replace")
+                        if text.endswith("\r\n"):
+                            text = text[:-2] + "\n"
+                        line_sink(text, name)
+                    except Exception:
+                        pass
+        except (OSError, ValueError):
+            pass
+        finally:
+            try:
+                stream.close()
+            except Exception:
+                pass
+
+    threads = [
+        threading.Thread(target=_reader,
+                         args=(proc.stdout, out_buf, out_lines, "stdout"),
+                         daemon=True),
+        threading.Thread(target=_reader,
+                         args=(proc.stderr, err_buf, err_lines, "stderr"),
+                         daemon=True),
+    ]
+    for t in threads:
+        t.start()
+    return out_buf, err_buf, out_lines, err_lines, lock, threads
+
+
+def _join_readers(threads, timeout):
+    for t in threads:
+        t.join(timeout=timeout)
 
 
 def run_in_job(command, cwd, timeout, env=None, max_processes=None,
@@ -391,16 +470,21 @@ def run_in_job(command, cwd, timeout, env=None, max_processes=None,
 
     Issue #97 (optional streaming, parity with run_in_process_group):
     when ``line_sink`` or ``on_heartbeat`` is given, stdout/stderr are
-    drained incrementally by reader threads instead of communicate():
-    every line is decoded (UTF-8, replace) and passed to
-    ``line_sink(line, stream)`` as it arrives, and
-    ``on_heartbeat(elapsed_s, out_lines, err_lines)`` fires every
-    ``heartbeat_interval`` seconds, so a timeout kill never loses the
-    event stream. The raised JobTimeout carries ``partial_stdout`` /
-    ``partial_stderr`` (bytes captured so far). Streaming mode always
-    returns bytes. With no streaming requested the original
-    communicate() path runs, with its drained output attached to the
-    timeout exception the same way.
+    drained incrementally by reader threads: every line is decoded
+    (UTF-8, replace) and passed to ``line_sink(line, stream)`` as it
+    arrives, and ``on_heartbeat(elapsed_s, out_lines, err_lines)``
+    fires every ``heartbeat_interval`` seconds, so a timeout kill never
+    loses the event stream. The raised JobTimeout carries
+    ``partial_stdout`` / ``partial_stderr`` (bytes captured so far).
+    Streaming mode always returns bytes. With no streaming requested
+    the same reader threads drain the pipes and the result is returned
+    the same way (bytes).
+
+    Issue #100: no path uses communicate() any more. communicate()
+    leaves CPython reader threads blocked on the pipes, and a job kill
+    closes them mid-read, printing "ValueError: read of closed file"
+    to stderr. All draining goes through _start_pipe_readers, whose
+    threads catch OSError/ValueError themselves.
 
     Optional caps, off by default: ``max_processes`` caps
     ActiveProcessLimit, ``job_memory_limit_bytes`` caps JobMemoryLimit.
@@ -451,74 +535,34 @@ def run_in_job(command, cwd, timeout, env=None, max_processes=None,
         except BaseException:
             _terminate_quietly(proc)
             raise
+        # Both paths drain through _start_pipe_readers, never through
+        # communicate(): communicate() leaves CPython reader threads
+        # blocked on the pipes, and a job kill closes them mid-read,
+        # printing "ValueError: read of closed file" (Issue #100).
+        out_buf, err_buf, out_lines, err_lines, lock, readers = (
+            _start_pipe_readers(proc, line_sink))
         if line_sink is None and on_heartbeat is None:
             try:
-                stdout, stderr = proc.communicate(timeout=timeout)
+                proc.wait(timeout=timeout)
             except subprocess.TimeoutExpired as exc:
                 timeout_exc = JobTimeout("Job-controlled process timed out")
                 timeout_exc.__cause__ = exc
                 verified, alive = _terminate_job_and_verify(job)
                 timeout_exc.descendants_verified_terminated = verified
                 timeout_exc.alive_pids = alive
-                try:
-                    # Reap and drain like subprocess.run does after a
-                    # timeout; also closes the pipes.
-                    stdout, stderr = proc.communicate()
-                except (OSError, ValueError):
-                    stdout, stderr = b"", b""
-                timeout_exc.partial_stdout = (
-                    stdout if isinstance(stdout, bytes) else b"")
-                timeout_exc.partial_stderr = (
-                    stderr if isinstance(stderr, bytes) else b"")
+                _join_readers(readers, 2.0)
+                timeout_exc.partial_stdout = _normalize_crlf(bytes(out_buf))
+                timeout_exc.partial_stderr = _normalize_crlf(bytes(err_buf))
                 raise timeout_exc
-            return subprocess.CompletedProcess(command, proc.returncode, stdout, stderr)
+            _join_readers(readers, 5.0)
+            return subprocess.CompletedProcess(
+                command, proc.returncode,
+                _normalize_crlf(bytes(out_buf)),
+                _normalize_crlf(bytes(err_buf)))
         # Streaming path (issue #97 parity with run_in_process_group):
         # reader threads drain stdout/stderr incrementally so a timeout
         # kill never loses the event stream; on_heartbeat fires every
         # heartbeat_interval seconds. Streaming mode returns bytes.
-        out_buf = bytearray()
-        err_buf = bytearray()
-        out_lines = []
-        err_lines = []
-        lock = threading.Lock()
-
-        def _reader(stream, buf, lines, name):
-            try:
-                for raw in iter(stream.readline, b""):
-                    with lock:
-                        buf.extend(raw)
-                        lines.append(raw)
-                    if line_sink is not None:
-                        try:
-                            # Normalize CRLF to LF at the sink: on
-                            # Windows the child emits \r\n, but the
-                            # events stream is \n-terminated on every
-                            # platform. Raw bytes in buf/lines stay
-                            # verbatim for partial_stdout/stderr.
-                            text = raw.decode("utf-8", errors="replace")
-                            if text.endswith("\r\n"):
-                                text = text[:-2] + "\n"
-                            line_sink(text, name)
-                        except Exception:
-                            pass
-            except (OSError, ValueError):
-                pass
-            finally:
-                try:
-                    stream.close()
-                except Exception:
-                    pass
-
-        readers = [
-            threading.Thread(target=_reader,
-                             args=(proc.stdout, out_buf, out_lines, "stdout"),
-                             daemon=True),
-            threading.Thread(target=_reader,
-                             args=(proc.stderr, err_buf, err_lines, "stderr"),
-                             daemon=True),
-        ]
-        for t in readers:
-            t.start()
         started = time.monotonic()
         next_beat = started + heartbeat_interval
         timed_out = False
@@ -548,13 +592,11 @@ def run_in_job(command, cwd, timeout, env=None, max_processes=None,
             verified, alive = _terminate_job_and_verify(job)
             timeout_exc.descendants_verified_terminated = verified
             timeout_exc.alive_pids = alive
-            for t in readers:
-                t.join(timeout=2.0)
+            _join_readers(readers, 2.0)
             timeout_exc.partial_stdout = _normalize_crlf(bytes(out_buf))
             timeout_exc.partial_stderr = _normalize_crlf(bytes(err_buf))
             raise timeout_exc
-        for t in readers:
-            t.join(timeout=5.0)
+        _join_readers(readers, 5.0)
         return subprocess.CompletedProcess(command, proc.returncode,
                                          _normalize_crlf(bytes(out_buf)),
                                          _normalize_crlf(bytes(err_buf)))

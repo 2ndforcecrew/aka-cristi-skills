@@ -571,7 +571,17 @@ def run(timeout=600, codex_bin="codex", codex_home=None, role_source=None,
                        else Path(tempfile.gettempdir()) / (
                            "aka-chef-4agents-%s.events.jsonl"
                            % uuid.uuid4().hex[:12]))
-        events_path.parent.mkdir(parents=True, exist_ok=True)
+        # QA follow-up item 5 (2026-12-01): a mkdir failure used to
+        # raise a bare exception out of run(). Like an unopenable
+        # events file, it is a FAIL verdict, not a crash — evidence
+        # cannot be recorded, so no runtime PASS is possible.
+        try:
+            events_path.parent.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            return {**result, "status": "FAIL",
+                    "reason": "events directory could not be created: %s: %s"
+                              % (events_path.parent, exc),
+                    "events_file": str(events_path)}
         seen_events = []
         heartbeats = []
         sink_errors = []
@@ -729,8 +739,16 @@ def main(argv=None):
     rendered = json.dumps(result, indent=2, ensure_ascii=False) + "\n"
     print(rendered, end="")
     if args.out:
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(rendered, encoding="utf-8")
+        # Same QA item 5 class as run()'s events mkdir: an uncreatable
+        # output directory must not crash the verdict out of main()
+        # with a bare traceback. The verdict is already on stdout; a
+        # failed file write is a warning, not a lost result.
+        try:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(rendered, encoding="utf-8")
+        except OSError as exc:
+            print("warning: verdict file could not be written: %s: %s"
+                  % (args.out, exc), file=sys.stderr)
     return 0 if result["status"] == "PASS" else 2 if result["status"] in (
         "NOT_RUN", "INCONCLUSIVE") else 1
 
