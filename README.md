@@ -10,21 +10,21 @@
 
 `DESIGN` × `CODE` × `AI` × `AUTOMATION` × `BUSINESS`
 
-[![Public Skill Installer Tests](https://github.com/2ndforcecrew/aka-cristi-skills/actions/workflows/tests.yml/badge.svg)](https://github.com/2ndforcecrew/aka-cristi-skills/actions/workflows/tests.yml)
+[![Public Skill Installer Tests](https://github.com/2ndforcecrew/aka-cristi-skills/actions/workflows/tests.yml/badge.svg)](https://github.com/2ndforcecrew/aka-cristi-skills/actions/workflows/tests.yml) [![Release v1.0.0](https://img.shields.io/github/v/release/2ndforcecrew/aka-cristi-skills)](https://github.com/2ndforcecrew/aka-cristi-skills/releases) [![License: MIT](https://img.shields.io/github/license/2ndforcecrew/aka-cristi-skills)](LICENSE)
 
-[安装](#install) · [共享训练规则](#shared-training) · [Visual Design](#visual-design) · [全部功能](#features) · [兼容平台](#hosts) · [真实状态](#status)
+[安装](#install) · [Visual Design](#visual-design) · [全部功能](#features) · [系统架构](#system) · [兼容平台](#hosts) · [真实状态](#status) · [文档](#resources)
 
 ---
 
-| SHARED TRAINING | GLOBAL RULES | SKILLS | AGENT ROLES |
+| SKILLS | 可安装 | CLI 子命令 | MCP 工具 |
 | :---: | :---: | :---: | :---: |
-| **22** | **12** | **35** | **04** |
-| 共享训练规则 | 全局工作规范 | 工作方法：9 原生 + 26 vendored，34 可安装 + 1 参考 | 专业角色配置 |
+| **35** | **34**（9 原生 + 25 vendored） | **7** | **7** |
+| 工作方法总数 | 另有 1 个仅参考（vendored `interview-me`，不安装） | 安装、验证、状态、列出、预检、服务、更新 | 列出、读取、设计案例、安装预览、验证、状态 |
 
-| CLI 命令 | MCP 工具 |
-| :---: | :---: |
-| **07** | **07** |
-| 安装、验证、状态、调用 | 列出、读取、预览、验证 |
+| 共享训练规则 | 全局工作规范 | 专业角色 |
+| :---: | :---: | :---: |
+| **22** | **12** | **4** |
+| CHEF 调度、审美、设计流程、交付验收 | 沟通、工程、AI 自动化、摄影、电商、安全、测试 | Research、Coding、QA、Automation |
 
 </div>
 
@@ -39,11 +39,19 @@
 <a id="install"></a>
 <a id="one-command-install"></a>
 
-## START HERE / 一键安装
+## START HERE — 一键安装
 
 **一个公开仓库，一套可安装的 CHEF 工作能力与共享训练规则。** 无需申请额外训练仓库权限。
 
 新用户先确认 Git、Python 3.11+ 和目标 Agent 已安装。审查源码后，在空闲目录复制对应系统的一行命令；若同名目录已经存在，clone 会失败而不是覆盖。
+
+**一行装完（默认预览，`--apply` 直接装）：**
+
+~~~bash
+git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && python3 -m tools.quick_install --apply
+~~~
+
+**先预览、再确认装（推荐第一次用）：**
 
 **Codex · Windows PowerShell**
 
@@ -82,7 +90,7 @@ cd aka-cristi-skills && python3 -m aka_skills update --apply
 做网站先定方向再实现：视觉方向走 `visual-design`，实现走 `frontend-ui-engineering`。动效服务内容、引导注意力，不为动而动；移动端必测，`prefers-reduced-motion` 必须降级。
 
 - **滚动动效**：视差滚动 Parallax、滚动触发 Scroll-Triggered、滚动驱动 Scroll-Driven、水平滚动、滚动定位 Scroll Snapping、无限滚动、黏性定位 Sticky——先用中英对照表对齐名词再谈实现。
-- **动效选型**：23 个效果按目标速查——标题出现用淡入／分裂文字／打字机，展示产品用水平滚动／视差，讲故事用钉住／ScrollTrigger，按钮交互用悬停／按钮动画。
+- **动效选型**：本地 motion-lib 36 个效果按目标速查——标题出现用淡入／分裂文字／打字机，展示产品用水平滚动／视差，讲故事用钉住／ScrollTrigger，按钮交互用悬停／按钮动画。
 - **视频遮罩**：视频透过自定义形状、字体或分层显示，成为页面构图的一部分（CSS clip-path、mask-image、SVG clipPath、background-clip: text）。
 - **加载转场**：只用一套——全屏 ink 面板从底部 wipe 上来，白色品牌 Logo 中央闪现，面板向上 wipe 出，总时长 500–700ms，冷冽 editorial，无 glow 无 spin 无 3D。
 
@@ -96,7 +104,8 @@ cd aka-cristi-skills && python3 -m aka_skills update --apply
 
 <a id="quick-start"></a>
 
-## 01 / INSTALL — 安装方法（写明每一步）
+<details>
+<summary><strong>安装方法：写明每一步（MCP / CLI / full_setup）</strong></summary>
 
 ### MCP Server 一行装（想让 AI 直接调用，先装这个）
 
@@ -185,12 +194,12 @@ aka-skills serve        # stdio 方式运行，没有网络监听、不设认证
 ### C. 经典安装：`full_setup`（Codex）
 
 ~~~bash
-# macOS / Linux
+  # macOS / Linux
 git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && python3 -m tools.full_setup --interactive
 ~~~
 
 ~~~powershell
-# Windows · PowerShell
+  # Windows · PowerShell
 git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($LASTEXITCODE -ne 0) { throw "Git clone failed" }; Set-Location aka-cristi-skills; py -3 -m tools.full_setup --interactive
 ~~~
 
@@ -202,6 +211,8 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($
 - **装完之后**：新开一个 Agent 会话，验证规则和 Skill 是不是真的加载了。可选私人 Workspace、真实模型测试分别授权；基础安装不需要额外 GitHub 账号授权。
 - **不熟悉终端？** 将本仓库链接发给具备终端权限的 Agent，请它检查环境、预览安装并在获批后执行对应宿主命令。没有终端权限的 Agent 只能提供指导。
 
+</details>
+
 [完整安装说明](PRODUCT_REFERENCE.md#quick-start) · [安装器源码](tools/full_setup.py) · [CLI 源码](aka_skills/cli.py) · [MCP Server 源码](aka_skills/mcp_server.py) · [历史 Beta 下载](https://github.com/2ndforcecrew/aka-cristi-skills/releases)
 
 > **Runtime V0.4 开发候选（暂未发布）：** 已加入 WorkBuddy/CodeBuddy、Claude、Gemini、OpenCode、Hermes 的**真实 CLI 调用适配器**，并允许在 Dual-Engine 的独立 Git 克隆中，用 Codex 执行 Factory、指定其他宿主执行 Studio / QA。默认不调用模型；只有明确 `--allow-live` 才会尝试真实调用，WorkBuddy / Hermes 还需额外权限确认。**目前仅有合成 CLI 输出与本地 Git/SQLite 测试，不等于真实外部宿主已完成验收，也不是原生父子 Agent 自动调度的全部实现。**
@@ -212,11 +223,13 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($
 
 <a id="visual-design"></a>
 
-## 02 / VISUAL DESIGN — 视觉设计 Skill（重点）
+## 01 / VISUAL DESIGN — 视觉设计 Skill（重点）
 
 **一句话：把一句 brief，变成一件可以交付的作品。** 设计决定有据可查，QA 证据老实写，不把没做过的事写成做过。
 
 这个 Skill 是 **brand-neutral**：不把 AKA.CRISTI 的颜色、Logo 或审美强加给别人的品牌。用客户自己的参考图先行，从参考里提炼原则，不照抄别人的版式和图片。
+
+[Visual Design Skill 全文](skills/visual-design/SKILL.md) · [设计案例索引](skills/visual-design/references/cases/INDEX.md) · [风格索引](skills/visual-design/references/styles/INDEX.md)
 
 ### 工作流程：Brief → Perceive → Reason → Execute → Verify
 
@@ -227,6 +240,21 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($
 | **Reason** | 最多提三个方向，选一个：比清晰度、原创性、品牌契合度、可行性、无障碍。写一份 Design Decision Record（目标 → 证据 → 选择 → 代价）。 |
 | **Execute** | 在原生媒介里做出来。写代码就改最少的文件，照顾 reduced-motion、键盘操作、响应式断点和性能。做静态图就写清尺寸、字体、颜色、导出标准。概念稿不能代替能用的成品。 |
 | **Verify** | 先跑硬检查，再做美学点评。严重问题修好再验，最多两轮自动改。主观的最终决定一定要人来拍板。 |
+
+### 网站专线：6 步 Web Sub-Pipeline
+
+网站 brief 在通用流程之上，再走六步专线；每步都有明确产物，不跳步、不谎报产物。
+
+| 步骤 | 做什么 | 产物 |
+| :--- | :--- | :--- |
+| **1. Brief** | 定交付物、受众、主力设备与视口、性能预算、成功标准 | 一页 web brief 表 |
+| **2. Direction** | 最多三个方向，按清晰度、原创性、品牌契合度、可行性、无障碍选一个 | Design Decision Record（目标 → 证据 → 选择 → 代价） |
+| **3. Components** | 把选定的层级翻成组件清单＋设计 tokens（字阶、间距、色彩角色） | 带角色的组件清单，无名组件不入表 |
+| **4. States** | 每个组件的状态（默认、悬停、焦点、激活、禁用、加载、报错）与键盘路径 | 每组件状态矩阵＋每交互元素键盘路径 |
+| **5. Responsive** | Mobile-first：390px 先设计先验证，再放大到 768 / 1024 / 1440 | 断点计划（360 / 768 / 1024 / 1440），每档写清变什么 |
+| **6. Verify in running build** | 在真实运行的 build 里跑硬检查矩阵、走一遍主旅程、截图 | 带实测值的硬检查矩阵、390px 与 1440px 截图、已修问题清单 |
+
+**中文排版与 mobile-first 硬规则**：中文用全角标点与弯引号；中文正文行高 1.6–1.8；字体回退 PingFang SC、Hiragino Sans GB、Microsoft YaHei、Noto Sans SC、sans-serif；点击目标 ≥ 44px；Web 阈值 LCP < 2.5s、CLS < 0.1——只适用于 running build，静态 Markdown 不测（见 [§05](#status)）。
 
 ### 八种交付物，八套做法
 
@@ -249,9 +277,11 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($
 
 **证据合同**：每一项都记录状态、方法、证据、局限，分开写 `VERIFIED`、`FAILED`、`NOT_RUN`、`SUBJECTIVE_REVIEW`。没有工具就写未跑，不会把没验过的写成过了。
 
-### 设计参考案例（真的在仓库里）
+### 设计参考库（真的在仓库里）
 
-| 案例 | 内容 |
+**47 个设计案例**（`skills/visual-design/references/cases/`）＋ **13 个风格模块**（`skills/visual-design/references/styles/`），另有 16 条用户自选网页研究链接；其中 5 个来源已在 2026-12-01 实查并写成 [web 原则样本](skills/visual-design/references/web-principles-sample.md)，其余仍是未实查的研究线索。
+
+| 风格 | 内容 |
 | :--- | :--- |
 | [Glassmorphism](skills/visual-design/references/styles/glassmorphism.md) | 雾面玻璃 UI，四个子变体 |
 | [Flat Information Graphics](skills/visual-design/references/styles/flat-information-graphics.md) | 扁平信息图、仪表板、HUD 单色 |
@@ -261,21 +291,23 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($
 | [Giant-Type Web Design](skills/visual-design/references/styles/giant-type-web-design.md) | 巨字网页设计，六个子变体 |
 | [Beauty Class 案例](skills/visual-design/references/cases/beauty-class-poster.md) | 美妆海报单案例 |
 
-另外有 [Phase 1 视觉研究](skills/visual-design/references/phase-1-visual-research.md)、[视觉语言批次 01–02](skills/visual-design/references/visual-language-batches-01-02.md) 和 16 条用户自选网页研究链接。
+另外有 [Phase 1 视觉研究](skills/visual-design/references/phase-1-visual-research.md) 和 [视觉语言批次 01–02](skills/visual-design/references/visual-language-batches-01-02.md)。
 
 ### 诚实状态：V0.1，还没过实战验收
 
 本地 Skill 校验只证明文件结构对。真正的验收要三个不同的 brief（网站、海报 / 编辑、品牌系统）＋ 有没有这个 Skill 的 side-by-side 对比 ＋ 可复现的证据 ＋ 独立审查员。**在那之前，V0.1 是已实现、未实战验证。**
 
-目前进度 **1 / 3**：海报 brief 已做（AKA.CRISTI Skills 海报，硬检查过了，绿色细字对比度低于 WCAG AA，已记录为已知限制）。剩下网站和品牌系统两个 brief。
+目前进度 **1 / 3**：海报 brief 已做（AKA.CRISTI Skills 海报，硬检查过了，绿色细字对比度低于 WCAG AA，已记录为已知限制）。网站 brief 就是本次首页重写，正在进行中，证据包见 [field-validation 证据包](docs/visual-design-field-validation-website-20261201.md)，reviewer verdict 待出；品牌系统 brief 待做。
 
-**Creative Web Toolkit 是路线图，还没建成**：滚动动画、爆炸视图、电影转场、Shader、动态字体；按需选用 GSAP、Three.js 等。不要把它当成已经交付的工具箱。
+**Creative Web Toolkit 是候选计划，还没建成**：滚动动画、爆炸视图、电影转场、Shader、动态字体；按需选用 GSAP、Three.js 等。不要把它当成已经交付的工具箱。
 
 ---
 
 <a id="features"></a>
 
-## 03 / FEATURES — 全部功能
+## 02 / WHAT YOU GET — 全部功能总览
+
+一张表列全量能力；细目链到各 skill 目录与文档，不在首页展开。
 
 ### 核心方法
 
@@ -285,23 +317,24 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($
 | **[Verified Change Loop](skills/verified-change-loop/SKILL.md)** | 复现 → 修复 → 回归 → 复核，改完一定要验 | 已有本地安装实现 |
 | **[Feature Journey Map](skills/feature-journey-map/SKILL.md)** | 从用户入口验证完整实际路径 | 已有本地安装实现 |
 | **[Skill Evaluation Gate](skills/skill-evaluation-gate/SKILL.md)** | 评估风险、质量、兼容性及发布证据 | 已有本地安装实现 |
-| **[Visual Design](skills/visual-design/SKILL.md)** | 视觉设计全流程 + QA + 设计参考案例 | V0.1 已实现，未实战验证，见 [§02](#visual-design) |
+| **[Visual Design](skills/visual-design/SKILL.md)** | 视觉设计全流程 + QA + 设计参考案例 | V0.1 已实现，未实战验证，见 [§01](#visual-design) |
 | **[Awwwards Web Design](skills/awwwards-web-design/SKILL.md)** | Awwwards 风格网页方向 + 模式库 + 24 个 SOTD 案例 | V0.1 已实现，未实战验证 |
 | **[interview-me](skills/interview-me/SKILL.md)** | 一次一问、每问附推荐答案，榨需求到 ~95% 信心再开工 | 已实现（PR #63 新增） |
-| **[Vendored skills × 25](vendor/addy-agent-skills/)** | Addy Osmani agent-skills v0.6.18（MIT）全树引入：spec、TDD、code-review、ship 等 25 个工程 skill，补齐原生 6 个之外的生命周期覆盖 | 已合併（PR #66，2026-11-26）；同一安装器、CHEF 路由 + 渐进式载入；真机加载 NOT_RUN，见下 |
+| **[Vendored skills × 25](vendor/addy-agent-skills/)** | Addy Osmani agent-skills 全树引入（上游 pinned revision `e997ac5`，MIT）：spec、TDD、code-review、ship 等 25 个工程 skill，补齐原生 9 个之外的生命周期覆盖 | 已合併（PR #66，2026-11-26）；同一安装器、CHEF 路由 + 渐进式载入；真机加载 NOT_RUN，见下 |
 
 ### Hybrid Agent System（PR #66，已合併）
 
-9 个原生 skill + 25 个 vendored skill 走同一安装器、同一 CHEF 路由表、同一渐进式载入索引（`docs/skill-index.json`，脚本生成）。vendored `interview-me` 是参考（原生优先），永不安装；hooks 默认不接线；上游 Node 校验脚本只作参考。文件级验证已过：测试 521 个全过、原生 evals 9/9 + 18/18、vendor evals 26/26 + 26/26、隔离安装演练 34 个 skill 落盘、wheel 1,122 KB。但**没有一个真机宿主加载过**——7 宿主加载 / 调用一律 NOT_RUN，六道门禁仍 BLOCKED。详见 [去重裁决](docs/dedup-decisions.md) · [载入索引](docs/skill-index.json) · [跨宿主适配](docs/host-adaptation.md) · [导入状态](vendor/addy-agent-skills/IMPORT_STATUS.md)。
+9 个原生 skill + 25 个 vendored skill 走同一安装器、同一 CHEF 路由表、同一渐进式载入索引（`docs/skill-index.json`，脚本生成）。vendored `interview-me` 是参考（原生优先），永不安装；hooks 默认不接线；上游 Node 校验脚本只作参考。文件级验证已过：测试 521 个全过、原生 evals 9/9 + 18/18、vendor evals 26/26 + 26/26、隔离安装演练 34 个 skill 落盘。但**没有一个真机宿主加载过**——7 宿主加载 / 调用一律 NOT_RUN，六道门禁仍 BLOCKED。详见 [去重裁决](docs/dedup-decisions.md) · [载入索引](docs/skill-index.json) · [跨宿主适配](docs/host-adaptation.md) · [导入状态](vendor/addy-agent-skills/IMPORT_STATUS.md)。
 
 ### 训练、标准与验收框架
 
 | 能力 | 做什么 | 状态 |
 | :--- | :--- | :--- |
-| **22 项共享训练规则** | CHEF 调度、审美、设计流程、交付验收 | 随 CHEF Skill 分发 |
-| **12 章全局工作规范** | 沟通、工程、AI 自动化、摄影、电商、安全、测试 | 随 CHEF Skill 分发 |
+| **22 项共享训练规则 + 12 章全局工作规范** | CHEF 调度、审美、设计流程、交付验收；沟通、工程、AI 自动化、摄影、电商、安全、测试 | 随 CHEF Skill 分发；入口见 [共享训练规则](skills/chef-orchestrator/references/shared-training) |
 | **[Evals 框架](evals/run_evals.py)** | 结构 + 路由 44 条（原生 18 + vendored 26），确定性检查、无 LLM、无联网 | 已实现，exit 0 |
 | **[Skill 格式标准](docs/skill-format.md)** | 10 节固定顺序 + SKILL.md / references / scripts / assets 目录结构 | 已实现；evals 强制执行 6 个核心节标题 |
+
+共享训练只讲工作方法，不含私人记忆、固定模板或模型权重。两份训练文档有部分主题重叠，不表示 34 项独立可执行功能。[22 项规则全文](shared-training/rules/TRAINING.md) · [12 章全局规范](shared-training/rules/GLOBAL_WORK_RULES.md) · [Agent 入口](shared-training/AGENTS.md) · [单向同步协议](shared-training/docs/SYNC_PROTOCOL.md)
 
 ### 四个专业角色（Codex 原生 TOML）
 
@@ -359,9 +392,9 @@ Factory 负责工程、稳定性、代码与测试；Studio 负责视觉语言�
 
 ---
 
-<a id="vision"></a>
+<a id="system"></a>
 
-## 04 / SYSTEM — 工作能力架构
+## 03 / SYSTEM — 工作能力架构
 
 ~~~text
                         USER / 目标与创意
@@ -383,98 +416,13 @@ Factory 负责工程、稳定性、代码与测试；Studio 负责视觉语言�
                      VERIFY → DELIVER → LEARN
 ~~~
 
-这是产品架构方向。当前 CHEF 与六个 Skills 已有安装实现，双引擎为实验性运行时，不代表全部厂商 Agent 已自动在线协作。
-
----
-
-<a id="shared-training"></a>
-
-## SHARED TRAINING / 共享训练规则
-
-**34个规则章节：22项共享训练规则 + 12章全局工作规范。** 两份文档有部分主题重叠，不表示34项独立可执行功能。
-
-| 训练内容 | 阅读入口 |
-| --- | --- |
-| CHEF 总指挥、独立判断、设计与工程工作流 | [22项训练规则](shared-training/rules/TRAINING.md) |
-| 摄影、视频、电商、自动化、工程安全与验收 | [12章全局工作规范](shared-training/rules/GLOBAL_WORK_RULES.md) |
-| Agent 阅读指引 | [共享 AGENTS.md](shared-training/AGENTS.md) |
-| Visual Design 设计方法、参考库与 Creative Web Toolkit 规划 | [设计训练章节](shared-training/rules/TRAINING.md) |
-| 单向同步、权限隔离与版本管理规划 | [同步协议](shared-training/docs/SYNC_PROTOCOL.md) |
-
-共享规则已作为 [CHEF Orchestrator 的参考资料](skills/chef-orchestrator/references/shared-training) 随现有 Skill 安装器分发；支持复制该 Skill 的宿主可获得本地参考文件，Agent 调用 CHEF 时按入口阅读适用规则。文件复制并不等于每个宿主已实际加载或具备完整 Visual Design 技术模块。自动后台同步尚未实现；当前更新方式是审查新版源码后，使用受管理安装器升级，保留用户原有配置并拒绝冲突。历史 Beta Release 文件不自动包含本次 Main 变更。
-
----
-
-## 05 / SHARED TRAINING — 共享训练成果
-
-**学习的是工作方法，而不是私人记忆、固定模板或模型权重。**
-
-| 训练体系 | 内容 |
-| :--- | :--- |
-| **22项共享训练规则** | CHEF 调度、独立审美、设计流程、创意技术、交付验收与经验积累 |
-| **12章全局工作规范** | 沟通、工程、AI 自动化、摄影影像、电商营销、安全权限与测试标准 |
-| **Visual Design** | BRIEF → PERCEIVE → REASON → EXECUTE → VERIFY → LEARN |
-| **Continuous Learning** | 经过审核的经验沉淀为规则或 Skill 候选，按证据验证与维护 |
-
-设计方法覆盖品牌视觉、平面海报、插画、包装、商业摄影、电影视觉、电商、网站 UI/UX、3D 与 Motion Design。独立选择字体、色彩、构图和视觉语言，不强制所有客户采用 AKA.CRISTI 品牌风格。
-
-高级 Web 动效、Exploded View、Shader、Creative Web Toolkit 是训练规范和发展方向，不能视为完整交付的工具箱。
-
-**[22项规则全文](shared-training/rules/TRAINING.md)** · **[12章全局规范](shared-training/rules/GLOBAL_WORK_RULES.md)** · [Agent 入口](shared-training/AGENTS.md) · [单向同步协议](shared-training/docs/SYNC_PROTOCOL.md)
-
-两份核心训练 MD 随 CHEF Skill 的 references 目录分发；CHEF 被调用时读取适用章节。共享规则只向用户分发，不回传个人记忆；后台自动同步和跨宿主真实加载仍待验证。
-
----
-
-## 06 / CHEF RUNTIME — 实验性运行（未验证）
-
-### CHEF RUNTIME V0.4 / 从文件配置到真实宿主会话
-
-**新开发：Claude Code、Gemini CLI、OpenCode 的受控 Headless CLI 调用和 Dual-Engine 独立宿主会话交接。** 不再只有文件安装；在用户同意模型调用、完成宿主登录之后，CHEF 可以运行 Factory → Studio → 独立 QA 的任务序列，复用隔离 Git 快照、SQLite 日志、有限重试和恢复框架。
-
-**这里执行的是独立宿主会话，并非已经验证的原生子 Agent Spawn。** WorkBuddy / Hermes 的安全非交互任务接口尚未验收，因此仍不会冒险调用它们；不覆盖原项目，不自动发布或消耗模型额度。
-
-~~~bash
-# 先预检查；不会调用模型
-python3 -m tools.host_runtime --host claude --role qa \
-  --prompt "检查测试项目" --workspace /absolute/trusted/project
-
-# 明确授权后，实验性运行三阶段 Dual-Engine
-python3 -m tools.chef_dual_engine --host claude --kind hybrid \
-  --prompt "提出修复建议并审查用户体验" \
-  --workspace /absolute/trusted/clean-git-project \
-  --db /absolute/private-state/chef.sqlite3 \
-  --authorize-inference
-~~~
-
-详细说明：[跨宿主 Runtime V0.4](docs/HOST_RUNTIME_V04.md) · [真实宿主执行源码](tools/host_runtime.py) · [开发任务 #44](https://github.com/2ndforcecrew/aka-cristi-skills/issues/44)
-
----
-
-### CHEF RUNTIME v0.4 — 真正调用 Agent CLI（开发验证阶段）
-
-过去的通用安装器只能安装规则、Skills 和角色配置。现在增加 **[真实 CLI 会话调度器](tools/chef_runtime_dispatch.py)**：在用户单独授权使用模型额度后，可以通过 **CodeBuddy Code CLI** 或 **Claude Code CLI**，按需调用 Factory → Studio → 独立 QA，或 Research → Coding → QA → Automation 的**只读独立主会话**，记录真实 Session ID、回复摘要与失败原因。
-
-**CodeBuddy Code CLI ≠ WorkBuddy 桌面端原生 Agent。** 目前还不能据此声称 WorkBuddy Expert Team 子 Agent 已被启动；本次验证只覆盖已确认命令行接口的单次模型调用。安全起见，模型调用时不开放文件、终端或 MCP 工具，也不会自动改写项目。
-
-```bash
-# 检查是否安装 CodeBuddy Code CLI（不花费额度）
-python3 -m tools.chef_runtime_dispatch inspect --host codebuddy
-# 只读预览（不调用模型）
-python3 -m tools.chef_runtime_dispatch run --host codebuddy --kind hybrid --project . --objective "检查 CHEF 工作流程"
-# 经明确授权、在隔离测试环境运行真实模型（可能消耗额度）
-python3 -m tools.chef_runtime_dispatch run --host codebuddy --kind hybrid --project . --objective "检查 CHEF 工作流程" --allow-quota
-```
-
-Windows 将 `python3` 替换为 `py -3`。Claude CLI 使用 `--host claude`。统一安装器的 `--test-agents` 会先**另行确认额度调用**，之后测试四个角色，不是安装时偷偷执行。
-
-**[运行机制、权限保护、证据标准及尚未实现的部分](docs/CHEF_RUNTIME_V04.md)** · [跨平台真实调度开发任务](https://github.com/2ndforcecrew/aka-cristi-skills/issues/44)
+这是产品架构方向。当前 CHEF 与 9 个原生 Skills 已有安装实现，双引擎为实验性运行时，不代表全部厂商 Agent 已自动在线协作。
 
 ---
 
 <a id="hosts"></a>
 
-## 07 / COMPATIBILITY — 不限定一个厂牌
+## 04 / COMPATIBILITY — 不限定一个厂牌
 
 **文件装到了，不等于 Agent 真的在用。** 下表按实测状态写，不把「装了文件」写成「已经激活」。
 
@@ -490,7 +438,7 @@ Windows 将 `python3` 替换为 `py -3`。Claude CLI 使用 `--host claude`。�
 
 例如 WorkBuddy 全局安装：将对应系统的安装命令最后一段改为 `py -3 -m tools.full_setup --host workbuddy --scope user --interactive`，macOS / Linux 使用 `python3`。更新已装的 WorkBuddy：`aka-skills update --host workbuddy --apply`（先预览用 `aka-skills update --host workbuddy`）；更新完重启整个 WorkBuddy 应用再验证。
 
-Vendored skills（25 个）与原生 6 个走同一安装器，落盘路径与上表相同；加载 / 调用同样 NOT_RUN，见 [跨宿主适配](docs/host-adaptation.md)。
+Vendored skills（25 个）与原生 9 个走同一安装器，落盘路径与上表相同；加载 / 调用同样 NOT_RUN，见 [跨宿主适配](docs/host-adaptation.md)。
 
 其他平台的参数、目录及加载方式参阅 [跨宿主安装指南](docs/UNIVERSAL_CHEF_SETUP.md)。**MCP 是另一条路**：任何支持 MCP 的宿主都可以用 `aka-skills serve` 直接调用，不用逐个平台适配，见 [MCP Server](#install)。
 
@@ -499,25 +447,36 @@ Vendored skills（25 个）与原生 6 个走同一安装器，落盘路径与�
 <a id="status"></a>
 <a id="verify"></a>
 
-## 08 / REALITY — 真实状态与验收
+## 05 / REALITY — 真实状态与验收
 
 **不把愿景写成已实现，不把文件安装写成真实 Agent 已激活。**
+
+### 已验证
 
 | 项目 | 状态 |
 | :--- | :--- |
 | 共享训练规则公开至 Skills 源码 | 已完成，PR #55 已合并 |
 | 训练 MD 随 CHEF Skill 分发 | 本次源码集成；安装回归见 PR #57 |
-| 核心安装器、34 个可安装 Skills（9 原生 + 25 vendored）、角色文件、CLI、MCP server | 已有本地实现；干净 venv 安装验证通过；wheel 1,122 KB |
+| 核心安装器、34 个可安装 Skills（9 原生 + 25 vendored）、角色文件、CLI、MCP server | 已有本地实现；干净 venv 安装验证通过 |
 | PR #63：借鉴 agent-skills 的 4 项机制 | 已合并（Rationalizations + Red Flags、interview-me、evals 框架、comparison.md） |
 | PR #64：Skill 格式统一 | 已合并（10 节固定顺序、字面标题、格式标准 docs/skill-format.md） |
-| PR #66：Addy Osmani agent-skills 全量引入 + Hybrid Agent System | 已合并（merge 97e4a25，2026-11-26）；vendor 273 文件 + 1 symlink（上游 e997ac5，280 项，排除 6 个）；全树扫描 235 项（180 误报、55 真问题为未 pin 版本 npx，低风险）；六道门禁仍 BLOCKED；真机加载 NOT_RUN |
-| 全量测试 | 521 个全过（31 跳过）；原生 evals：skills 8/8、路由 18/18；vendor evals：frontmatter 26/26、路由 26/26；0 软建议 |
-| Visual Design Skill | V0.1 已实现；实战验收 1 / 3（海报已做，网站和品牌系统待做） |
-| 真实跨宿主端到端验收 | 尚未全部完成 |
-| Visual Design 完整技术 Toolkit | 开发中（路线图，未建成） |
+| PR #66：Addy Osmani agent-skills 全量引入 + Hybrid Agent System | 已合并（merge 97e4a25，2026-11-26）；上游 pinned revision `e997ac5`；全树扫描 235 项（180 误报、55 真问题为未 pin 版本 npx，低风险）；六道门禁仍 BLOCKED；真机加载 NOT_RUN |
+| 全量测试 | 521 个全过（31 跳过）；原生 evals：skills 9/9、路由 18/18；vendor evals：frontmatter 26/26、路由 26/26；0 软建议 |
+| 稳定版 | v1.0.0 已发布（2026-11-28，Latest）；独立用户 UAT 与 Windows 代码签名尚未完成（1.0.0 发布时由 owner 豁免，见 GitHub Release 说明） |
+| 历史 Beta 安装包 | v1.0.0-beta.3／beta.2／beta.1（均为 2026-11-16，Pre-release）已被 v1.0.0 稳定版取代 |
+
+### 未验证 / 待完成
+
+| 项目 | 状态 |
+| :--- | :--- |
+| Visual Design Skill | V0.1 已实现；实战验收 1 / 3（海报已做，网站进行中、品牌系统待做） |
+| Visual Design 完整技术 Toolkit | 开发中（候选计划，未建成） |
+| 真实跨宿主端到端验收 | 尚未全部完成；7 宿主加载 / 调用一律 NOT_RUN |
+| 四角色真实调用验收 | BLOCKED |
+| CHEF RUNTIME V0.4 | 实验性运行，未验证：仅有合成 CLI 输出与本地 Git/SQLite 测试；不是已验证的原生子 Agent 自动调度；WorkBuddy / Hermes 的安全非交互任务接口尚未验收；模型调用须单独授权额度 |
 | 后台自动更新与跨厂商自动调度 | 尚未完成 |
-| 历史 Beta 安装包 | v1.0.0-beta.3 已被 v1.0.0 稳定版取代 |
-| 稳定版 | v1.0.0 已发布；独立用户 UAT 与 Windows 代码签名尚未完成（1.0.0 发布时由 owner 豁免，见 GitHub Release 说明） |
+| Windows 真机验收 | 待完成 |
+| Personal AI Workspace OAuth 实测 | 待完成 |
 
 验证报告应区分 `FILES_VERIFIED`、`PASS`、`FAIL`、`BLOCKED`、`NOT_RUN` 和 `INCONCLUSIVE`。真实模型调用需要宿主、登录、额度及另外授权。
 
@@ -527,7 +486,7 @@ Vendored skills（25 个）与原生 6 个走同一安装器，落盘路径与�
 
 <a id="resources"></a>
 
-## 09 / DOCUMENTATION — 深入了解
+## 06 / DOCUMENTATION — 深入了解
 
 [完整产品参考](PRODUCT_REFERENCE.md) · [全部功能手册](docs/FEATURE_CATALOG.md) · [项目路线图](ROADMAP.md) · [外部用户验收](docs/EXTERNAL_UAT.md) · [反馈问题](https://github.com/2ndforcecrew/aka-cristi-skills/issues)
 
