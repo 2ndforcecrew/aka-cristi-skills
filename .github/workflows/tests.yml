@@ -35,6 +35,26 @@ jobs:
           path: test-results.txt
           retention-days: 30
 
+      - name: Windows real managed Skill ACL fixture (no Codex or model calls)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          # This empty local group is a fixture on a disposable hosted runner,
+          # never an installer action or a modification to an existing group.
+          $ErrorActionPreference = 'Stop'
+          if (Get-LocalGroup -Name 'CodexSandboxUsers' -ErrorAction SilentlyContinue) {
+            throw 'Unexpected pre-existing group; refuse to alter it'
+          }
+          $group = New-LocalGroup -Name 'CodexSandboxUsers' -Description 'Disposable CHEF CI ACL fixture'
+          try {
+            $env:AKA_RUN_WINDOWS_ACL_TEST = '1'
+            python -c "import unittest; suite=unittest.defaultTestLoader.loadTestsFromName('tests.test_windows_skill_acl.WindowsSkillAclTests.test_real_windows_acl_readback_and_rollback'); r=unittest.TextTestRunner(verbosity=2).run(suite); raise SystemExit(0 if r.wasSuccessful() and r.testsRun == 1 and not r.skipped else 1)"
+            if ($LASTEXITCODE -ne 0) { throw 'Real ACL fixture failed or skipped' }
+          } finally {
+            Remove-Item Env:AKA_RUN_WINDOWS_ACL_TEST -ErrorAction SilentlyContinue
+            Remove-LocalGroup -SID $group.SID
+          }
+
       - name: Windows friend bootstrap parse, preview and sandbox install
         if: matrix.os == 'windows-latest'
         shell: pwsh
