@@ -498,7 +498,7 @@ class VendorEvalsFinalStateTests(unittest.TestCase):
         for skill, count in by_skill.items():
             self.assertEqual(count, 1, skill)
 
-    def test_chef_routing_names_all_33_skills(self):
+    def test_chef_routing_names_all_34_skills(self):
         index = json.loads(INDEX_PATH.read_text(encoding="utf-8"))
         chef_text = (
             REPO_ROOT / "skills" / "chef-orchestrator" / "SKILL.md"
@@ -514,9 +514,9 @@ class VendorEvalsFinalStateTests(unittest.TestCase):
         # PHASES coverage lock (WP4 issue 2): every collected skill
         # must carry a non-empty routing phase; a missing entry raises
         # in build_index (see test_missing_phase_raises), this gate
-        # pins the real repo at 34/34.
+        # pins the real repo at 35/35.
         index = build_index(REPO_ROOT)
-        self.assertEqual(len(index["skills"]), 34)
+        self.assertEqual(len(index["skills"]), 35)
         missing = [
             f"{e['source']}/{e['name']}"
             for e in index["skills"]

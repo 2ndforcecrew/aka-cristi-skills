@@ -1,6 +1,6 @@
 # 跨宿主适配（WP3，PR #66）
 
-统一安装器把 8 个原生 skill 与 25 个 vendored skill（Addy Osmani
+统一安装器把 9 个原生 skill 与 25 个 vendored skill（Addy Osmani
 agent-skills，MIT，见 `vendor/addy-agent-skills/`）走同一条安装路径：
 `aka-skills install` / `python -m tools.full_setup` /
 `python -m tools.universal_chef` / `python -m tools.quick_install`。
@@ -59,7 +59,7 @@ WP4 做隔离安装演练（只验文件）；真实宿主加载须另行在真�
 | `vendor/addy-agent-skills/plugin.json`（上游） | vendor 内 | name `agent-skills` v0.6.18，原样不动，只作参考；与我方根 plugin.json 是两个东西，不要混淆。 |
 | `vendor/.../.claude-plugin/plugin.json` | vendor 内 | `commands: ["./.claude/commands", "./commands"]`、`skills: "./skills"` 均在 vendor 内解析通过；以 vendor 目录为插件根时可直接作 Claude 插件。 |
 | `vendor/.../.codex-plugin/plugin.json` | vendor 内 | `skills: "./skills/"` 在 vendor 内解析通过；以 vendor 目录为插件根时可直接作 Codex 插件。 |
-| `vendor/.../.agents/plugins/marketplace.json` | 插件根 | `source.path: "./"` 指插件根目录（即含 `skills/` 的那一级），不是 marketplace.json 所在目录。**决定**：本文件原样保留、只作参考；安装器不注册 marketplace。如需注册，marketplace 源必须指向 `vendor/addy-agent-skills/` 这一级——从本仓根注册会把 `"./"` 解成仓根，把 8 个原生 skill 误当成 agent-skills 插件。 |
+| `vendor/.../.agents/plugins/marketplace.json` | 插件根 | `source.path: "./"` 指插件根目录（即含 `skills/` 的那一级），不是 marketplace.json 所在目录。**决定**：本文件原样保留、只作参考；安装器不注册 marketplace。如需注册，marketplace 源必须指向 `vendor/addy-agent-skills/` 这一级——从本仓根注册会把 `"./"` 解成仓根，把 9 个原生 skill 误当成 agent-skills 插件。 |
 | `vendor/.../.claude-plugin/marketplace.json` | 远程 | source 是 GitHub 远程指针（上游仓），无本地路径问题，只作参考。 |
 
 ## Symlink 裁决
@@ -81,7 +81,7 @@ vendor 内（git mode 120000），供把插件根直接指向 vendor 目录的�
   `../frontend-ui-engineering/SKILL.md`（兄弟 skill）与
   `../../agents/accessibility-auditor.md`（vendor 内 persona）。在 vendor
   内两者都解析通过；单装一个 skill 时会悬空。缓解：安装器默认一次装
-  33 个，兄弟 skill 一定在场。`agents/` persona 不由安装器安装，该引用
+  34 个，兄弟 skill 一定在场。`agents/` persona 不由安装器安装，该引用
   在宿主安装里仍悬空，原因有三：能让 `../../agents/...` 解析的唯一位置
   就是已安装 skills 根的同级 `agents/` 目录，但对 Claude / Gemini /
   OpenCode / WorkBuddy 来说那正是宿主的 **live subagent 发现目录**（放

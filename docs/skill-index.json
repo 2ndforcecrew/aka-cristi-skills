@@ -1,7 +1,7 @@
 {
   "counts": {
-    "installable": 33,
-    "native": 8,
+    "installable": 34,
+    "native": 9,
     "reference_only": 1,
     "vendor": 26
   },
@@ -13,6 +13,16 @@
     "vendor_version": "0.6.18"
   },
   "skills": [
+    {
+      "description": "Design Awwwards-style web pages from a case library of 24 recent Site of the Day winners (2026-09 to 2026-11): pick direction from patterns, not from a single plugin.",
+      "installable": true,
+      "name": "awwwards-web-design",
+      "phase": "Build",
+      "route_note": "Awwwards-style web direction from the case library; general web direction goes to visual-design",
+      "sha256": "ead6874b97ae4918b3d0f4a9e828b76cd15a22808bdd748b4c7bd5020c3b0638",
+      "source": "native",
+      "triggers": "Use when the user wants a site to feel \"cool\", sends an Awwwards reference, or asks for Awwwards-style web design."
+    },
     {
       "description": "Track actual Agent work using portable task events, summarize progress, failures, retries and verification evidence, and require explicit approval for consequential actions.",
       "installable": true,
@@ -29,7 +39,7 @@
       "name": "chef-orchestrator",
       "phase": "Orchestrate",
       "route_note": "",
-      "sha256": "74140a6ad358b64ec1574817778667363acaf46e51254706a11fe32bdeebb418",
+      "sha256": "0383f551b3b60b70ccc8fc70ae96cea9c5ca06cf8994a293a43b829ea24ad2c2",
       "source": "native",
       "triggers": "Use when a task spans research, creative design, programming, automation, or multiple agents, or when the user asks CHEF to own the outcome rather than teach implementation."
     },

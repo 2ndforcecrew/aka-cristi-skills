@@ -27,7 +27,7 @@ where they diverge, and where this repo is simply behind.
 > vendors the full agent-skills tree under `vendor/addy-agent-skills/`
 > (273 files + 1 symlink from upstream e997ac5, 280 entries; 6 files
 > excluded). 25 of its 26 skills install through the same installer as the
-> 8 native skills (vendored `interview-me` stays reference-only; the native
+> 9 native skills (vendored `interview-me` stays reference-only; the native
 > one wins). The coverage gaps named below — no spec, TDD, code-review or
 > ship skill — are now closed by the vendored set *at file level*: the
 > vendored skills are imports, not native skills. They are exempt from this
@@ -47,7 +47,7 @@ where they diverge, and where this repo is simply behind.
 | **Adoption** | 0 stars / 0 forks (public repo, checked 2026-11-26) | 120,411 stars / 12,524 forks (checked 2026-11-26) |
 | **Version** | 1.0.0 (`aka_skills.__version__`) | 0.6.18 (`plugin.json`) |
 | **License** | No LICENSE file in the repo | MIT |
-| **Skills** | 33 installable (8 native + 25 vendored; vendored `interview-me` reference-only) | 26 (25 lifecycle + 1 meta router) |
+| **Skills** | 34 installable (9 native + 25 vendored; vendored `interview-me` reference-only) | 26 (25 lifecycle + 1 meta router) |
 | **Roles / personas** | 4 agent roles (`coding`, `qa`, `research`, `automation`) | 5 review personas (code, test, security, webperf, a11y) |
 | **Entry points** | `aka-skills` CLI (7 commands) + MCP server (7 tools) | 10 slash commands (`/spec` `/plan` `/build` `/test` `/review` `/ship` …) |
 | **Reference material** | 12 global rules, 22 shared-training sections, 58 design cases | 7 reference checklists |

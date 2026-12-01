@@ -69,6 +69,7 @@ the repository generator refreshes them from the canonical sources.
 | "starting a new session" / "output quality is degrading" / "set up rules files for this project" | `context-engineering` | — | a single well-specified change with context already loaded |
 | "touches more than one file" / "too big to land in one step" / "roll out behind a feature flag" | `incremental-implementation` | `test-driven-development` | a single-file change with an obvious shape |
 | "design a poster" / "redesign the visual direction" / "analyse this reference style" / "做海報" / "巨字排版" / "螢光黑底拼貼" | `visual-design` (native) | `frontend-ui-engineering` | engineering implementation only, direction already decided |
+| "make it look Awwwards-level" / "要酷" / "Awwwards-style web design" / "design this site like an award winner" | `awwwards-web-design` (native) | `visual-design` | the brief wants the restrained editorial default (→ visual-design) |
 | "build this page / component" / "implement the layout" / "it needs to look production-quality" | `frontend-ui-engineering` | `visual-design`, `accessibility-engineering` | visual direction is undecided (→ visual-design first) |
 | "design this API" / "define the contract between frontend and backend" | `api-and-interface-design` | `source-driven-development` | the interface already exists and only needs implementing |
 | "verify against the official docs" / "source-cited code, not outdated patterns" | `source-driven-development` | `api-and-interface-design` | the framework is one the team already knows cold |
@@ -175,6 +176,7 @@ status: PLANNED
 - `skill-evaluation-gate` for candidate acceptance.
 - `chef-control-center` for tracking actual Agent work, progress, retries and verification evidence.
 - `visual-design` for design and visual work (posters, landing-page visual direction, typography and layout quality, style extraction from references).
+- `awwwards-web-design` for Awwwards-style web direction from the 24-case SOTD library (loud, award-level sites only — not the restrained default).
 
 ## Codex native Subagents (only where supported and enabled)
 

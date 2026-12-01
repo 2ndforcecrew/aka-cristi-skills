@@ -62,6 +62,7 @@ PHASES = {
     "native/chef-control-center": "Verify",
     "native/skill-evaluation-gate": "Review",
     "native/visual-design": "Build",
+    "native/awwwards-web-design": "Build",
     "vendor/accessibility-engineering": "Review",
     "vendor/api-and-interface-design": "Build",
     "vendor/browser-testing-with-devtools": "Verify",
@@ -105,6 +106,10 @@ ROUTE_NOTES = {
     "native/visual-design": (
         "design direction and style judgement; engineering UI implementation "
         "goes to frontend-ui-engineering"
+    ),
+    "native/awwwards-web-design": (
+        "Awwwards-style web direction from the case library; general web "
+        "direction goes to visual-design"
     ),
     "vendor/frontend-ui-engineering": (
         "engineering UI implementation; design direction goes to visual-design"
