@@ -10,7 +10,9 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
+import threading
 import time
 import tomllib
 import uuid
@@ -348,6 +350,84 @@ def evaluate(rollout, codex_home, started, root_thread, exit_code, completed):
     return result
 
 
+def blocking_stage(events):
+    """Where the session was when evidence stopped (issue #97).
+
+    PRE_SPAWN: no spawn_agent call yet. SPAWNING: spawn calls made, none
+    succeeded yet. CHILD_RUNNING: at least one child spawned successfully.
+    AWAITING_COMPLETION: all four roles spawned, session still running.
+    DONE: a turn.completed event was observed.
+    """
+    attempts, proof = spawn_evidence(events)
+    if any(x.get("type") == "turn.completed" for x in events):
+        return "DONE"
+    if len(proof) >= len(ROLES):
+        return "AWAITING_COMPLETION"
+    if proof:
+        return "CHILD_RUNNING"
+    if any(attempts.values()):
+        return "SPAWNING"
+    return "PRE_SPAWN"
+
+
+def partial_timeout_verdict(result, events, codex_home, started, *,
+                            events_file, descendants_verified_terminated,
+                            alive_pids, stderr_text="", heartbeats=None):
+    """FAIL verdict that keeps everything observed before a timeout (issue #97).
+
+    Fail-closed: ROLE_SELECTED / CHILD_COMPLETED are only set when the child
+    rollout on disk actually proves them; otherwise they stay False.
+    """
+    attempts, proof = spawn_evidence(events)
+    root_thread = next((x.get("thread_id") for x in events
+                        if x.get("type") == "thread.started"), None)
+    stamps = [x.get("timestamp") for x in events
+              if isinstance(x.get("timestamp"), str)]
+    stage = blocking_stage(events)
+    stages = {}
+    for role in ROLES:
+        stages[role] = {"SPAWN_ATTEMPT": attempts[role],
+                        "SPAWN_SUCCESS": role in proof,
+                        "ROLE_SELECTED": False,
+                        "CHILD_COMPLETED": False,
+                        "ROLE_PASS": False}
+    if root_thread is not None:
+        for role, info in proof.items():
+            child = child_assessment(codex_home, role,
+                                     info["child_thread_id"], started,
+                                     root_thread)
+            stages[role].update(child)
+            stages[role]["ROLE_PASS"] = all(
+                stages[role][key] for key in
+                ("SPAWN_ATTEMPT", "SPAWN_SUCCESS", "ROLE_SELECTED",
+                 "CHILD_COMPLETED"))
+    verdict = {**result, "status": "FAIL",
+               "reason": ("Codex session timed out (POSIX process group killed; "
+                          "descendants verified terminated; blocking stage: %s)"
+                          % stage
+                          if descendants_verified_terminated else
+                          "Codex session timed out (POSIX tree unverified; "
+                          "blocking stage: %s)" % stage),
+               "blocking_stage": stage,
+               "descendants_verified_terminated": bool(
+                   descendants_verified_terminated),
+               "alive_pids": list(alive_pids),
+               "root_thread_id": root_thread,
+               "events_observed": len(events),
+               "last_event_at": max(stamps) if stamps else None,
+               "events_file": str(events_file),
+               "rollout_dir": str(Path(codex_home) / "sessions"),
+               "spawn_attempts": attempts,
+               "spawn_successes": {role: info["child_thread_id"]
+                                   for role, info in proof.items()},
+               "role_stages": stages}
+    if stderr_text:
+        verdict["failure_category"] = failure_category(stderr_text)
+    if heartbeats:
+        verdict["last_heartbeat"] = heartbeats[-1]
+    return verdict
+
+
 def failure_category(stderr):
     """Only fixed diagnostic categories may leave local process memory."""
     text = decode_output(stderr).lower()
@@ -363,7 +443,8 @@ def failure_category(stderr):
     return "CLI_NONZERO_UNCLASSIFIED"
 
 
-def run(timeout=600, codex_bin="codex", codex_home=None, role_source=None):
+def run(timeout=600, codex_bin="codex", codex_home=None, role_source=None,
+        events_file=None):
     result = {"checked_at": datetime.now(timezone.utc).isoformat(),
               "status": "NOT_RUN", "invoked": False,
               "roles": {x: "NOT_RUN" for x in ROLES}}
@@ -468,9 +549,11 @@ def run(timeout=600, codex_bin="codex", codex_home=None, role_source=None):
         else:
             try:
                 try:
-                    from tools.chef_dual_engine import ProcessGroupTimeout, run_in_process_group
+                    from tools.chef_dual_engine import (
+                        ProcessGroupTimeout, run_in_process_group)
                 except ModuleNotFoundError:
-                    from chef_dual_engine import ProcessGroupTimeout, run_in_process_group
+                    from chef_dual_engine import (
+                        ProcessGroupTimeout, run_in_process_group)
             except ModuleNotFoundError:
                 # Both import fallbacks failed. ModuleNotFoundError is NOT
                 # an OSError, and ProcessGroupTimeout would be unbound in
@@ -478,21 +561,62 @@ def run(timeout=600, codex_bin="codex", codex_home=None, role_source=None):
                 # a double failure returns FAIL here instead of escaping
                 # run() (or surfacing as UnboundLocalError).
                 return {**result, "status": "FAIL", "reason": "Codex failed to start"}
+            # Issue #97: stream every --json event line to disk as it
+            # arrives, so a timeout kill keeps the evidence instead of
+            # discarding the whole stream. Heartbeats report progress
+            # (elapsed time, events seen, blocking stage) while it runs.
+            events_path = (Path(events_file) if events_file is not None
+                           else Path(tempfile.gettempdir()) / (
+                               "aka-chef-4agents-%s.events.jsonl"
+                               % uuid.uuid4().hex[:12]))
+            events_path.parent.mkdir(parents=True, exist_ok=True)
+            seen_events = []
+            heartbeats = []
+            sink_lock = threading.Lock()
+            events_handle = open(events_path, "a", encoding="utf-8")
+
+            def _sink(line, stream):
+                if stream != "stdout":
+                    return
+                with sink_lock:
+                    events_handle.write(line if line.endswith("\n")
+                                        else line + "\n")
+                    events_handle.flush()
+                    seen_events.extend(json_lines(line))
+
+            def _heartbeat(elapsed, out_lines, err_lines):
+                record = {"type": "_heartbeat",
+                          "elapsed_s": round(elapsed, 1),
+                          "events_observed": len(seen_events),
+                          "blocking_stage": blocking_stage(
+                              list(seen_events)),
+                          "at": datetime.now(timezone.utc).isoformat()}
+                heartbeats.append(record)
+                print(json.dumps(record), file=sys.stderr, flush=True)
+
             try:
-                proc = run_in_process_group(command, wd, timeout, env=probe_env)
+                proc = run_in_process_group(
+                    command, wd, timeout, env=probe_env,
+                    line_sink=_sink, heartbeat_interval=60.0,
+                    on_heartbeat=_heartbeat)
             except ProcessGroupTimeout as exc:
                 # WP-C: the process group was SIGKILLed; report whether
                 # the group was actually observed empty. The tree is
                 # "unverified" only when that verification failed.
-                verified = bool(exc.descendants_verified_terminated)
-                return {**result, "status": "FAIL",
-                        "reason": ("Codex session timed out (POSIX process group killed; "
-                                   "descendants verified terminated)" if verified else
-                                   "Codex session timed out (POSIX tree unverified)"),
-                        "descendants_verified_terminated": verified,
-                        "alive_pids": list(exc.alive_pids)}
+                # Issue #97: keep everything observed before the kill.
+                events_handle.close()
+                return partial_timeout_verdict(
+                    result, list(seen_events), base, started,
+                    events_file=events_path,
+                    descendants_verified_terminated=(
+                        exc.descendants_verified_terminated),
+                    alive_pids=exc.alive_pids,
+                    stderr_text=decode_output(exc.partial_stderr),
+                    heartbeats=heartbeats)
             except OSError:
+                events_handle.close()
                 return {**result, "status": "FAIL", "reason": "Codex failed to start"}
+            events_handle.close()
         events = json_lines(proc.stdout)
         root_thread = next((x.get("thread_id") for x in events
                             if x.get("type") == "thread.started"), None)
@@ -519,7 +643,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not 30 <= args.timeout <= 1800:
         parser.error("--timeout outside allowed 30..1800 seconds")
-    result = run(args.timeout, args.codex_bin, args.codex_home, args.role_source)
+    events_path = None
+    if args.out:
+        events_path = args.out.parent / (args.out.stem + ".events.jsonl")
+    result = run(args.timeout, args.codex_bin, args.codex_home, args.role_source,
+                 events_file=events_path)
     rendered = json.dumps(result, indent=2, ensure_ascii=False) + "\n"
     print(rendered, end="")
     if args.out:
