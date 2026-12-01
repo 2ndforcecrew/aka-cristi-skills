@@ -156,5 +156,35 @@ class WindowsSkillAclTests(unittest.TestCase):
         repair.assert_called_once_with(self.root, [self.name], mode="apply", journal=self.journal)
 
 
+    @unittest.skipUnless(os.name == "nt" and os.environ.get("AKA_RUN_WINDOWS_ACL_TEST") == "1",
+                         "explicit Windows real ACL fixture opt-in required")
+    def test_real_windows_acl_readback_and_rollback(self):
+        # Existing sandbox group only; no group creation or membership changes.
+        # The only mutation targets are in this test's disposable fixture.
+        root, _, paths = windows_skill_acl._inventory(self.root, [self.name])
+        scope = [{"path": p} for p in paths]
+        neighbors = [{"path": str(root)}, {"path": str(self.neighbor)}]
+        backend = windows_skill_acl._backend
+        before = backend("plan", scope)
+        untouched = backend("plan", neighbors)
+        if all(r["before"] == r["after"] for r in before["rows"]):
+            self.skipTest("fixture already has sufficient ACL; no grant exercised")
+        try:
+            result = windows_skill_acl.execute(
+                self.root, [self.name], mode="apply", journal=self.journal)
+            self.assertEqual(result["status"], "ACL_VERIFIED")
+            after = backend("plan", scope)
+            self.assertEqual([r["before"] for r in after["rows"]],
+                             [r["after"] for r in before["rows"]])
+            self.assertEqual(backend("plan", neighbors), untouched)
+        finally:
+            if self.journal.exists():
+                reverted = windows_skill_acl.execute(
+                    self.root, [self.name], mode="rollback", journal=self.journal)
+                self.assertEqual(reverted["status"], "ACL_ROLLED_BACK")
+        self.assertEqual(backend("plan", scope), before)
+        self.assertEqual(backend("plan", neighbors), untouched)
+
+
 if __name__ == "__main__":
     unittest.main()
