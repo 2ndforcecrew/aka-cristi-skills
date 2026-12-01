@@ -10,7 +10,9 @@ import sys
 import tempfile
 import time
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from tools.chef_dual_engine import (
@@ -19,6 +21,10 @@ from tools.chef_dual_engine import (
 )
 from tools.verify_four_agents import (
     blocking_stage,
+    claimed_spawns,
+    disk_spawn_proof,
+    evaluate,
+    main,
     partial_timeout_verdict,
     run,
 )
@@ -209,6 +215,241 @@ class RunTimeoutEvidenceTests(unittest.TestCase):
             text = events_path.read_text(encoding="utf-8")
             self.assertIn("thread.started", text)
             self.assertIn("spawn_agent", text)
+
+
+def _spawn_task_output(call_id, task):
+    return {"type": "response_item", "payload": {
+        "type": "function_call_output", "call_id": call_id,
+        "output": json.dumps({"task_name": "/root/" + task})}}
+
+
+def _spawn_failed_output(call_id):
+    return {"type": "response_item", "payload": {
+        "type": "function_call_output", "call_id": call_id,
+        "output": "collab spawn failed: agent thread limit reached"}}
+
+
+def _write_rollout(home, thread_id, parent, role, task=None,
+                   completed=False, events=None):
+    """Write a synthetic Codex rollout file under home/sessions/."""
+    folder = home / "sessions" / "2026" / "12" / "01"
+    folder.mkdir(parents=True, exist_ok=True)
+    meta = {"id": thread_id,
+            "timestamp": datetime.now(timezone.utc).isoformat()}
+    if parent is not None:
+        spawn = {"parent_thread_id": parent, "agent_role": role}
+        if task is not None:
+            spawn["agent_path"] = "/root/" + task
+        meta["source"] = {"subagent": {"thread_spawn": spawn}}
+    lines = [{"type": "session_meta", "payload": meta}]
+    lines.extend(events or [])
+    if completed:
+        lines.append({"type": "event_msg", "payload": {
+            "type": "task_complete", "turn_id": "t1",
+            "last_agent_message": "done"}})
+    path = folder / (thread_id + ".jsonl")
+    path.write_text("\n".join(json.dumps(x) for x in lines) + "\n",
+                    encoding="utf-8")
+    return path
+
+
+_TASK_FOR_ROLE = {"aka_research": "research", "aka_coding": "coding",
+                  "aka_qa": "qa", "aka_automation": "automation"}
+
+
+def _new_schema_events():
+    events = [{"type": "thread.started", "thread_id": ROOT,
+               "timestamp": "2026-12-01T14:00:00Z"}]
+    for i, role in enumerate(ROLES):
+        call_id = "call-%d" % i
+        events.append(_spawn_call(call_id, role))
+        events.append(_spawn_task_output(call_id, _TASK_FOR_ROLE[role]))
+    return events
+
+
+class ClaimedSpawnsTests(unittest.TestCase):
+    def test_task_name_output_claims_role(self):
+        events = [{"type": "thread.started", "thread_id": ROOT},
+                  _spawn_call("c1", "aka_research"),
+                  _spawn_task_output("c1", "research")]
+        self.assertEqual(claimed_spawns(events), {"aka_research": [
+            {"task_name": "research", "parent_call_id": "c1"}]})
+
+    def test_failed_spawn_string_output_claims_nothing(self):
+        events = [{"type": "thread.started", "thread_id": ROOT},
+                  _spawn_call("c1", "aka_automation"),
+                  _spawn_failed_output("c1")]
+        self.assertEqual(claimed_spawns(events), {})
+
+    def test_old_schema_output_is_not_a_claim(self):
+        events = [{"type": "thread.started", "thread_id": ROOT},
+                  _spawn_call("c1", "aka_research"),
+                  _spawn_output("c1", CHILDREN["aka_research"])]
+        self.assertEqual(claimed_spawns(events), {})
+
+
+class DiskSpawnProofTests(unittest.TestCase):
+    def test_matches_task_name_and_parent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            _write_rollout(home, CHILDREN["aka_research"], ROOT,
+                           "aka_research", "research")
+            proof = disk_spawn_proof(home, ROOT, time.time(),
+                                     {"aka_research": [
+                                         {"task_name": "research",
+                                          "parent_call_id": "c1"}]})
+            self.assertEqual(proof["aka_research"]["child_thread_id"],
+                             CHILDREN["aka_research"])
+            self.assertEqual(proof["aka_research"]["parent_call_id"], "c1")
+
+    def test_rejects_wrong_parent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            _write_rollout(home, CHILDREN["aka_research"],
+                           "ffffffff-6666-4666-8666-666666666666",
+                           "aka_research", "research")
+            proof = disk_spawn_proof(home, ROOT, time.time(),
+                                     {"aka_research": [
+                                         {"task_name": "research",
+                                          "parent_call_id": "c1"}]})
+            self.assertEqual(proof, {})
+
+    def test_rejects_wrong_role(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            _write_rollout(home, CHILDREN["aka_coding"], ROOT,
+                           "aka_coding", "coding")
+            proof = disk_spawn_proof(home, ROOT, time.time(),
+                                     {"aka_research": [
+                                         {"task_name": "research",
+                                          "parent_call_id": "c1"}]})
+            self.assertEqual(proof, {})
+
+    def test_ambiguous_two_children(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            _write_rollout(home, CHILDREN["aka_research"], ROOT,
+                           "aka_research", "research")
+            _write_rollout(home, CHILDREN["aka_coding"], ROOT,
+                           "aka_research", "research")
+            proof = disk_spawn_proof(home, ROOT, time.time(),
+                                     {"aka_research": [
+                                         {"task_name": "research",
+                                          "parent_call_id": "c1"}]})
+            self.assertEqual(proof, {})
+
+    def test_failed_then_retried_spawn_proves_via_disk(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            _write_rollout(home, CHILDREN["aka_automation"], ROOT,
+                           "aka_automation", "automation", completed=True)
+            events = [{"type": "thread.started", "thread_id": ROOT,
+                       "timestamp": "2026-12-01T14:00:00Z"},
+                      _spawn_call("c1", "aka_automation"),
+                      _spawn_failed_output("c1"),
+                      _spawn_call("c2", "aka_automation"),
+                      _spawn_task_output("c2", "automation")]
+            verdict = partial_timeout_verdict(
+                {"status": "NOT_RUN", "invoked": True, "roles": {}},
+                events, home, time.time(),
+                events_file=Path(tmp) / "run.events.jsonl",
+                descendants_verified_terminated=True, alive_pids=[])
+            self.assertEqual(verdict["blocking_stage"], "CHILD_RUNNING")
+            self.assertEqual(verdict["spawn_successes"]["aka_automation"],
+                             CHILDREN["aka_automation"])
+            self.assertTrue(
+                verdict["role_stages"]["aka_automation"]["ROLE_SELECTED"])
+            self.assertTrue(
+                verdict["role_stages"]["aka_automation"]["CHILD_COMPLETED"])
+
+
+class EvaluateDiskProofTests(unittest.TestCase):
+    def test_evaluate_passes_with_new_schema_spawns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            events = _new_schema_events()
+            _write_rollout(home, ROOT, None, None, events=events)
+            for role in ROLES:
+                _write_rollout(home, CHILDREN[role], ROOT, role,
+                               _TASK_FOR_ROLE[role], completed=True)
+            result = evaluate(events, home, time.time(), ROOT, 0, True)
+            self.assertEqual(result["status"], "PASS")
+            self.assertEqual(result["roles"],
+                             {role: "PASS" for role in ROLES})
+            self.assertEqual(result["confirmed_child_threads"], CHILDREN)
+
+
+class EventsFileTests(unittest.TestCase):
+    def test_main_uses_unique_events_file_per_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "report.json"
+            seen = []
+
+            def fake_run(timeout, codex_bin, codex_home, role_source,
+                         events_file=None):
+                seen.append(events_file)
+                return {"status": "PASS"}
+
+            with patch("tools.verify_four_agents.run",
+                       side_effect=fake_run):
+                self.assertEqual(main(["--out", str(out)]), 0)
+                self.assertEqual(main(["--out", str(out)]), 0)
+            self.assertEqual(len(seen), 2)
+            self.assertIsNotNone(seen[0])
+            self.assertIsNotNone(seen[1])
+            self.assertNotEqual(seen[0], seen[1])
+            self.assertTrue(str(seen[0]).endswith(".events.jsonl"))
+            self.assertTrue(str(seen[1]).endswith(".events.jsonl"))
+
+    def test_events_write_errors_reported_in_verdict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            verdict = partial_timeout_verdict(
+                {"status": "NOT_RUN", "invoked": True, "roles": {}},
+                [], Path(tmp), time.time(),
+                events_file=Path(tmp) / "run.events.jsonl",
+                descendants_verified_terminated=True, alive_pids=[],
+                events_write_errors=["disk full"])
+            self.assertEqual(verdict["events_write_errors"],
+                             {"count": 1, "first": "disk full"})
+
+    @unittest.skipUnless(os.name == "posix", "POSIX process group regression")
+    def test_run_fails_when_events_file_unopenable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "probe-home"
+            (home / "agents").mkdir(parents=True)
+            for filename, role in (("research", "aka_research"),
+                                   ("coding", "aka_coding"),
+                                   ("qa", "aka_qa"),
+                                   ("automation", "aka_automation")):
+                (home / "agents" / (filename + ".toml")).write_text(
+                    'name = "%s"\ndescription = "test role"\n'
+                    'developer_instructions = "test"\n' % role,
+                    encoding="utf-8")
+            events_dir = Path(tmp) / "events-dir"
+            events_dir.mkdir()
+
+            def fake_subprocess(cmd, **kwargs):
+                if "--version" in cmd:
+                    return SimpleNamespace(
+                        returncode=0,
+                        stdout=b"codex-cli 0.167.0-alpha.4", stderr=b"")
+                if "login" in cmd:
+                    return SimpleNamespace(returncode=0, stdout=b"",
+                                           stderr=b"")
+                raise AssertionError(
+                    "unexpected subprocess.run call: %r" % (cmd,))
+
+            with patch.dict(os.environ,
+                            {"AKA_CODEX_PROBE_HOME": str(home)}), \
+                 patch("tools.verify_four_agents.shutil.which",
+                       return_value="codex"), \
+                 patch("tools.verify_four_agents.subprocess.run",
+                       side_effect=fake_subprocess):
+                verdict = run(timeout=2, codex_bin="codex",
+                              events_file=events_dir)
+            self.assertEqual(verdict["status"], "FAIL")
+            self.assertIn("could not be opened", verdict["reason"])
+            self.assertEqual(verdict["events_file"], str(events_dir))
 
 
 if __name__ == "__main__":

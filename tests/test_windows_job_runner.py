@@ -397,5 +397,63 @@ class JobObjectTests(unittest.TestCase):
                     run_in_job([sys.executable, "-c", "pass"], tmp, 5, **kwargs)
 
 
+class StreamedJobTests(unittest.TestCase):
+    """Issue #97 parity with the POSIX streamed runner: lines arrive
+    incrementally, heartbeats fire, and a timeout keeps partial output."""
+
+    def test_lines_arrive_before_exit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            seen = []
+            code = (
+                "import sys,time;"
+                "print('line-one',flush=True);time.sleep(0.2);"
+                "print('line-two',flush=True)"
+            )
+            result = run_in_job(
+                [sys.executable, "-c", code], tmp, 10,
+                line_sink=lambda line, stream: seen.append((stream, line)))
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(
+                seen, [("stdout", "line-one\n"), ("stdout", "line-two\n")])
+            self.assertEqual(result.stdout, b"line-one\nline-two\n")
+
+    def test_timeout_keeps_partial_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code = (
+                "import sys,time;"
+                "print('partial-event',flush=True);time.sleep(30)"
+            )
+            with self.assertRaises(JobTimeout) as ctx:
+                run_in_job([sys.executable, "-c", code], tmp, 2,
+                           line_sink=lambda line, stream: None)
+            exc = ctx.exception
+            self.assertTrue(exc.descendants_verified_terminated)
+            self.assertEqual(exc.alive_pids, [])
+            self.assertIn(b"partial-event", exc.partial_stdout)
+
+    def test_nonstreaming_timeout_keeps_partial_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code = (
+                "import sys,time;"
+                "print('partial-event',flush=True);time.sleep(30)"
+            )
+            with self.assertRaises(JobTimeout) as ctx:
+                run_in_job([sys.executable, "-c", code], tmp, 2)
+            exc = ctx.exception
+            self.assertTrue(exc.descendants_verified_terminated)
+            self.assertIn(b"partial-event", exc.partial_stdout)
+
+    def test_heartbeat_fires(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            beats = []
+            code = "import time;time.sleep(3)"
+            with self.assertRaises(JobTimeout):
+                run_in_job([sys.executable, "-c", code], tmp, 2,
+                           heartbeat_interval=0.5,
+                           on_heartbeat=lambda e, o, r: beats.append((e, o, r)))
+            self.assertGreaterEqual(len(beats), 2)
+            self.assertTrue(all(o == 0 and r == 0 for _, o, r in beats))
+
+
 if __name__ == "__main__":
     unittest.main()
