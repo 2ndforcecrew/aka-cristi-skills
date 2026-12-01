@@ -47,7 +47,19 @@ def probe_environment(workspace, *, environ=None):
     safe = {"CODEX_HOME": str(home)}
     for name in ("PATH", "Path", "SystemRoot", "SYSTEMROOT", "WINDIR", "TEMP",
                  "TMP", "TMPDIR", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA",
-                 "COMSPEC", "PATHEXT"):
+                 "COMSPEC", "PATHEXT",
+                 # Egress proxy configuration (Issue #100 / attempt-4, -5):
+                 # the verifier tool builds its subprocess environment
+                 # here, and without these variables the Codex CLI
+                 # cannot reach the model backend at all — every
+                 # attempt-4/5 run died at "workspace routing discovery
+                 # failed", while the identical call with the full
+                 # ambient environment (ladder L4a–L4e, smoke tests)
+                 # connects. These are the host's own egress settings,
+                 # not probe secrets; isolation (dedicated CODEX_HOME,
+                 # no MCP/plugin/hook registrations) is unchanged.
+                 "HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy",
+                 "ALL_PROXY", "all_proxy", "NO_PROXY", "no_proxy"):
         if env.get(name):
             safe[name] = env[name]
     return home, safe
