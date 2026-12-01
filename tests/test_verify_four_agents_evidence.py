@@ -418,6 +418,51 @@ class DiskSpawnProofTests(unittest.TestCase):
             self.assertTrue(
                 verdict["role_stages"]["aka_automation"]["CHILD_COMPLETED"])
 
+    def test_two_meta_records_child_plus_parent_still_proves(self):
+        # Attempt-6 (2026-12-02): a real child rollout carries TWO
+        # session_meta records — its own (ordinal 0) and its parent's
+        # (ordinal 1, embedded as subagent-history context). The old
+        # exactly-one-meta gate rejected every real child rollout, so
+        # no disk proof could ever fire. The parent meta must be
+        # ignored, not treated as ambiguity.
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            path = _write_rollout(home, CHILDREN["aka_research"], ROOT,
+                                  "aka_research", "research")
+            parent_meta = {"id": ROOT,
+                           "timestamp": datetime.now(timezone.utc).isoformat()}
+            with path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(
+                    {"type": "session_meta", "payload": parent_meta}) + "\n")
+            proof = disk_spawn_proof(home, ROOT, time.time(),
+                                     {"aka_research": [
+                                         {"task_name": "research",
+                                          "parent_call_id": "c1"}]})
+            self.assertEqual(proof["aka_research"]["child_thread_id"],
+                             CHILDREN["aka_research"])
+
+    def test_two_spawn_metas_is_ambiguous(self):
+        # Two DIFFERENT spawn-carrying metas in one file cannot be
+        # attributed to one child: fail closed.
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            path = _write_rollout(home, CHILDREN["aka_research"], ROOT,
+                                  "aka_research", "research")
+            other_meta = {"id": CHILDREN["aka_coding"],
+                          "timestamp": datetime.now(timezone.utc).isoformat(),
+                          "source": {"subagent": {"thread_spawn": {
+                              "parent_thread_id": ROOT,
+                              "agent_role": "aka_coding",
+                              "agent_path": "/root/coding"}}}}
+            with path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(
+                    {"type": "session_meta", "payload": other_meta}) + "\n")
+            proof = disk_spawn_proof(home, ROOT, time.time(),
+                                     {"aka_research": [
+                                         {"task_name": "research",
+                                          "parent_call_id": "c1"}]})
+            self.assertEqual(proof, {})
+
 
 class EvaluateDiskProofTests(unittest.TestCase):
     def test_evaluate_passes_with_new_schema_spawns(self):
@@ -428,6 +473,29 @@ class EvaluateDiskProofTests(unittest.TestCase):
             for role in ROLES:
                 _write_rollout(home, CHILDREN[role], ROOT, role,
                                _TASK_FOR_ROLE[role], completed=True)
+            result = evaluate(events, home, time.time(), ROOT, 0, True)
+            self.assertEqual(result["status"], "PASS")
+            self.assertEqual(result["roles"],
+                             {role: "PASS" for role in ROLES})
+            self.assertEqual(result["confirmed_child_threads"], CHILDREN)
+
+    def test_evaluate_passes_when_child_rollouts_carry_parent_meta(self):
+        # Attempt-6 shape: every real child rollout carries its
+        # parent's session_meta as a second record. child_assessment
+        # used to require exactly one meta and returned all-False.
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            events = _new_schema_events()
+            _write_rollout(home, ROOT, None, None, events=events)
+            parent_meta = {"id": ROOT,
+                           "timestamp": datetime.now(timezone.utc).isoformat()}
+            for role in ROLES:
+                path = _write_rollout(home, CHILDREN[role], ROOT, role,
+                                      _TASK_FOR_ROLE[role], completed=True)
+                with path.open("a", encoding="utf-8") as handle:
+                    handle.write(json.dumps(
+                        {"type": "session_meta",
+                         "payload": parent_meta}) + "\n")
             result = evaluate(events, home, time.time(), ROOT, 0, True)
             self.assertEqual(result["status"], "PASS")
             self.assertEqual(result["roles"],

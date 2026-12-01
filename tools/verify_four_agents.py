@@ -245,22 +245,34 @@ def disk_spawn_proof(codex_home, root_thread, started, claimed):
             records = json_lines(path.read_bytes())
         except OSError:
             continue
-        metas = [x.get("payload") for x in records
-                 if x.get("type") == "session_meta"]
-        if len(metas) != 1 or not isinstance(metas[0], dict):
+        # A child rollout carries TWO session_meta records: its own
+        # (ordinal 0) and its parent's (ordinal 1, embedded as
+        # subagent-history context). The old code required exactly one
+        # meta per file, so every real child rollout was rejected and
+        # no disk proof could ever fire (attempt-6). Select the meta
+        # that actually carries a thread_spawn block; require exactly
+        # one such candidate per file, else skip it (fail closed).
+        candidates = []
+        for record in records:
+            if not isinstance(record, dict) or record.get("type") != "session_meta":
+                continue
+            meta = record.get("payload")
+            if not isinstance(meta, dict):
+                continue
+            child_id = meta.get("id")
+            if not isinstance(child_id, str) or not UUID_RE.fullmatch(child_id):
+                continue
+            source = meta.get("source")
+            source = source.get("subagent") if isinstance(source, dict) else None
+            spawn = source.get("thread_spawn") if isinstance(source, dict) else None
+            if not isinstance(spawn, dict):
+                continue
+            candidates.append((child_id, spawn.get("parent_thread_id"),
+                               spawn.get("agent_role", spawn.get("agent_type")),
+                               spawn.get("agent_path")))
+        if len(candidates) != 1:
             continue
-        meta = metas[0]
-        child_id = meta.get("id")
-        if not isinstance(child_id, str) or not UUID_RE.fullmatch(child_id):
-            continue
-        source = meta.get("source")
-        source = source.get("subagent") if isinstance(source, dict) else None
-        spawn = source.get("thread_spawn") if isinstance(source, dict) else None
-        if not isinstance(spawn, dict):
-            continue
-        children.append((child_id, spawn.get("parent_thread_id"),
-                         spawn.get("agent_role", spawn.get("agent_type")),
-                         spawn.get("agent_path")))
+        children.append(candidates[0])
     proof = {}
     for role, claims in claimed.items():
         for claim in claims:
