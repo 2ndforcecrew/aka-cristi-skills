@@ -41,6 +41,26 @@ def _resolve(argv0):
 _REAL_WHICH = shutil.which
 
 
+def _strip_env_prefix(tokens):
+    """Drop a leading ``env`` command and VAR=value assignments.
+
+    Shell-string form only: ``FOO=1 codex exec`` and
+    ``env FOO=1 codex exec`` would otherwise hide the binary behind
+    the assignments. List form cannot carry shell env assignments, so
+    it is never stripped.
+    """
+    i = 0
+    if tokens and tokens[0] == "env":
+        i = 1
+    while i < len(tokens):
+        name, sep, _ = tokens[i].partition("=")
+        if sep and name and name.isidentifier():
+            i += 1
+        else:
+            break
+    return tokens[i:]
+
+
 def _is_real_codex_exec(args):
     """True only for a real-``codex`` invocation whose subcommand is exec.
 
@@ -52,7 +72,7 @@ def _is_real_codex_exec(args):
         tokens = list(args)
     elif isinstance(args, str):
         try:
-            tokens = shlex.split(args)
+            tokens = _strip_env_prefix(shlex.split(args))
         except ValueError:
             return False
     else:

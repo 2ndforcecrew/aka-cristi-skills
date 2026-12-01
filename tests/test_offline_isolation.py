@@ -52,6 +52,23 @@ class TestOfflineIsolation(unittest.TestCase):
             self.assertIsInstance(proc.returncode, int)
 
     @unittest.skipUnless(REAL_CODEX, "Codex CLI not installed")
+    def test_env_prefix_string_form_still_blocked(self):
+        # QA follow-up: "FOO=1 codex exec" must not slip past the
+        # guard. Checked at the predicate level only — never executed
+        # (a real exec would consume model quota).
+        from tools.offline_guard import _is_real_codex_exec
+        self.assertTrue(
+            _is_real_codex_exec("FOO=1 %s exec x" % REAL_CODEX))
+        self.assertTrue(
+            _is_real_codex_exec("env FOO=1 BAR=2 %s exec x" % REAL_CODEX))
+        self.assertFalse(
+            _is_real_codex_exec("FOO=1 %s --version" % REAL_CODEX))
+        self.assertFalse(
+            _is_real_codex_exec("%s --version" % REAL_CODEX))
+        self.assertTrue(
+            _is_real_codex_exec([REAL_CODEX, "exec", "x"]))
+
+    @unittest.skipUnless(REAL_CODEX, "Codex CLI not installed")
     def test_runner_refuses_real_codex(self):
         from tools import chef_dual_engine
         with self.assertRaises(RuntimeError):
