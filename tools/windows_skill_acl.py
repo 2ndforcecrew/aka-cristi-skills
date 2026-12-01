@@ -112,6 +112,14 @@ try {
 """
 
 
+def _powershell_env(exe, request):
+    # The fixed executable is Windows PowerShell 5.1, even when Python
+    # was launched from pwsh 7. Do not inherit incompatible PS7 module
+    # paths or user module overrides. Use only its built-in modules.
+    return {**os.environ, "AKA_ACL_REQUEST": str(request),
+            "PSModulePath": str(exe.parent / "Modules")}
+
+
 def _backend(mode, rows, sid=None):
     if os.name != "nt":
         raise ValueError("Windows only")
@@ -121,11 +129,7 @@ def _backend(mode, rows, sid=None):
         request = Path(tmp) / "request.json"
         request.write_text(json.dumps({"mode": mode, "rows": rows, "sid": sid}),
                            encoding="utf-8")
-        env = {**os.environ, "AKA_ACL_REQUEST": str(request)}
-        # The fixed executable is Windows PowerShell 5.1, even when Python
-        # was launched from pwsh 7. Do not inherit incompatible PS7 module
-        # paths or user module overrides. Use only its built-in modules.
-        env["PSModulePath"] = str(exe.parent / "Modules")
+        env = _powershell_env(exe, request)
         cmd = base64.b64encode(_PS.encode("utf-16-le")).decode("ascii")
         try:
             cp = subprocess.run([str(exe), "-NoProfile", "-NonInteractive",
