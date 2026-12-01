@@ -8,6 +8,10 @@ on:
         description: Independently reviewed commit SHA, required for the CHEF work branch
         required: false
         type: string
+      verify_existing_candidate:
+        description: Independently verify the pinned c27e322 Windows artifact without rebuilding or signing
+        default: false
+        type: boolean
 permissions:
   contents: read
 jobs:
@@ -15,6 +19,7 @@ jobs:
     # The CHEF work branch requires an explicit dispatch tied to the selected revision.
     if: >-
       github.repository == '2ndforcecrew/aka-cristi-skills' &&
+      inputs.verify_existing_candidate != true &&
       (github.ref == 'refs/heads/main' ||
        github.ref == 'refs/heads/feat/chef-six-gates-20261115' ||
        (github.event_name == 'workflow_dispatch' &&
@@ -136,3 +141,33 @@ jobs:
       - name: Record candidate scope
         run: |
           'Built/smoke-tested Windows EXE with GitHub OIDC provenance. No Authenticode certificate, no published release, no production deployment. Independent clean Windows 11 user acceptance and actual host activation remain NOT_RUN.' >> $env:GITHUB_STEP_SUMMARY
+
+  verify-existing-candidate:
+    if: >-
+      github.repository == '2ndforcecrew/aka-cristi-skills' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/fix/chef-resume-diagnostics' &&
+      inputs.verify_existing_candidate == true &&
+      inputs.expected_commit == github.sha
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - name: Verify the existing exact Windows artifact
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $head = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $head -cne $env:GITHUB_SHA) { throw 'Verifier checkout does not match the dispatch SHA' }
+          python .github/scripts/verify_windows_candidate.py
+          exit $LASTEXITCODE
