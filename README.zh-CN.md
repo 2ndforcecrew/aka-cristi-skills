@@ -295,7 +295,7 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($
 
 ### 诚实状态：V0.1，实战验收进行中（2 / 3）
 
-本地 Skill 校验只证明文件结构对。真正的验收要三个不同的 brief（网站、海报 / 编辑、品牌系统）＋ 有没有这个 Skill 的 side-by-side 对比 ＋ 可复现的证据 ＋ 独立审查员。**在那之前，V0.1 是已实现、未实战验证。**
+本地 Skill 校验只证明文件结构对。完整实战验收仍需三个不同的 brief（网站、海报 / 编辑、品牌系统）、有／无 Skill 的对照、可复现证据及独立审查。当前进度为 2 / 3；网站证据的历史对照组和 reviewer 部分独立性等限制已在下方证据包披露。**三项全部通过前，不得宣称 V0.1 已完成完整实战验收。**
 
 目前进度 **2 / 3**：海报 brief 与网站／README brief 均已记录为通过。网站证据包记录了 reviewer PASS 及仓库测试／eval 结果，同时明确列出限制：对照组是历史 README，并非同一 brief 的无 Skill 重做；reviewer 独立性为部分满足；GitHub 线上焦点样式、LCP／CLS 和真实访客 A/B 测试均未执行。品牌系统 brief 仍待完成。详见 [网站实战验收证据包](docs/visual-design-field-validation-website-20261201.md)。
 
