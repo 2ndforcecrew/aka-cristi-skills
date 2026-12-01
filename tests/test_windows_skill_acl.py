@@ -61,6 +61,15 @@ class WindowsSkillAclTests(unittest.TestCase):
             self.root, names if names is not None else [self.name],
             mode=mode, journal=journal, backend=self.backend)
 
+    def test_windows_powershell_module_path_is_child_only(self):
+        exe = self.base / "WindowsPowerShell" / "v1.0" / "powershell.exe"
+        request = self.base / "request.json"
+        with patch.dict(os.environ, {"PSModulePath": "incompatible-pwsh7-modules"}):
+            child = windows_skill_acl._powershell_env(exe, request)
+            self.assertEqual(child["PSModulePath"], str(exe.parent / "Modules"))
+            self.assertEqual(child["AKA_ACL_REQUEST"], str(request))
+            self.assertEqual(os.environ["PSModulePath"], "incompatible-pwsh7-modules")
+
     def test_preview_no_mutation_or_journal(self):
         report = self.run_acl()
         self.assertEqual(report["status"], "PREVIEW")
