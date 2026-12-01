@@ -110,12 +110,19 @@ def _backend(mode, rows, sid=None):
                            encoding="utf-8")
         env = {**os.environ, "AKA_ACL_REQUEST": str(request)}
         cmd = base64.b64encode(_PS.encode("utf-16-le")).decode("ascii")
-        cp = subprocess.run([str(exe), "-NoProfile", "-NonInteractive",
-                             "-EncodedCommand", cmd], env=env, stdin=subprocess.DEVNULL,
-                            capture_output=True, timeout=180, check=False)
+        try:
+            cp = subprocess.run([str(exe), "-NoProfile", "-NonInteractive",
+                                 "-EncodedCommand", cmd], env=env, stdin=subprocess.DEVNULL,
+                                capture_output=True, timeout=180, check=False)
+        except subprocess.TimeoutExpired as exc:
+            raise ValueError("ACL backend timed out; inspect journal before retry") from exc
         if cp.returncode:
             raise ValueError("ACL backend blocked; check group and local permissions")
         return json.loads(cp.stdout.decode("utf-8-sig"))
+
+
+def _walk_error(exc):
+    raise exc
 
 
 def _inventory(root, names):
@@ -134,7 +141,7 @@ def _inventory(root, names):
             raise ValueError("Installed content differs from reviewed checkout")
         hashes[name] = verified["sha256"]
         paths.append(str(target))
-        for folder, dirs, files in os.walk(target, followlinks=False):
+        for folder, dirs, files in os.walk(target, followlinks=False, onerror=_walk_error):
             dirs.sort()
             for child in dirs + sorted(files):
                 p = checked_path(Path(folder) / child)
@@ -159,7 +166,7 @@ def _journal_path(path, root):
 def _validate_rows(rows, paths):
     if not isinstance(rows, list) or len(rows) != len(paths):
         raise ValueError("Incomplete ACL plan")
-    if [row.get("path") for row in rows] != paths:
+    if not all(isinstance(row, dict) for row in rows) or [row.get("path") for row in rows] != paths:
         raise ValueError("ACL plan path mismatch")
     for row in rows:
         if set(row) != {"path", "before", "after"} or not all(
@@ -201,6 +208,8 @@ def execute(root, names, *, mode="preview", journal=None, backend=None):
     if journal is None:
         raise ValueError("Apply needs a new rollback journal")
     p = _journal_path(journal, root)
+    if _inventory(root, names) != (root, hashes, paths):
+        raise ValueError("Installed content changed after preview")
     # Exclusive creation prevents overwriting evidence from an earlier run.
     with p.open("x", encoding="utf-8") as handle:
         json.dump({"version": 1, "root": str(root), "hashes": hashes,
