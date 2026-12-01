@@ -7,7 +7,7 @@ description: Evaluate, design and independently review visual work across illust
 
 ## Overview
 
-Turn a design brief into an intentional, buildable artifact with traceable aesthetic decisions and honest QA evidence. This skill is brand-neutral: never force AKA.CRISTI colors, logos or tastes onto another user's brand. V0.1 is implemented but NOT FIELD-VALIDATED — real acceptance requires at least three varied briefs, side-by-side comparison with and without this skill, reproducible evidence, and an independent reviewer. Field validation 2/3 — poster and website briefs passed, brand system pending.
+Turn a design brief into an intentional, buildable artifact with traceable aesthetic decisions and honest QA evidence. This skill is brand-neutral: never force AKA.CRISTI colors, logos or tastes onto another user's brand. V0.1 is implemented; field validation is IN PROGRESS (2/3): poster and website briefs are recorded as passed, while the brand-system brief is pending. This is not full three-brief field acceptance. The website evidence bundle records its historical-control limitation, partial reviewer independence, and checks not run.
 
 ## When to Use
 Select the production route below for each requested deliverable. Respect the user's supplied assets, likenesses, logo geometry and existing project constraints. For reference works, extract principles rather than copying distinctive layouts or copyrighted imagery. Never claim that a screenshot, browser test, or implementation exists without evidence.
@@ -213,7 +213,7 @@ Analyze each supplied design reference according to its distinctive visual value
 
 **Evidence contract:** each gate records status, method, evidence reference, and limitation. Separate VERIFIED, FAILED, NOT_RUN, and SUBJECTIVE_REVIEW. Do not turn unavailable tools into a passing score.
 
-A passing local Skill validation proves file structure only. Real acceptance requires at least three varied briefs (website, poster/editorial, brand system), side-by-side comparison with/without this skill, reproducible evidence, and an independent reviewer. Until then, report V0.1 as implemented but NOT FIELD-VALIDATED.
+A passing local Skill validation proves file structure only. Real acceptance requires at least three varied briefs (website, poster/editorial, brand system), side-by-side comparison with/without this skill, reproducible evidence, and an independent reviewer. Until all three briefs pass, report field validation as IN PROGRESS (2/3), not fully field-validated.
 
 ### Website field-validation protocol
 
