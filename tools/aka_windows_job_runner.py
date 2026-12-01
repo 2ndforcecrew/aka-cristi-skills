@@ -17,11 +17,22 @@ import ctypes
 import os
 import struct
 import subprocess
+import threading
 import time
 from ctypes import wintypes
 
 if os.name != "nt":
     raise RuntimeError("Windows only")
+
+try:
+    from tools import offline_guard
+except ModuleNotFoundError:  # run as a top-level module
+    import offline_guard
+
+# Forced offline isolation (item 1, 2026-12-01 incident): under a
+# unittest process, spawning the real Codex CLI raises instead of
+# running live and consuming quota. No-op outside unittest.
+offline_guard.install()
 
 _kernel = ctypes.WinDLL("kernel32", use_last_error=True)
 
@@ -143,12 +154,17 @@ class JobTimeout(TimeoutError):
       TerminateJobObject. False means "not verified", never "alive".
     - ``alive_pids`` (list[int]): PIDs still reported in the job at the
       end of the verification window (empty when verified).
+    - ``partial_stdout`` / ``partial_stderr`` (bytes): output captured
+      before the kill (issue #97 parity with the POSIX runner); empty
+      when nothing arrived.
     """
 
     def __init__(self, message):
         super().__init__(message)
         self.descendants_verified_terminated = False
         self.alive_pids = []
+        self.partial_stdout = b""
+        self.partial_stderr = b""
 
 
 def query_job_process_ids(job_handle):
@@ -341,7 +357,8 @@ def _close_job_quietly(job):
 
 
 def run_in_job(command, cwd, timeout, env=None, max_processes=None,
-               job_memory_limit_bytes=None):
+               job_memory_limit_bytes=None, *, line_sink=None,
+               heartbeat_interval=60.0, on_heartbeat=None):
     """Run *command* in a Job Object and return its CompletedProcess.
 
     Race fix (WP-B): the child is created suspended
@@ -363,6 +380,19 @@ def run_in_job(command, cwd, timeout, env=None, max_processes=None,
     reported at the end of the verification window. Cleanup never
     raises, so a failure while reaping the child cannot replace the
     original error.
+
+    Issue #97 (optional streaming, parity with run_in_process_group):
+    when ``line_sink`` or ``on_heartbeat`` is given, stdout/stderr are
+    drained incrementally by reader threads instead of communicate():
+    every line is decoded (UTF-8, replace) and passed to
+    ``line_sink(line, stream)`` as it arrives, and
+    ``on_heartbeat(elapsed_s, out_lines, err_lines)`` fires every
+    ``heartbeat_interval`` seconds, so a timeout kill never loses the
+    event stream. The raised JobTimeout carries ``partial_stdout`` /
+    ``partial_stderr`` (bytes captured so far). Streaming mode always
+    returns bytes. With no streaming requested the original
+    communicate() path runs, with its drained output attached to the
+    timeout exception the same way.
 
     Optional caps, off by default: ``max_processes`` caps
     ActiveProcessLimit, ``job_memory_limit_bytes`` caps JobMemoryLimit.
@@ -413,16 +443,104 @@ def run_in_job(command, cwd, timeout, env=None, max_processes=None,
         except BaseException:
             _terminate_quietly(proc)
             raise
-        try:
-            stdout, stderr = proc.communicate(timeout=timeout)
-        except subprocess.TimeoutExpired as exc:
+        if line_sink is None and on_heartbeat is None:
+            try:
+                stdout, stderr = proc.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired as exc:
+                timeout_exc = JobTimeout("Job-controlled process timed out")
+                timeout_exc.__cause__ = exc
+                verified, alive = _terminate_job_and_verify(job)
+                timeout_exc.descendants_verified_terminated = verified
+                timeout_exc.alive_pids = alive
+                try:
+                    # Reap and drain like subprocess.run does after a
+                    # timeout; also closes the pipes.
+                    stdout, stderr = proc.communicate()
+                except (OSError, ValueError):
+                    stdout, stderr = b"", b""
+                timeout_exc.partial_stdout = (
+                    stdout if isinstance(stdout, bytes) else b"")
+                timeout_exc.partial_stderr = (
+                    stderr if isinstance(stderr, bytes) else b"")
+                raise timeout_exc
+            return subprocess.CompletedProcess(command, proc.returncode, stdout, stderr)
+        # Streaming path (issue #97 parity with run_in_process_group):
+        # reader threads drain stdout/stderr incrementally so a timeout
+        # kill never loses the event stream; on_heartbeat fires every
+        # heartbeat_interval seconds. Streaming mode returns bytes.
+        out_buf = bytearray()
+        err_buf = bytearray()
+        out_lines = []
+        err_lines = []
+        lock = threading.Lock()
+
+        def _reader(stream, buf, lines, name):
+            try:
+                for raw in iter(stream.readline, b""):
+                    with lock:
+                        buf.extend(raw)
+                        lines.append(raw)
+                    if line_sink is not None:
+                        try:
+                            line_sink(raw.decode("utf-8", errors="replace"), name)
+                        except Exception:
+                            pass
+            except (OSError, ValueError):
+                pass
+            finally:
+                try:
+                    stream.close()
+                except Exception:
+                    pass
+
+        readers = [
+            threading.Thread(target=_reader,
+                             args=(proc.stdout, out_buf, out_lines, "stdout"),
+                             daemon=True),
+            threading.Thread(target=_reader,
+                             args=(proc.stderr, err_buf, err_lines, "stderr"),
+                             daemon=True),
+        ]
+        for t in readers:
+            t.start()
+        started = time.monotonic()
+        next_beat = started + heartbeat_interval
+        timed_out = False
+        while True:
+            remaining = timeout - (time.monotonic() - started)
+            if remaining <= 0:
+                timed_out = True
+                break
+            try:
+                proc.wait(timeout=min(1.0, remaining,
+                                      max(0.05, next_beat - time.monotonic())))
+            except subprocess.TimeoutExpired:
+                pass
+            else:
+                break
+            now = time.monotonic()
+            if on_heartbeat is not None and now >= next_beat:
+                with lock:
+                    n_out, n_err = len(out_lines), len(err_lines)
+                try:
+                    on_heartbeat(now - started, n_out, n_err)
+                except Exception:
+                    pass
+                next_beat = now + heartbeat_interval
+        if timed_out:
             timeout_exc = JobTimeout("Job-controlled process timed out")
-            timeout_exc.__cause__ = exc
             verified, alive = _terminate_job_and_verify(job)
             timeout_exc.descendants_verified_terminated = verified
             timeout_exc.alive_pids = alive
+            for t in readers:
+                t.join(timeout=2.0)
+            timeout_exc.partial_stdout = bytes(out_buf)
+            timeout_exc.partial_stderr = bytes(err_buf)
             raise timeout_exc
-        return subprocess.CompletedProcess(command, proc.returncode, stdout, stderr)
+        for t in readers:
+            t.join(timeout=5.0)
+        return subprocess.CompletedProcess(command, proc.returncode,
+                                         bytes(out_buf), bytes(err_buf))
     finally:
         # CloseHandle first: kill-on-close is the backstop that kills any
         # job member still alive; _reap_quietly then reaps the direct

@@ -20,7 +20,7 @@ def _mock_job_runner(fake_cli):
     return patch.dict("sys.modules", {
         "tools.aka_windows_job_runner": SimpleNamespace(
             JobError=RuntimeError, JobTimeout=TimeoutError,
-            run_in_job=lambda command, cwd, timeout, env=None: fake_cli(command, cwd=cwd, env=env))
+            run_in_job=lambda command, cwd, timeout, env=None, **kwargs: fake_cli(command, cwd=cwd, env=env, **kwargs))
     })
 
 
@@ -438,7 +438,7 @@ class TimeoutReportingTests(unittest.TestCase):
         class _JobTimeout(Exception):
             pass
 
-        def raising_job(command, cwd, timeout, env=None):
+        def raising_job(command, cwd, timeout, env=None, **kwargs):
             raise _JobTimeout("simulated job timeout")
 
         def fake_subprocess(cmd, **kwargs):
@@ -477,7 +477,7 @@ class TimeoutReportingTests(unittest.TestCase):
                 self.descendants_verified_terminated = True
                 self.alive_pids = []
 
-        def raising_job(command, cwd, timeout, env=None):
+        def raising_job(command, cwd, timeout, env=None, **kwargs):
             raise _JobTimeout()
 
         def fake_subprocess(cmd, **kwargs):
@@ -514,7 +514,7 @@ class TimeoutReportingTests(unittest.TestCase):
                 self.descendants_verified_terminated = False
                 self.alive_pids = [424242]
 
-        def raising_job(command, cwd, timeout, env=None):
+        def raising_job(command, cwd, timeout, env=None, **kwargs):
             raise _JobTimeout()
 
         def fake_subprocess(cmd, **kwargs):

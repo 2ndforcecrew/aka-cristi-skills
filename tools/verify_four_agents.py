@@ -143,6 +143,114 @@ def spawn_evidence(events):
     return attempts, proof
 
 
+def claimed_spawns(events):
+    """Spawn claims from this build's output shape (issue #97 item 3).
+
+    This build's ``spawn_agent`` returns ``{"task_name": "/root/<task>"}``
+    with no ``success`` field and no ``agent_id``, so spawn_evidence
+    cannot prove it from the events alone. A claim is only a lead: it
+    becomes proof when disk_spawn_proof finds exactly one matching
+    child rollout on disk. Failed spawns (string error outputs) and
+    error outputs never produce a claim.
+    """
+    calls, outputs = {}, {}
+    for event in events:
+        payload = event.get("payload", event)
+        if not isinstance(payload, dict):
+            continue
+        if event.get("type") == "response_item" and isinstance(payload.get("payload"), dict):
+            payload = payload["payload"]
+        call_id = payload.get("call_id")
+        if not isinstance(call_id, str) or not call_id:
+            continue
+        if payload.get("type") == "function_call" and str(payload.get("name", "")).split(".")[-1] == "spawn_agent":
+            args = object_value(payload.get("arguments"))
+            if not args:
+                continue
+            role = args.get("agent_type")
+            if role not in ROLES:
+                continue
+            calls[call_id] = role
+        elif payload.get("type") == "function_call_output":
+            outputs[call_id] = object_value(payload.get("output"))
+    claimed = {}
+    for call_id, role in calls.items():
+        output = outputs.get(call_id)
+        if not output or output.get("error") or output.get("success") is False or output.get("status") not in (None, "success", "completed"):
+            continue
+        if output.get("agent_id"):
+            continue  # old schema: spawn_evidence already proves it
+        task_name = output.get("task_name")
+        if isinstance(task_name, str) and task_name:
+            # The CLI returns "/root/<task>"; store the bare task name
+            # so disk_spawn_proof can match it against agent_path.
+            claimed.setdefault(role, []).append(
+                {"task_name": task_name.removeprefix("/root/"),
+                 "parent_call_id": call_id})
+    return claimed
+
+
+def disk_spawn_proof(codex_home, root_thread, started, claimed):
+    """Match claimed spawns to real child rollouts on disk (issue #97 item 3).
+
+    A claim is proven only when exactly one child rollout in the
+    session window has parent_thread_id == root_thread, agent_role ==
+    role, and agent_path == "/root/<task_name>". Any ambiguity fails
+    closed: no proof for that role.
+    """
+    if not claimed or not UUID_RE.fullmatch(root_thread or ""):
+        return {}
+    folder = Path(codex_home) / "sessions"
+    if not folder.exists():
+        return {}
+    children = []
+    for path in folder.rglob("*.jsonl"):
+        try:
+            if path.stat().st_mtime < started - 120:
+                continue
+        except OSError:
+            continue
+        try:
+            records = json_lines(path.read_bytes())
+        except OSError:
+            continue
+        metas = [x.get("payload") for x in records
+                 if x.get("type") == "session_meta"]
+        if len(metas) != 1 or not isinstance(metas[0], dict):
+            continue
+        meta = metas[0]
+        child_id = meta.get("id")
+        if not isinstance(child_id, str) or not UUID_RE.fullmatch(child_id):
+            continue
+        source = meta.get("source")
+        source = source.get("subagent") if isinstance(source, dict) else None
+        spawn = source.get("thread_spawn") if isinstance(source, dict) else None
+        if not isinstance(spawn, dict):
+            continue
+        children.append((child_id, spawn.get("parent_thread_id"),
+                         spawn.get("agent_role", spawn.get("agent_type")),
+                         spawn.get("agent_path")))
+    proof = {}
+    for role, claims in claimed.items():
+        for claim in claims:
+            task_name = claim.get("task_name")
+            matches = [c for c in children
+                       if c[1] == root_thread and c[2] == role
+                       and (task_name is None
+                            or c[3] == "/root/" + task_name)]
+            if len(matches) != 1:
+                continue
+            proof[role] = {"child_thread_id": matches[0][0],
+                           "parent_call_id": claim["parent_call_id"],
+                           "evidence": "disk"}
+            break
+    counts = {}
+    for info in proof.values():
+        counts[info["child_thread_id"]] = counts.get(info["child_thread_id"], 0) + 1
+    return {role: info for role, info in proof.items()
+            if counts[info["child_thread_id"]] == 1}
+
+
 def parse_spawn_calls(events):
     """Exact named role, paired call ID and structured successful agent_id."""
     return spawn_evidence(events)[1]
@@ -226,10 +334,19 @@ def evaluate(rollout, codex_home, started, root_thread, exit_code, completed):
     if len(metas) != 1 or not isinstance(metas[0], dict) or metas[0].get("id") != root_thread:
         return {**result, "reason": "Root metadata does not identify requested thread"}
     attempts, calls = spawn_evidence(records)
+    claimed = claimed_spawns(records)
+    disk = disk_spawn_proof(codex_home, root_thread, started, claimed)
+    merged = dict(disk)
+    for role, info in calls.items():
+        if role in merged and merged[role]["child_thread_id"] != info["child_thread_id"]:
+            # Old-schema and disk evidence disagree: fail closed.
+            del merged[role]
+            continue
+        merged[role] = info
     for role in ROLES:
         stages = empty[role]
         stages["SPAWN_ATTEMPT"] = attempts[role]
-        info = calls.get(role)
+        info = merged.get(role)
         stages["SPAWN_SUCCESS"] = info is not None
         if info:
             stages.update(child_assessment(codex_home, role, info["child_thread_id"], started, root_thread))
@@ -244,15 +361,22 @@ def evaluate(rollout, codex_home, started, root_thread, exit_code, completed):
     return result
 
 
-def blocking_stage(events):
+def blocking_stage(events, proof=None):
     """Where the session was when evidence stopped (issue #97).
 
     PRE_SPAWN: no spawn_agent call yet. SPAWNING: spawn calls made, none
     succeeded yet. CHILD_RUNNING: at least one child spawned successfully.
     AWAITING_COMPLETION: all four roles spawned, session still running.
     DONE: a turn.completed event was observed.
+
+    ``proof`` (optional) is a merged spawn proof dict, e.g. including
+    disk-proven spawns from disk_spawn_proof; when omitted it is derived
+    from the events alone (the heartbeat path uses events only, so its
+    stage is a lower bound).
     """
-    attempts, proof = spawn_evidence(events)
+    attempts, derived = spawn_evidence(events)
+    if proof is None:
+        proof = derived
     if any(x.get("type") == "turn.completed" for x in events):
         return "DONE"
     if len(proof) >= len(ROLES):
@@ -266,18 +390,32 @@ def blocking_stage(events):
 
 def partial_timeout_verdict(result, events, codex_home, started, *,
                             events_file, descendants_verified_terminated,
-                            alive_pids, stderr_text="", heartbeats=None):
+                            alive_pids, stderr_text="", heartbeats=None,
+                            events_write_errors=None, timeout_note=None):
     """FAIL verdict that keeps everything observed before a timeout (issue #97).
 
     Fail-closed: ROLE_SELECTED / CHILD_COMPLETED are only set when the child
     rollout on disk actually proves them; otherwise they stay False.
+    ``timeout_note`` names the runner that timed out (default: the POSIX
+    process-group wording). ``events_write_errors`` (list of str) is
+    reported, never silently dropped (item 5).
     """
     attempts, proof = spawn_evidence(events)
     root_thread = next((x.get("thread_id") for x in events
                         if x.get("type") == "thread.started"), None)
+    if root_thread is not None:
+        disk = disk_spawn_proof(codex_home, root_thread, started,
+                                claimed_spawns(events))
+        merged = dict(disk)
+        for role, info in proof.items():
+            if role in merged and merged[role]["child_thread_id"] != info["child_thread_id"]:
+                del merged[role]
+                continue
+            merged[role] = info
+        proof = merged
     stamps = [x.get("timestamp") for x in events
               if isinstance(x.get("timestamp"), str)]
-    stage = blocking_stage(events)
+    stage = blocking_stage(events, proof=proof)
     stages = {}
     for role in ROLES:
         stages[role] = {"SPAWN_ATTEMPT": attempts[role],
@@ -295,13 +433,13 @@ def partial_timeout_verdict(result, events, codex_home, started, *,
                 stages[role][key] for key in
                 ("SPAWN_ATTEMPT", "SPAWN_SUCCESS", "ROLE_SELECTED",
                  "CHILD_COMPLETED"))
+    if timeout_note is None:
+        timeout_note = ("POSIX process group killed; descendants verified "
+                        "terminated" if descendants_verified_terminated else
+                        "POSIX tree unverified")
     verdict = {**result, "status": "FAIL",
-               "reason": ("Codex session timed out (POSIX process group killed; "
-                          "descendants verified terminated; blocking stage: %s)"
-                          % stage
-                          if descendants_verified_terminated else
-                          "Codex session timed out (POSIX tree unverified; "
-                          "blocking stage: %s)" % stage),
+               "reason": ("Codex session timed out (%s; blocking stage: %s)"
+                          % (timeout_note, stage)),
                "blocking_stage": stage,
                "descendants_verified_terminated": bool(
                    descendants_verified_terminated),
@@ -319,6 +457,10 @@ def partial_timeout_verdict(result, events, codex_home, started, *,
         verdict["failure_category"] = failure_category(stderr_text)
     if heartbeats:
         verdict["last_heartbeat"] = heartbeats[-1]
+    if events_write_errors:
+        verdict["events_write_errors"] = {
+            "count": len(events_write_errors),
+            "first": events_write_errors[0]}
     return verdict
 
 
@@ -421,24 +563,88 @@ def run(timeout=600, codex_bin="codex", codex_home=None, role_source=None,
                    "-c", "features.multi_agent=true",
                    "-c", "features.unified_exec=false", *overrides, prompt]
         result["invoked"] = True
+        # Issue #97: stream every --json event line to disk as it arrives,
+        # so a timeout kill keeps the evidence instead of discarding the
+        # whole stream. Heartbeats report progress (elapsed time, events
+        # seen, blocking stage) while it runs. Both runners stream.
+        events_path = (Path(events_file) if events_file is not None
+                       else Path(tempfile.gettempdir()) / (
+                           "aka-chef-4agents-%s.events.jsonl"
+                           % uuid.uuid4().hex[:12]))
+        events_path.parent.mkdir(parents=True, exist_ok=True)
+        seen_events = []
+        heartbeats = []
+        sink_errors = []
+        sink_lock = threading.Lock()
+        try:
+            # Item 4: the path is unique per run (main() adds a uuid
+            # suffix); "w" guarantees no stale lines from an earlier
+            # run ever mix into this one. Item 5: an unopenable events
+            # file is a FAIL, not a silent loss of evidence.
+            events_handle = open(events_path, "w", encoding="utf-8")
+        except OSError as exc:
+            return {**result, "status": "FAIL",
+                    "reason": "events file could not be opened: %s: %s"
+                              % (events_path, exc),
+                    "events_file": str(events_path)}
+
+        def _sink(line, stream):
+            if stream != "stdout":
+                return
+            with sink_lock:
+                seen_events.extend(json_lines(line))
+                try:
+                    events_handle.write(line if line.endswith("\n")
+                                        else line + "\n")
+                    events_handle.flush()
+                except OSError as exc:
+                    # Item 5: never silently drop a write failure; record
+                    # it for the verdict (the runner's reader thread must
+                    # not die on a sink error, so it is recorded, not raised).
+                    sink_errors.append(str(exc))
+
+        def _heartbeat(elapsed, out_lines, err_lines):
+            record = {"type": "_heartbeat",
+                      "elapsed_s": round(elapsed, 1),
+                      "events_observed": len(seen_events),
+                      "blocking_stage": blocking_stage(
+                          list(seen_events)),
+                      "at": datetime.now(timezone.utc).isoformat()}
+            heartbeats.append(record)
+            print(json.dumps(record), file=sys.stderr, flush=True)
+
         if os.name == "nt":
             try:
                 try:
                     from tools.aka_windows_job_runner import JobError, JobTimeout, run_in_job
                 except ModuleNotFoundError:
                     from aka_windows_job_runner import JobError, JobTimeout, run_in_job
-                proc = run_in_job(command, wd, timeout, env=probe_env)
+                proc = run_in_job(command, wd, timeout, env=probe_env,
+                                  line_sink=_sink, heartbeat_interval=60.0,
+                                  on_heartbeat=_heartbeat)
+                events_handle.close()
             except JobTimeout as exc:
                 # WP-C: pass WP-B's verification through verbatim. The
                 # field is True only when run_in_job confirmed the job
                 # empty; a mock/older JobTimeout without the attribute
                 # (or a failed verification) reports False, never True.
-                return {**result, "status": "FAIL",
-                        "reason": "Codex session timed out; Windows Job Object closed",
-                        "descendants_verified_terminated": bool(
-                            getattr(exc, "descendants_verified_terminated", False)),
-                        "alive_pids": list(getattr(exc, "alive_pids", None) or [])}
+                events_handle.close()
+                verified = bool(getattr(
+                    exc, "descendants_verified_terminated", False))
+                return partial_timeout_verdict(
+                    result, list(seen_events), base, started,
+                    events_file=events_path,
+                    descendants_verified_terminated=verified,
+                    alive_pids=list(getattr(exc, "alive_pids", None) or []),
+                    stderr_text=decode_output(
+                        getattr(exc, "partial_stderr", b"")),
+                    heartbeats=heartbeats,
+                    events_write_errors=sink_errors,
+                    timeout_note=("Windows Job Object closed; descendants "
+                                  "verified terminated" if verified else
+                                  "Windows Job Object closed; tree unverified"))
             except (OSError, JobError) as exc:
+                events_handle.close()
                 return {**result, "status": "FAIL",
                         "reason": "Windows Job Object setup or process launch failed",
                         "failure_type": type(exc).__name__}
@@ -456,40 +662,8 @@ def run(timeout=600, codex_bin="codex", codex_home=None, role_source=None,
                 # the except clause below, so the import gets its own try:
                 # a double failure returns FAIL here instead of escaping
                 # run() (or surfacing as UnboundLocalError).
+                events_handle.close()
                 return {**result, "status": "FAIL", "reason": "Codex failed to start"}
-            # Issue #97: stream every --json event line to disk as it
-            # arrives, so a timeout kill keeps the evidence instead of
-            # discarding the whole stream. Heartbeats report progress
-            # (elapsed time, events seen, blocking stage) while it runs.
-            events_path = (Path(events_file) if events_file is not None
-                           else Path(tempfile.gettempdir()) / (
-                               "aka-chef-4agents-%s.events.jsonl"
-                               % uuid.uuid4().hex[:12]))
-            events_path.parent.mkdir(parents=True, exist_ok=True)
-            seen_events = []
-            heartbeats = []
-            sink_lock = threading.Lock()
-            events_handle = open(events_path, "a", encoding="utf-8")
-
-            def _sink(line, stream):
-                if stream != "stdout":
-                    return
-                with sink_lock:
-                    events_handle.write(line if line.endswith("\n")
-                                        else line + "\n")
-                    events_handle.flush()
-                    seen_events.extend(json_lines(line))
-
-            def _heartbeat(elapsed, out_lines, err_lines):
-                record = {"type": "_heartbeat",
-                          "elapsed_s": round(elapsed, 1),
-                          "events_observed": len(seen_events),
-                          "blocking_stage": blocking_stage(
-                              list(seen_events)),
-                          "at": datetime.now(timezone.utc).isoformat()}
-                heartbeats.append(record)
-                print(json.dumps(record), file=sys.stderr, flush=True)
-
             try:
                 proc = run_in_process_group(
                     command, wd, timeout, env=probe_env,
@@ -508,7 +682,8 @@ def run(timeout=600, codex_bin="codex", codex_home=None, role_source=None,
                         exc.descendants_verified_terminated),
                     alive_pids=exc.alive_pids,
                     stderr_text=decode_output(exc.partial_stderr),
-                    heartbeats=heartbeats)
+                    heartbeats=heartbeats,
+                    events_write_errors=sink_errors)
             except OSError:
                 events_handle.close()
                 return {**result, "status": "FAIL", "reason": "Codex failed to start"}
@@ -523,10 +698,14 @@ def run(timeout=600, codex_bin="codex", codex_home=None, role_source=None,
             assessment["status"] = "FAIL"
             assessment["failure_category"] = failure_category(proc.stderr)
             assessment["reason"] = "Codex CLI exited unsuccessfully; no runtime PASS is possible"
-        return {**result, **assessment, "invoked": True,
-                "root_thread_id": root_thread, "exit_code": proc.returncode,
-                "agent_completion_observed": completed,
-                "privacy": "No raw rollout or authentication contents copied into report"}
+        final = {**result, **assessment, "invoked": True,
+                 "root_thread_id": root_thread, "exit_code": proc.returncode,
+                 "agent_completion_observed": completed,
+                 "privacy": "No raw rollout or authentication contents copied into report"}
+        if sink_errors:
+            final["events_write_errors"] = {
+                "count": len(sink_errors), "first": sink_errors[0]}
+        return final
 
 
 def main(argv=None):
@@ -541,7 +720,10 @@ def main(argv=None):
         parser.error("--timeout outside allowed 30..1800 seconds")
     events_path = None
     if args.out:
-        events_path = args.out.parent / (args.out.stem + ".events.jsonl")
+        # Item 4: a fresh uuid suffix per run, so two runs with the same
+        # --out never share (or append into) one events file.
+        events_path = args.out.parent / (
+            args.out.stem + "-" + uuid.uuid4().hex[:8] + ".events.jsonl")
     result = run(args.timeout, args.codex_bin, args.codex_home, args.role_source,
                  events_file=events_path)
     rendered = json.dumps(result, indent=2, ensure_ascii=False) + "\n"

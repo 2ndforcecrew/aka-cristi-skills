@@ -14,6 +14,12 @@ import uuid
 from pathlib import Path
 
 from tools import host_runtime
+from tools import offline_guard
+
+# Forced offline isolation (item 1, 2026-12-01 incident): under a
+# unittest process, spawning the real Codex CLI raises instead of
+# running live and consuming quota. No-op outside unittest.
+offline_guard.install()
 
 ROLES = {"factory": "Implement and test the requested change.", "studio": "Review user journey, visual quality and product intent.", "qa": "Independently audit the actual outputs and report concrete evidence."}
 
