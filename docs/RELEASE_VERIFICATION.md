@@ -8,7 +8,7 @@
 
 打包时仅忽略上游 `vendor/addy-agent-skills/.opencode/skills` 中目标为 `../skills/` 的已提交符号链接。CHEF 从实际的 `vendor/addy-agent-skills/skills/` 目录读取技能，该目录完整保留。发现其他符号链接或该链接的目标变化时，打包失败。
 
-`.github/workflows/release-candidate.yml` 仅允许本仓库 `feat/chef-six-gates-20261115` 的 push，以及 `main` 或该分支上的手动运行。固定 SHA 的官方 Actions 对 ZIP 和清单生成 GitHub OIDC / Sigstore SLSA provenance，并保存为 30 天有效的 Actions 候选产物。签名只证明来源，不能替代代码审查、恶意代码扫描或独立验收。签名权限仅存在于此候选 job；无 PR 签名、无 `contents: write`、无发布 Release 或部署步骤。
+公开仓库使用 GitHub 提供的免费 OIDC/Sigstore 来源证明。`.github/workflows/release-candidate.yml` 生成源码 ZIP 和清单，`.github/workflows/windows-gui-candidate.yml` 生成 Windows 候选产物。使用对应工作流明确允许的可信分支和已审查的完整提交。源码与 Windows 候选流程均限产出与验证，正式发布另有完整验收门槛。代码审查、安全检查、干净设备和独立验收均应保留各自的证据。 [GitHub 产物证明文档](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
 
 ## 打包与核验
 
@@ -21,7 +21,7 @@ python -m tools.verify_release ./candidate/aka-cristi-skills-0.3.0-rc.1.zip --ex
 
 核验需要官方 GitHub CLI **2.102.0+**。`gh attestation verify` 必须同时验证仓库 `2ndforcecrew/aka-cristi-skills`、完整工作流 `.github/workflows/release-candidate.yml`、signer digest、source digest 及精确 source ref。工具检查 `gh` 的退出状态与非空 JSON 验证结果，并再次核对 archive digest；不复制原始签名输出或凭据到报告。包被篡改、旧提交、缺失/错误签名、未知输出格式、旧版/缺失 `gh`、工具超时都会关闭安装路径。
 
-开发分支候选的 `--source-ref` 应明确改为 `refs/heads/feat/chef-six-gates-20261115`。
+验证工作分支候选时，`--source-ref` 必须使用工作流允许且独立核对过的完整引用名。
 
 SHA-256 与提交 pin 必须来自独立审查决定或已经验证的候选信息。工作流也对清单生成 attestation。省略 `--bundle` 时由官方 `gh` 查询该制品的 attestation。
 
@@ -50,7 +50,7 @@ Python 3.11+。ZIP 文件上限为 34 MiB，解包内容上限为 32 MiB 与 2,0
 2. 查看安装提示后选择是否同意。终端中使用 `./install-chef.sh --preview` 或 `Install-CHEF.cmd --preview` 可直接预览。启用安装前请使用 Python 3.11 或更新版本以及系统信任的包管理器。
 3. 等待 `FILES_VERIFIED` 并保存安装报告中的 `journal` 路径。登录状态和真实角色激活有各自的验证结果。
 
-Windows 脚本遵守设备的 PowerShell 执行策略。若管理策略阻止启动，请使用经审核的签名安装器或联系管理员。Linux 缺少 Codex CLI 时，按输出提供的官方途径安装该前置依赖，再重试。安装器只在已经具备相应权限时调用支持的系统包管理器。
+发布清单与说明须披露 Windows Authenticode、macOS Developer ID 签名及 Apple 公证的实际状态。这些平台服务可选。安装时保留系统已有的 PowerShell 执行策略、SmartScreen、Gatekeeper 和其他保护。设备策略阻止启动时，该安装路径为 **BLOCKED**，只能采用现有策略允许的安装方式或联系管理员。Linux 缺少 Codex CLI 时，按输出提供的官方途径安装该前置依赖，再重试。安装器只在已经具备相应权限时调用支持的系统包管理器。
 
 ## 安全更新和卸载
 
@@ -75,7 +75,7 @@ python -m tools.installer_lifecycle remove-runtime RUNTIME_NAME
 
 `tests/test_release.py` 验证真实 Git 快照、重复构建、候选摘要、路径边界和解包权限。`tests/test_release_bootstrap.py` 测试脚本契约和 POSIX 启动器。Windows CI 另做 PowerShell 解析、CMD 启动和隔离预览。外部 `gh` 合约测试使用替身，真实签名结果请查阅发布证据。
 
-待验证项目见 [发布交接](CODEX-RELEASE-HANDOFF.md)，包括真实候选的来源证明、签名安装和三平台干净设备验收。
+仍需验证真实候选的来源证明、各平台现有安全策略下的安装体验和三平台干净设备验收。 [发布交接](CODEX-RELEASE-HANDOFF.md)
 
 ## 官方依据（2026-11-15 核对）
 
