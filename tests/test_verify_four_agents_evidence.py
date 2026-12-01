@@ -338,6 +338,17 @@ class DiskSpawnProofTests(unittest.TestCase):
                                           "parent_call_id": "c1"}]})
             self.assertEqual(proof, {})
 
+    def test_claim_with_no_child_on_disk_proves_nothing(self):
+        # QA follow-up: a claim alone, with zero child rollouts on
+        # disk, must not prove a spawn.
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            proof = disk_spawn_proof(home, ROOT, time.time(),
+                                     {"aka_research": [
+                                         {"task_name": "research",
+                                          "parent_call_id": "c1"}]})
+            self.assertEqual(proof, {})
+
     def test_failed_then_retried_spawn_proves_via_disk(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
@@ -377,6 +388,18 @@ class EvaluateDiskProofTests(unittest.TestCase):
             self.assertEqual(result["roles"],
                              {role: "PASS" for role in ROLES})
             self.assertEqual(result["confirmed_child_threads"], CHILDREN)
+
+    def test_evaluate_inconclusive_when_claim_has_no_child(self):
+        # QA follow-up: claims with no child rollout on disk stay
+        # INCONCLUSIVE — a claim alone never passes a role.
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            events = _new_schema_events()
+            _write_rollout(home, ROOT, None, None, events=events)
+            result = evaluate(events, home, time.time(), ROOT, 0, True)
+            self.assertEqual(result["status"], "INCONCLUSIVE")
+            self.assertEqual(result["roles"],
+                             {role: "NOT_VERIFIED" for role in ROLES})
 
 
 class EventsFileTests(unittest.TestCase):
