@@ -111,6 +111,32 @@ class StreamedRunnerTests(unittest.TestCase):
         self.assertIn(b"early2", exc.partial_stdout)
         self.assertTrue(exc.descendants_verified_terminated)
 
+    def test_timeout_kill_prints_no_closed_file_traceback(self):
+        # Issue #100: communicate() left CPython reader threads blocked
+        # on the pipes, and a timeout kill closed them mid-read, so the
+        # threads died with "ValueError: read of closed file" printed
+        # to stderr (threading.excepthook) in every Windows CI run.
+        # All draining now goes through our own reader threads, which
+        # swallow OSError/ValueError. Capture sys.stderr around the
+        # kill: the excepthook writes there.
+        import io
+        prog = ("import sys, time\n"
+                "print('out-line', flush=True)\n"
+                "print('err-line', file=sys.stderr, flush=True)\n"
+                "time.sleep(30)\n")
+        captured = io.StringIO()
+        old_stderr = sys.stderr
+        try:
+            sys.stderr = captured
+            with self.assertRaises(ProcessGroupTimeout):
+                run_in_process_group(
+                    [sys.executable, "-c", prog], tempfile.gettempdir(), 1)
+            # Let any stray daemon reader thread finish printing.
+            time.sleep(0.5)
+        finally:
+            sys.stderr = old_stderr
+        self.assertNotIn("read of closed file", captured.getvalue())
+
 
 class BlockingStageTests(unittest.TestCase):
     def test_pre_spawn(self):

@@ -161,63 +161,19 @@ def _kill_and_verify_process_group(proc, *, verify_timeout=5.0, poll_interval=0.
             return False, _alive_pids(proc)
         time.sleep(poll_interval)
 
-def run_in_process_group(command, cwd, timeout, env=None, *, text=False,
-                         encoding=None, errors=None, verify_timeout=5.0,
-                         poll_interval=0.05, line_sink=None,
-                         heartbeat_interval=60.0, on_heartbeat=None):
-    """Run *command* in its own POSIX process group; return CompletedProcess.
+def _start_pipe_readers(proc, line_sink=None):
+    """Drain proc.stdout/stderr on daemon reader threads (POSIX mirror
+    of aka_windows_job_runner._start_pipe_readers).
 
-    POSIX counterpart of WP-B's run_in_job: the child gets a fresh
-    session (start_new_session=True), so its process-group id equals
-    its pid. On timeout the whole group is SIGKILLed and polled until
-    empty, then a ProcessGroupTimeout is raised carrying
-    descendants_verified_terminated (True only when the group was
-    observed empty) and alive_pids. Raises OSError if the child
-    cannot start. POSIX only; Windows callers must use run_in_job.
-
-    Issue #97 (optional streaming): when ``line_sink`` or
-    ``on_heartbeat`` is given, stdout/stderr are drained incrementally
-    by reader threads instead of communicate(): every line is decoded
-    (UTF-8, replace) and passed to ``line_sink(line, stream)`` as it
-    arrives, and ``on_heartbeat(elapsed_s, out_lines, err_lines)``
-    fires every ``heartbeat_interval`` seconds, so a timeout kill never
-    loses the event stream. The raised ProcessGroupTimeout carries
-    ``partial_stdout`` / ``partial_stderr`` (bytes captured so far).
-    Streaming mode always returns bytes. With no streaming requested
-    the original communicate() path runs unchanged (its drained output
-    is attached to the timeout exception the same way).
+    Returns (out_buf, err_buf, out_lines, err_lines, lock, threads).
+    The reader catches OSError/ValueError itself: after a process-group
+    kill the pipes close while a reader may be mid-read, and the
+    exception must end the thread quietly. CPython's communicate()
+    reader threads do NOT catch it — that is where the "ValueError:
+    read of closed file" noise in CI logs came from (Issue #100).
+    No communicate() call in this module may race with a kill; all
+    draining goes through these threads.
     """
-    if os.name != "posix":
-        raise ValueError("run_in_process_group is POSIX-only")
-    proc = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE, text=text, encoding=encoding,
-                            errors=errors, env=env, start_new_session=True,
-                            # Never inherit stdin: `codex exec` reads stdin
-                            # for additional input, so an inherited open
-                            # pipe stalls the session before any event
-                            # (attempt 1/2/L4 all stalled this way; the
-                            # identical prompt with stdin=/dev/null
-                            # completed in 53 s, see layer-L4-stdin).
-                            stdin=subprocess.DEVNULL)
-    if line_sink is None and on_heartbeat is None:
-        try:
-            stdout, stderr = proc.communicate(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            verified, alive = _kill_and_verify_process_group(
-                proc, verify_timeout=verify_timeout, poll_interval=poll_interval)
-            try:
-                # Reap and drain like subprocess.run does after a timeout;
-                # also closes the pipes (no ResourceWarning on the caller).
-                stdout, stderr = proc.communicate()
-            except (OSError, ValueError):
-                stdout, stderr = b"", b""
-            raise ProcessGroupTimeout(
-                command, timeout,
-                descendants_verified_terminated=verified,
-                alive_pids=alive,
-                partial_stdout=stdout if isinstance(stdout, bytes) else b"",
-                partial_stderr=stderr if isinstance(stderr, bytes) else b"") from None
-        return subprocess.CompletedProcess(command, proc.returncode, stdout, stderr)
     out_buf = bytearray()
     err_buf = bytearray()
     out_lines = []
@@ -251,7 +207,7 @@ def run_in_process_group(command, cwd, timeout, env=None, *, text=False,
             except Exception:
                 pass
 
-    readers = [
+    threads = [
         threading.Thread(target=_reader,
                          args=(proc.stdout, out_buf, out_lines, "stdout"),
                          daemon=True),
@@ -259,8 +215,85 @@ def run_in_process_group(command, cwd, timeout, env=None, *, text=False,
                          args=(proc.stderr, err_buf, err_lines, "stderr"),
                          daemon=True),
     ]
-    for t in readers:
+    for t in threads:
         t.start()
+    return out_buf, err_buf, out_lines, err_lines, lock, threads
+
+
+def _join_readers(threads, timeout):
+    for t in threads:
+        t.join(timeout=timeout)
+
+
+def run_in_process_group(command, cwd, timeout, env=None, *, text=False,
+                         encoding=None, errors=None, verify_timeout=5.0,
+                         poll_interval=0.05, line_sink=None,
+                         heartbeat_interval=60.0, on_heartbeat=None):
+    """Run *command* in its own POSIX process group; return CompletedProcess.
+
+    POSIX counterpart of WP-B's run_in_job: the child gets a fresh
+    session (start_new_session=True), so its process-group id equals
+    its pid. On timeout the whole group is SIGKILLed and polled until
+    empty, then a ProcessGroupTimeout is raised carrying
+    descendants_verified_terminated (True only when the group was
+    observed empty) and alive_pids. Raises OSError if the child
+    cannot start. POSIX only; Windows callers must use run_in_job.
+
+    Issue #97 (optional streaming): when ``line_sink`` or
+    ``on_heartbeat`` is given, stdout/stderr are drained incrementally
+    by reader threads: every line is decoded (UTF-8, replace) and
+    passed to ``line_sink(line, stream)`` as it arrives, and
+    ``on_heartbeat(elapsed_s, out_lines, err_lines)`` fires every
+    ``heartbeat_interval`` seconds, so a timeout kill never loses the
+    event stream. The raised ProcessGroupTimeout carries
+    ``partial_stdout`` / ``partial_stderr`` (bytes captured so far).
+    Streaming mode always returns bytes. With no streaming requested
+    the same reader threads drain the pipes and the result is returned
+    the same way (bytes).
+
+    Issue #100: no path uses communicate() any more. communicate()
+    leaves CPython reader threads blocked on the pipes, and a
+    process-group kill closes them mid-read, printing "ValueError:
+    read of closed file" to stderr. All draining goes through
+    _start_pipe_readers, whose threads catch OSError/ValueError
+    themselves.
+    """
+    if os.name != "posix":
+        raise ValueError("run_in_process_group is POSIX-only")
+    proc = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, text=text, encoding=encoding,
+                            errors=errors, env=env, start_new_session=True,
+                            # Never inherit stdin: `codex exec` reads stdin
+                            # for additional input, so an inherited open
+                            # pipe stalls the session before any event
+                            # (attempt 1/2/L4 all stalled this way; the
+                            # identical prompt with stdin=/dev/null
+                            # completed in 53 s, see layer-L4-stdin).
+                            stdin=subprocess.DEVNULL)
+    # Both paths drain through _start_pipe_readers, never through
+    # communicate(): communicate() leaves CPython reader threads
+    # blocked on the pipes, and a process-group kill closes them
+    # mid-read, printing "ValueError: read of closed file" (Issue
+    # #100).
+    out_buf, err_buf, out_lines, err_lines, lock, readers = (
+        _start_pipe_readers(proc, line_sink))
+    if line_sink is None and on_heartbeat is None:
+        try:
+            proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            verified, alive = _kill_and_verify_process_group(
+                proc, verify_timeout=verify_timeout, poll_interval=poll_interval)
+            _join_readers(readers, 2.0)
+            raise ProcessGroupTimeout(
+                command, timeout,
+                descendants_verified_terminated=verified,
+                alive_pids=alive,
+                partial_stdout=_normalize_crlf(bytes(out_buf)),
+                partial_stderr=_normalize_crlf(bytes(err_buf))) from None
+        _join_readers(readers, 5.0)
+        return subprocess.CompletedProcess(command, proc.returncode,
+                                           _normalize_crlf(bytes(out_buf)),
+                                           _normalize_crlf(bytes(err_buf)))
     started = time.monotonic()
     next_beat = started + heartbeat_interval
     timed_out = False
@@ -288,16 +321,14 @@ def run_in_process_group(command, cwd, timeout, env=None, *, text=False,
     if timed_out:
         verified, alive = _kill_and_verify_process_group(
             proc, verify_timeout=verify_timeout, poll_interval=poll_interval)
-        for t in readers:
-            t.join(timeout=2.0)
+        _join_readers(readers, 2.0)
         raise ProcessGroupTimeout(
             command, timeout,
             descendants_verified_terminated=verified,
             alive_pids=alive,
             partial_stdout=_normalize_crlf(bytes(out_buf)),
             partial_stderr=_normalize_crlf(bytes(err_buf)))
-    for t in readers:
-        t.join(timeout=5.0)
+    _join_readers(readers, 5.0)
     return subprocess.CompletedProcess(command, proc.returncode,
                                        _normalize_crlf(bytes(out_buf)),
                                        _normalize_crlf(bytes(err_buf)))
@@ -325,7 +356,20 @@ def run_codex(role, prompt, workspace, timeout=300, *, sandbox="read-only"):
                            capture_output=True, timeout=10, check=False,
                            stdin=subprocess.DEVNULL)
         process.kill()
-        process.communicate()
+        # wait() + close, never communicate(): communicate() leaves
+        # CPython reader threads blocked on the pipes, and the kill
+        # above closes them mid-read, printing "ValueError: read of
+        # closed file" (Issue #100).
+        try:
+            process.wait(timeout=10)
+        except Exception:
+            pass
+        for stream in (process.stdout, process.stderr):
+            try:
+                if stream is not None:
+                    stream.close()
+            except Exception:
+                pass
     try:
         process = subprocess.Popen(cmd, cwd=workspace, stdout=subprocess.PIPE,
                                    stderr=subprocess.PIPE, text=True,
