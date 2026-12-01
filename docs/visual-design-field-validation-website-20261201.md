@@ -1,5 +1,8 @@
 # Visual Design Skill — Website Field Validation: Homepage Rewrite (2026-12-01)
 
+> **Audit correction — 2026-12-02:** This bundle is classified `PARTIAL_EVIDENCE / NOT_FIELD_VALIDATED`, not a strict website field-validation pass. It records a reviewer PASS for the README documentation redesign only. The control is historical rather than a same-brief no-skill reproduction; reviewer independence is partial; the deliverable is static Markdown rather than a running website; GitHub live focus styling, LCP/CLS and real-visitor A/B checks are NOT_RUN; and no Visual Design Skill runtime invocation is evidenced. Overall strict field-validation status remains 0/3. See [the full evidence audit](visual-design-skill/reviews/2026-12-02-field-validation-evidence-audit.md).
+
+
 Evidence bundle for the website brief of the Visual Design Skill's
 field validation (brief 2 of 3: poster/editorial done, website = this
 case, brand system pending). Written by Implementer C (Skill) on the
@@ -227,8 +230,7 @@ Rendered HTML sources in the same directory: `a.html` (old README),
   Impl A DDR is in Appendix A and the clean-venv verification record
   in Appendix B.
 - Skill status: `skills/visual-design/SKILL.md` `## Verification`
-  records this brief as passed and field validation as 2/3
-  (poster and website briefs passed, brand system pending).
+  records a reviewer PASS for the README redesign only. Following the 2026-12-02 audit, this bundle is PARTIAL_EVIDENCE / NOT_FIELD_VALIDATED and does not count toward the three-brief acceptance gate.
 - Test/evals status at time of writing: full suite 521 passed,
   skipped=31; both evals exit 0 (verifier re-ran independently,
   2026-12-01).
