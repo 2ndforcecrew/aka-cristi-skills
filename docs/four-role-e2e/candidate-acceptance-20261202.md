@@ -288,3 +288,13 @@ cristi 在主聊天授权 ST 按判断决定 §10.10 的拍板项。以下决定
 - 命令：`py -m tools.quick_install --apply --codex-home C:\chef-clean\codex --skills-root C:\chef-clean\skills`（在 6d589ae 已装的同一隔离目录上升级验证）。
 - 结果：**status FILES_VERIFIED，applied true，rules PASS，四角色全 PASS，34/34 skills 全 PASS，agent_activation NOT_RUN**（设计如此）。
 - 结论：**B-09 的 Windows 一半在最终 SHA 上闭环**（升级路径）。macOS 一半仍为 NOT_RUN（1686407 的 PASS 不转移），待 cristi 在 Mac 上重验。A-01 的 2 项 UNCONFIRMED 仍未查（须另跑同步备份查生成文件实际 ACL，不阻塞，随后续真机步骤一并查）。
+
+## 13. Windows 四角色 L4 真跑 PASS（最终 SHA，2026-12-02 17:25，cristi 本人）
+
+- 证据 commit **ba693bb**（cristi 亲手提交，已核实远程分支）：`docs/four-role-e2e/live-probe-windows-1dc8aac.json`（62 行）＋ `live-probe-windows-1dc8aac-e510d317.events.jsonl`（8 行）。
+- 命令：`py -m tools.verify_four_agents --timeout 600 --codex-bin "$env:APPDATA\npm\codex.cmd" --codex-home C:\chef-clean\codex --out docs\four-role-e2e\live-probe-windows-1dc8aac.json`（probe home 单独登录，`AKA_CODEX_PROBE_HOME=C:\chef-clean\codex`）。
+- 结果：**status PASS，exit 0**；四角色全 PASS，每角色五阶段全 true；`agent_completion_observed: true`；`role_configuration: EXISTING_HOST_INSTALLATION`。
+- 根 thread `01a23606-718a-76f1-b243-5d55c273d467`；子 thread research `01a23606-be12-7ff2-a316-470d2575c871`、coding `01a23606-c7dd-7440-9644-ded7bc1a6ada`、qa `01a23606-d1be-7ca3-bbf6-9bec5511ac72`、automation `01a23607-1418-7cf0-8d93-1e34541d3a7a`；checked_at 2026-12-02T09:12:00Z。
+- **codex-cli 0.167.0**（Windows npm 版；Linux 用 0.164.0-alpha.9，两边都 PASS，版本不同已记录）。
+- 前置曲折（已解决，记入经验）：`where codex` 无结果（npm 目录不在 PATH）、probe home 未设变量（NOT_RUN）、npm codex.cmd 调不到 node（Windows 机原无 node，已用 winget 装 Node.js LTS 26.14.0）；`python` 是应用商店空壳，须用 `py`。
+- 结论：**第三步的四角色真实协作部分在最终 SHA 上闭环**。仍未做：CHEF 自然触发、工作区隔离、C-01／C-02／C-03（超时后代全灭真机证据）、B-05 剩余（物理真机 kill＋恢复）、macOS 最终 SHA 重验、A-01 的 2 项 UNCONFIRMED。
