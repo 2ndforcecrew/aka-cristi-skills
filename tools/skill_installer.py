@@ -98,14 +98,18 @@ def load_state(root):
     return obj
 
 
+def _write_state(handle, state):
+    json.dump(state, handle, indent=2, sort_keys=True)
+    handle.write("\n")
+
+
 def persist(root, state):
     folder = checked(root / STATE)
     folder.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix="state-", dir=folder)
     try:
         with os.fdopen(fd,"w",encoding="utf-8") as f:
-            json.dump(state,f,indent=2,sort_keys=True)
-            f.write("\n")
+            _write_state(f, state)
         os.replace(tmp,folder/"state.json")
     finally:
         if os.path.exists(tmp):
@@ -148,7 +152,8 @@ def inspect(source, target="directory", root=None):
             "sha256":info["sha256"],"files":info["files"]}
 
 
-def install(source,target="directory",root=None,apply=False):
+def install(source, target="directory", root=None, apply=False, *, prepare=None):
+    """Install a skill; a transaction may journal the stashed files before publishing."""
     plan=inspect(source,target,root)
     if not apply or plan["action"]=="already_installed":
         return {**plan,"applied":False}
@@ -171,11 +176,33 @@ def install(source,target="directory",root=None,apply=False):
             raise InstallError("source changed during copy")
         if target_path.exists():
             saved=backup_dir/(info["name"]+"-"+uuid.uuid4().hex)
+        state["installed"][info["name"]] = {
+            "sha256": info["sha256"], "backup": saved.name if saved else None,
+        }
+        if prepare is not None:
+            state_stage = stage / "prepared-state.json"
+            with os.fdopen(os.open(state_stage, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600),
+                           "w", encoding="utf-8") as handle:
+                _write_state(handle, state)
+                handle.flush()
+                os.fsync(handle.fileno())
+            validate = prepare(stage, saved)
+            if not callable(validate):
+                raise InstallError("Invalid skill transaction validator")
+            if saved is not None:
+                validate("backup")
+                os.replace(target_path, saved)
+            validate("publish")
+            os.replace(stage / info["name"], target_path)
+            validate("state")
+            os.replace(state_stage, folder / "state.json")
+            stage.rmdir()
+            return {**plan, "applied": True, "backup": saved.name if saved else None,
+                    "activation": "NOT_RUN"}
+        if saved is not None:
             os.replace(target_path,saved)
         try:
             os.replace(stage/info["name"],target_path)
-            state["installed"][info["name"]]={"sha256":info["sha256"],
-                "backup": saved.name if saved else None}
             persist(destination,state)
         except Exception:
             if target_path.exists():
@@ -184,7 +211,8 @@ def install(source,target="directory",root=None,apply=False):
                 os.replace(saved,target_path)
             raise
     finally:
-        shutil.rmtree(stage,ignore_errors=True)
+        if prepare is None:
+            shutil.rmtree(stage,ignore_errors=True)
     return {**plan,"applied":True,"backup":saved.name if saved else None,
             "activation":"NOT_RUN"}
 
