@@ -67,6 +67,8 @@
 
 ## 8. 剩余 BLOCKED／未验证项（诚实记录，不标完成）
 
+> 本节为 35de468 时点的记录；现状以第 9–10 节为准。
+
 - 干净 Windows 安装：cristi 正在真机上验证中（2026-12-02）；CI 三平台 test job 已过，但不是用户旅程验收。Windows 真机验证已暂停，等新 SHA（见第 9 节）。
 - macOS 真机证据不转移：第 7 节的 macOS PASS 锚定 1686407；新 SHA 6e816f2 改了安装器代码（#105 journaling＋6 个新测试），须在 Mac 真机上重验才算数。
 - `.github/workflows/tests.yml` 的 ACL fixture 步骤：已由 CHEF 在 2c51a2c 补推（本 token 无 `workflow` scope，之前推不上去）；7db4bfd 另加 macOS 隔离干净安装验收门。候选分支 CI 在最新 head 1686407 上全绿。
@@ -155,3 +157,112 @@
 - C-07：完整范围重扫＋可安装产物精确重扫未在 6e816f2 上闭环（根整扫 coverage 0.0%，分目录口径不一，无统一“完整范围”定义）。
 - C-08：独立安全复核签字与外部 UAT 缺失。
 - C-09：Issue #31 本身自 2026-11-24 triage 后无状态变更记录。
+
+## 10. 第二步安全门禁 — 逐项结论（SHA 1dc8aac，2026-12-02）
+
+### 10.1 锚定与方法
+
+- 代码 SHA **1dc8aac**（`1dc8aace5c858da13671067d85cbc2cd30e50831`；fixer commit，基底 6d589ae，代码同 6e816f2＋B-04 的 pin）。分支现 head **08c6e3a**（docs-only 证据 commit，代码仍为 1dc8aac）。
+- 流程：researcher A（A 类扫描复核）＋ researcher B（B 类覆盖＋C 类 Issue #31）并行调研 → fixer 修真实问题（B-04 pin＋C-04／C-05 证据产物）→ verifier 独立复核＋L4 clean／hybrid 重跑 → 独立 reviewer 逐项审计＋Linux 6 步重跑，总体 verdict **FIX_WITH_COMMENTS**（本轮独立安全复核签字，见 10.8）。
+- 分项核查时点（各 agent 交付时间，北京时间）：researchers 约 15:15–15:48；fixer 约 15:48–16:07；verifier 约 16:07–16:17；reviewer 约 16:20 起、交付于 16:27:44（reviewer 报告原文末尾写 17:30，疑为笔误，按交付时间）。Issue #31 的评论（15:27 CST）早于草案时点却未被草案采纳——草案引用的 researcher-B 数据滞后，终版已按 reviewer 的独立查询订正（见 10.4 C-09）。
+- 本轮结论：A 类 0 REAL；唯一代码修复为 B-04 的 pin；其余全部是证据、书面定义与书面结论。未合 main、未 tag、未发布。
+
+### 10.2 A 类结论（researcher A 调研、reviewer 逐项审计确认）
+
+| 项 | 结论 | 证据 |
+|---|---|---|
+| A-01 | CLOSED（75 FP）＋ 2 项 UNCONFIRMED（同源：`tools/workspace_sync.py` Windows 模式归一化 `0o666`，#22 TM1 :182／#74 TM3 :185）——关闭条件：Windows 真机跑同步备份查生成文件实际 ACL；POSIX 路径 0o600 且 fail-closed。**不阻塞发布**（见 10.9），记为已知未确认项，随 B-09 真机验证时一并查 | 77 行全表 file:line＋源码依据（researcher-A.md §A-01）；reviewer 抽查 10 条与源码逐行相符 |
+| A-02 | CLOSED（109 条 .pyc 不计入） | 干净 clone tracked .pyc=0、无 .pyc 文件；重扫 77 条与工作区非 .pyc 集合指纹一致；工作区 54 个 .pyc 全部 timestamp 制、mtime+size 与 .py 吻合；reviewer 自已全新 clone 核实 `git ls-files \| grep .pyc`＝0 |
+| A-03 | CLOSED（3 条 AST4 全部 FP） | windows_release_acceptance.py :28（固定 `git -C rev-parse HEAD`）、:43（固定 quick_install argv，tempdir 路径）、:83（`-c` 脚本为文件内嵌固定字面量，参数走 sys.argv）；argv 固定、无 shell、无不可信输入注入 |
+| A-04 | CLOSED（其余 4 文件重扫 0 发现） | install_transaction／skill_installer／chef_global_rules／codex_subagents 单文件 JSON：0 issues、score 0、覆盖率 100% |
+| A-05 | CLOSED（skills/ 10 条全部 FP），附订正：新鲜扫描仍有 1 条 AE1（chef-orchestrator SKILL.md:47，5 处引用真实存在＋零宽字符 0），并非 9.6 所写的“无 AE1” | scan-skills.json 恰好 10 条；reviewer 核实 5 处引用文件真实存在（skill-index.json 22,454 B、dedup-decisions.md 15,991 B），零宽／Cf 字符 0 |
+| A-06 | CLOSED（书面接受残留） | clean engine（pristine source @ 89e9087）重扫 partial 仍在（扫描器 span 限制）；hardening-patterns.md 新见 6 条全部 FP（SSRF1 :160 为 SSRF 防御说明、PE3 :286–293 为“`.env → NOT committed`”树形图，均在 `// BAD:` 反例／防御文字内） |
+| A-07 | CLOSED（4 个 partial 文件逐文件取证） | chef_dual_engine 12 条、four_role_preflight 2 条、workspace_auth 9 条、workspace_github 5 条，与全量扫描同指纹；单文件 JSON 计数与分数一致 |
+| A-08 | CLOSED（范围已书面定义＋按范围重扫 81 条全部 FP，0 REAL） | 范围：9 原生＋25 vendored＋templates＋agents 4 个 toml；tools／tests／docs／vendor 非 skills 面不分发；reviewer 自已重数 81（skills 10＋vendor 递归 70＋reference-only interview-me TR2 1 条＋templates 0＋agents 1）；docs ASI16（即 RP1 标签）恰好 30，全部是 remediation 文档命令文本回声（安装器内 grep `npx` 0 命中） |
+| A-09 | CLOSED（指纹级对账完成；AST4 指控三快照均为 FP；#322 修复已在源码核实）。BLOCKED 身份本身不由本次关闭（关闭条件是 E-247／E-250 真机证据，见 C-01／C-02） | #247：104–105 → 131–133 → 112–113；#250：331–332 → 358–359 → 628–631；执行点已迁移至 run_in_job／run_in_process_group（AST4 现落在 chef_dual_engine.py:264／:419 与 aka_windows_job_runner.py:514–518）；#322：CREATE_SUSPENDED :40／:517、AssignProcessToJobObject :520、ResumeThread :290、嵌套 job 拒绝运行 |
+| A-10 | CLOSED（vendor 非 skills 面书面划定不随安装分发；201 条中 HIGH 31 已抽查分组，0 REAL） | 安装器明文＋tools/ 内 0 引用（唯一命中是 quick_install.py:7 的“never installed”声明）；scan-vendor-skills.json 241 条＝skills 内 40＋圈外 201，数字逐项一致 |
+
+### 10.3 B 类结论（researcher B 调研、reviewer 逐项审计确认）
+
+| 项 | 结论 | 证据 |
+|---|---|---|
+| B-01 | CLOSED（扫描器对 `npx --package=` 盲视已复现；6 处 pin registry 均 HTTP 200） | /tmp 探针：`--package=` 形式 0 issues／score 0，同义裸形式 1 条 RP1／score 7；typescript@5.9.3、@lhci/cli@0.16.1 等逐一核实 |
+| B-02 | CLOSED（书面结论：2 条已知 RP1 FP 常驻，总分恒 100 CRITICAL，分数不能作为放行信号） | browser-testing :41（65 HIGH，4 条）、deprecation :91（7 LOW，1 条），fingerprint 已记录；新鲜全树扫 241 项仍 100 分 |
+| B-03 | CLOSED（书面局限说明） | 单 skill 扫 4 个语义分析器 disabled；多组件扫 13 个 static_patterns degraded；vendor 全树扫 274 组件 87.2%（239 完全／35 部分／0 未检） |
+| B-04 | CLOSED（口径定死为全树 RP1 finding 条数；全树 RP1 55→40，skills 19→2；源文件 pin 已修，sync --check clean） | fixer：`vendor/addy-agent-skills/references/performance-checklist.md:195/198/200/203` 的 4 处 pin（lighthouse@13.6.0、webpack-bundle-analyzer@5.4.3、vite-bundle-visualizer@1.2.1、bundlesize@0.18.2，逐个核实 registry HTTP 200）；`node vendor/addy-agent-skills/scripts/sync-shared-references.js --check`：`16 shared-reference copies match.` exit 0；4 份 performance-checklist md5 全同 `f5ae8b55…`；skills/ 内 grep 未 pin 的 npx 只剩 2 条已知 FP |
+| B-05 | PARTLY（16 测试确为 Linux 离线 kill 模拟；PR #106 补了 hosted-runner 证据；仅剩 cristi 物理真机） | crash 测试 16 个 `def test`，`child.kill()` 在 :139／:143；PR #106 run 46831521024 success，job 日志 6 项全 PASS（clean_install_and_repeat、external_process_kill_and_checkpoint_recovery、old_release_to_candidate_upgrade、rollback_and_unrelated_file_preservation、uncheckpointed_automatic_recovery、uncheckpointed_interruption_fail_closed） |
+| B-06 | CLOSED 附订正（kill 顺序读码确认；“未实测 kill 本身”不精确——真实 OS kill 已在 crash 测试与 PR #106 Phase 3 行使；真正缺的是非插桩随机时刻 kill、真实 CLI 入口 kill、物理真机 kill，记为残留） | `prepare_publish`（:656）→ `_save(journal)`（:667，intent 先落盘）→发布→`commit_step`（:638）→ `_save`（:650，checkpoint 后写）；skill 内 backup→publish→state |
+| B-07 | PARTLY（workflow 文件已进分支 6d589ae；harness 已有 10 次旧分支成功运行＋PR #106 的 1 次，11 次全部 success；仅 PR #103 本分支仍无运行记录。裁定见 10.8 第 6 条） | 旧分支运行现为 10 次（8 次 test/windows-release-acceptance＋2 次 test/windows-durable-skill-recovery），另 PR #106 1 次；32f9072 与 6e816f2 的 diff 仅 workflow＋docs，无代码改动；`gh run list --branch release/chef-integration-candidate` 至今仍为空 |
+| B-08 | CLOSED（6e816f2、6d589ae、1dc8aac 三轮 CI 全绿） | 1dc8aac：46836813665／46836813723／46836813684；6e816f2：46827158432／46827158446／46827158495；6d589ae：46831191449 |
+| B-09 | NOT CLOSED（Windows 6d589ae PASS 已存在但不转移到 1dc8aac；macOS 1686407 不覆盖；1dc8aac 的 Windows／macOS 真机均为 NOT_RUN，等 cristi 重验） | Issue #100 评论 7338952161（2026-12-02T08:03:37Z，cristi 本人）：rev-parse `6d589ae6452ea79c36fdff2d6c467193ce50c446`，FILES_VERIFIED 34/34，隔离目录 `C:\chef-clean\codex`＋`C:\chef-clean\skills`；该评论原话写明“最终 SHA 确定后 Windows／macOS 须再拉一次验最终版”；#100 内无 6e816f2／1dc8aac 的 macOS 重验证据 |
+| B-10 | CLOSED（L4 clean PASS on 1dc8aac；hybrid PASS on 1dc8aac） | 见 10.5 |
+| B-11 | NOT CLOSED（已评估未实现，记为已知局限；不阻塞发布，见 10.8 第 5 条） | verify_four_agents.py:566 是无条件常量赋值；`probe_environment` 只读 probe home 的 config.toml 顶层 key（`startswith(("mcp","plugin","hook"))`）；仓库内无 `.codex/`；env allowlist 透传 HOME／USERPROFILE／APPDATA；5 类未覆盖源（项目级 `.codex/`、其他全局源、env／`-c` 注入、嵌套 key、缺文件真空通过）已逐项评估 |
+
+### 10.4 C 类结论（researcher B 调研、reviewer 逐项审计确认）
+
+| 项 | 结论 | 证据 |
+|---|---|---|
+| C-01 | NOT CLOSED（E-247-1～3 在 6e816f2 上通过；E-247-4～8 全部 NOT_VERIFIED，需真机＋真实 Codex） | D1 日志存在（wp-d-e247-1／2-3）；全工作区＋仓库搜 canary／ProcMon：无任何 D2 新证据文件 |
+| C-02 | NOT CLOSED（AST4 指控判 FP；WP-C 超时后代全灭仍缺真机证据，与 E-247-7 同源缺失） | A-09 |
+| C-03 | NOT CLOSED（CREATE_SUSPENDED＋入 job 后 ResumeThread 代码已在；缺 Windows 真机超时后子／孙全灭实测） | A-09 |
+| C-04 | CLOSED（证据形态）：独立复核机器可读台账已产出（44 项，与 security-findings.json 全量比对 0 差异；独立处置 FP 37／无直接对照 7）。7 项无直接对应（#24／#34／#35／#36／#242／#243／#248）诚实标 null，处置待裁定（见 10.8 第 2 条）。注记（不得删）：fingerprint 系从 security-findings.json 原样复制，`fingerprint_verification: NOT_VERIFIED`；0 差异是与原文件逐字段比对的结果，不是独立重扫验证 | `~/workspace/aka-skills-review/triage-ledger-20261124.json`（仓库外，与 ledger 同目录）；reviewer 全量程序化比对 0 差异；ledger 自述新扫描报告是纯文本、无 fingerprint，只能按 rule+文件+行对账；ledger 未具个人名（reviewer 为 ledger 文档本身），原始 reviewer `independent-review44` 逐项保留 |
+| C-05 | EVIDENCE PRODUCED，关闭待 cristi 拍板：115 项处置清单已入分支，(rule, file, start_line) 的 multiset 与 security-findings.json 的 115 项 HISTORICAL 完全相等（84 个唯一三元组，多行是扫描器对同一位置的重复计数），review_index 集合亦相等；文件头写明关闭由 cristi 拍板、口径为“已复核为历史数据、底层历史风险不重新认证”（非“风险已排除”）、非独立性保留（reviewer 均为 codex-root） | `docs/four-role-e2e/historical-115-disposition-list.md`（2163 行，commit 1dc8aac）；AS3 106／E1 3／EA2 5／PE3 1；HIGH 1／MEDIUM 114；report 72／triage 43 |
+| C-06 | RECOMMEND UNAVAILABLE（67／24 原始报告全仓找不到，只有 UNAVAILABLE 文字断言；须 cristi 单独验收决定。不得与 255 项扫描的 provenance 混淆，`original_scan` 字段齐全） | security-findings.json:816 原文即该断言本身；工作区＋仓库均无 67／24 报告文件 |
+| C-07 | PARTLY（A-08 的范围定义可接受为统一定义；但“完整范围”根整扫未在 6e816f2／1dc8aac 上做，根整扫 coverage 0.0% 未变，重扫闭环不成立） | A-08 定义与 81 条重扫已验证成立；step2/ 与工作区内无任何 6e816f2／1dc8aac 上的根整扫报告 |
+| C-08 | PARTLY（独立安全复核签字：本轮 reviewer 的 verdict 即为本次签字；外部 UAT 仍缺失） | 三份文档 grep `sign-off\|signoff\|signed off\|approved by` 0 命中；`docs/evidence/uat-template.json` gates 8–13 全部 NOT_RUN、path／sha256 均为 null |
+| C-09 | NOT CLOSED（Issue #31 仍 OPEN；现为 1 条评论＋2 项已勾选、5 项未勾选。勾选者为生产方 2ndforcecrew，非独立方——勾选本身不构成独立验证；C-04 的 0 差异比对与 C-05 的 multiset 相等才是这两行的独立证据） | Issue #31（gh 核实）：1 条评论（2ndforcecrew，2026-12-02T07:27:21Z，历史台账 reconciliation 说明）；2 项已勾选（44 项与 115 项两行）、5 项未勾选；自 2026-11-24 triage 后 issue 本身的状态变更即为本次评论与勾选 |
+
+### 10.5 L4／hybrid — 两次跑对照（1dc8aac 新跑，verifier 执行、reviewer 核对）
+
+- L4 旧跑（6e816f2）：PASS，根 01a2358a-f14e-71b3-bbf3-59e9303fc033，四子 01a2358b-192b-…／2e32-…／3be1-…／6e7f-…，events 12，checked_at 2026-12-02T06:57:06Z，含 `userConfirmationStatus: timed_out` 提示（已披露）。
+- L4 新跑（1dc8aac）：**clean PASS，无 caveat**（本次 exec 返回 `userConfirmationStatus: approved`，全程无 timed_out 提示）。根 01a235ce-e680-7d03-b942-97579a560c0a；子 research 01a235cf-1a91-75e0-9e04-c07023bf6f48、coding 01a235cf-3c5b-7351-8d76-08fc8ed9b5ab、qa 01a235cf-5e0c-7592-bbc7-9312dbf566b4、automation 01a235cf-9dc2-7053-ba42-925621b00a75；checked_at 2026-12-02T08:11:19Z；耗时约 121 秒，exit 0；events 14（`live-probe-20261202-candidate-1dc8aac-ece55c87.events.jsonl`，根 thread 出现 7 次；子 thread ID 不在 events 文件内是正常的——那是根 thread 自己的事件流，6e816f2 的 events 文件同样只含根 thread）。实质核实：probe home `sessions/2026/12/02/` 内 5 个 rollout 文件齐全（根 08-11-23＋四子 08-11-34／43／52／08-12-08），根 rollout（101 行）内含全部 4 个子 thread ID，末尾 `task_complete` 落盘。证据已入库 docs-only commit 08c6e3a。
+- Hybrid 旧跑（35de468）：PASS，task 9d363b41-…，REVIEW_REQUIRED，events factory 20／studio 17／qa 17。
+- Hybrid 新跑（1dc8aac）：**PASS**。task ff2a05df-5f36-46d7-98b3-92d81a1534a9，终态 REVIEW_REQUIRED，release BLOCKED，delivery NOT_REQUESTED；factory／studio／qa 全部 COMPLETED、exit 0、attempt 1；events factory 22／studio 15／qa 21（reviewer 从 DB 核实；20／17／17 是旧跑的数，不得混淆）；factory patch 恰好一行 `return a - b` → `return a + b`（patch sha256 `96fb3d60…`），studio／qa patch 为空（`e3b0c44…`）；原工作区未动（`git status` 干净，calculator.py 仍为 `a - b`）。注记：factory 输出称 pytest 未装、改用 `python3 -c` 跑两个 test 函数（均通过）；qa stderr_tail 有一行 codex 模型管理器 `ERROR ... failed to refresh available models: request timed out`，qa 仍 COMPLETED／exit 0，不影响结论。工作区：`/tmp/chef-hybrid-smoke-1dc8aac/calc`（git commit `716a876`），DB 同目录 `chef.sqlite3`。
+
+### 10.6 Linux 6 步干净安装验收 — 6/6 PASS（1dc8aac，reviewer 亲自重跑）
+
+全新 clone（`/tmp/aka-accept-1dc8aac` @ 1dc8aac、`/tmp/aka-accept-1dc8aac-v100` @ 3b5d438／tag v1.0.0），隔离 `--codex-home`／`--skills-root`。§9.4 的 step-1 脚本在工作区内未找到，按 §9.4 文字＋`linux-acceptance-20261202.md` 重建；日志 `~/workspace/aka-skills-review/step2/reviewer-6step-1dc8aac.log`、step 6 日志同目录 `reviewer-6step-1dc8aac-step6.log`。
+
+1. 首装 PASS — FILES_VERIFIED，34/34 skills PASS，4/4 roles PASS，34 个 skill 目录，4 个 role TOML。
+2. 依赖诚实报告 PASS — python-only PATH：`git MISSING、codex_cli MISSING、workspace_keyring MISSING、workspace_oauth_client_id NOT_CONFIGURED`；真实 PATH：git／codex AVAILABLE。
+3. v1.0.0→候选真更新＋用户文件保留 PASS — v1.0.0 33/33 FILES_VERIFIED；种入用户文件后候选重装 34/34，awwwards-web-design 出现，35 个目录；用户文件 sha256 更新前后一致（`548f9920…`／`786d4283…`，与 §9.4 所载值相同）。
+4. 冲突拒绝 PASS — 篡改 visual-design／SKILL.md 后 preview 与 `--apply` 均 exit 1 FAIL（ValueError「安装中止，请检查配置与文件冲突；不会强制覆盖。」），文件未被覆盖。
+5. 失败恢复 PASS — 删 1 个 SKILL.md＋3 个 skill 目录后重装 FAIL；4 个缺失项逐个 `skill_installer uninstall --apply`（全部 applied）后重装 → FILES_VERIFIED 34/34；用户文件 sha256 仍一致。
+6. 回退可逆 PASS — journaled installer（`install_transaction.install`，v1.0.0 传 33 个名、候选传 34 个名）v1.0.0→候选，rollback 升级 journal → `ROLLED_BACK`，chef-orchestrator／visual-design／skill-evaluation-gate live 文件与 v1.0.0 源逐字节一致（`75dc2f6408f4`／`f2cf1a10f102`／`d4ff06f834ec`，与 §9.4 同值）；重装候选后 FILES_VERIFIED 34/34，live 与候选源一致（`0383f551b3b6`／`c741621728e2`／`d4ff06f834ec`）。
+
+### 10.7 回归与 CI（1dc8aac）
+
+- 全量回归（`run_suite_modules.sh`，日志 `~/workspace/aka-skills-review/candidate-suite-1dc8aac.log`）：**64 模块、711 tests、0 失败、32 skipped**（63 exit 0＋1 SKIP：Windows-only 的 `test_windows_job_runner`，Linux 下模块级 SkipTest）。计数口径说明：“711”核实正确——直接加总 “Ran N tests” 行得 710 是漏计了 test_stdin_isolation 的单数行 “Ran 1 test”，不是日志错误。
+- `python3 tools/generate_skill_index.py --check`：exit 0，`index fresh (34 installable, 1 reference-only)`。reviewer 抽查：3 个模块 test_skill_installer 17 tests OK、test_chef_dual_engine 5 tests OK、test_install_transaction 27 tests OK。
+- CI（三平台，全绿）：Public Skill Installer Tests run 46836813665 success（10m20s，5 jobs 全绿：ubuntu／windows／macos＋quality＋windows-package）；Windows Job Object run 46836813723 success（55s）；Visual Design gates run 46836813684 success（19s）。触发时间 2026-12-02T07:56:21Z，head SHA 逐一核实为 1dc8aac。
+
+### 10.8 八个决定的裁定（reviewer 意见，终决在 cristi）
+
+1. **sync `--check` CI 门**：建议加，**不阻塞发布**。B-04 修复已验证（sync clean、md5 一致）；门是防复发，不是修漏洞。加门须改 `.github/workflows/`（ST 无 scope，须 CHEF 推），列为后续建议。
+2. **C-04 的 7 项无直接对应**（#24／#34／#35／#36／#242／#243／#248）：**接受同行指针作为诚实记录，不视为已独立复核**。7 项的原处置已在 ledger 中标明、无隐瞒，且无一指控 REAL；不阻塞发布，但须在门禁文件中写明这 7 项的独立复核仍是缺口；若要彻底闭环，7 项量小、可另行逐项复核。
+3. **C-05 关闭与否**：**接受 security-findings.json＋115 项清单作为处置记录，关闭由 cristi 拍板**。关闭的是“处置记录完整性”，不是“底层风险排除”——清单头已写明此口径，建议 cristi 按此口径接受。
+4. **C-06**：**接受 UNAVAILABLE，单独验收决定**。报告多轮找不到，继续找的收益低；由 cristi 单独决定是否接受该缺失放行。建议接受（255 项新审查已独立覆盖同类范围），但须写明这是接受缺失，不是找回报告。
+5. **B-11**：**不阻塞发布，记为已知局限**。缺口是“检查不完备”，不是“已发现越界”；L4 行为证据与代码审查未发现实际 MCP 越界。5 类缺口须写入门禁文件；是否扩展 preflight 由 cristi 定优先级。
+6. **B-07**：**#106 的运行算该 workflow 在候选代码上的运行记录**（代码级等价：32f9072 与 6e816f2 的 diff 仅 workflow＋docs，run success 且 6 项全 PASS）。但不等同于“PR #103 本分支的运行”——候选分支本身仍无记录。结论：算数，建议在 PR #103 上补一次运行以消除形式缺口；不阻塞发布。
+7. **C-07**：**A-08 的定义可接受为统一定义，但 C-07 仍为 PARTLY**。定义与重扫数（81）已验证成立；“完整范围”根整扫仍未做（coverage 0.0% 未变），故重扫闭环不成立。
+8. **阻塞发布清单终裁**：见 10.9。
+
+### 10.9 阻塞发布清单（终裁，reviewer）
+
+- **B-09（最终 SHA 的 Windows／macOS 真机安装）：阻塞发布。** Windows 6d589ae PASS 不转移到 1dc8aac（cristi 本人留言亦要求最终 SHA 再验）；macOS 同理；1dc8aac 真机目前 NOT_RUN。
+- **C-01／C-02／C-03（真机证据）：阻塞发布。** E-247-4～8、WP-C、真实 Codex 超时后代全灭——Issue #31 BLOCKED 的核心证据缺口，自 11-24 以来无新证据。代码侧已验证无 REAL，但隔离完整性的真机证据缺失，对外分发前须有。
+- **C-08 外部 UAT：阻塞发布（对外分发），不阻塞内部验收。** UAT 全空是事实；其缺失不影响代码正确性结论。发布前至少完成一轮外部 UAT，或 cristi 书面接受“本次发布无外部 UAT”并记录。
+- **A-01 的 2 项 UNCONFIRMED：不阻塞。** POSIX 路径已验证 0o600 且 fail-closed；Windows ACL 风险是“未知”不是“已知漏洞”，且只影响备份文件 ACL；记为已知未确认项，随 B-09 真机验证时一并查（跑同步备份查生成文件实际 ACL）。
+
+### 10.10 仍未闭环的项汇总
+
+- 须 cristi 真机：B-09（Windows／macOS 最终 SHA 重验）、B-05 剩余（物理真机 kill＋恢复）、C-01／C-02／C-03（E-247-4～8、WP-C、真实 Codex 超时后代全灭）、A-01 的 2 项 UNCONFIRMED（随 B-09 一并查）。
+- 须 cristi 拍板：C-05 关闭（按“处置记录完整性”口径）、C-06 UNAVAILABLE 接受、C-04 的 7 项（接受同行指针记录）、B-11 是否扩展 preflight、sync CI 门（建议加，不阻塞）、C-07／C-08 的接受口径（外部 UAT 做还是书面接受缺失）。
+- 建议补的形式项：PR #103 本分支补一次 `windows-release-acceptance` workflow 运行（B-07 形式缺口）；C-04 的 7 项量小、可另行逐项复核以彻底闭环。
+- 本轮内可闭环的已全部闭环或已产出证据（A 类 0 REAL；B-04 已修＋sync clean；C-04／C-05 证据已产出；L4 clean＋hybrid 已在 1dc8aac 上重跑；Linux 6 步已在 1dc8aac 上重跑 6/6 PASS）。
+
+### 10.11 诚实注记
+
+- Reviewer 未亲自重跑全树 vendor 重扫（B-04 的 55→40 计数以存档 JSON `step2/evidence/scan-vendor-full.json`，ASI16＝40＋独立的 skills/ grep验证）；L4 与 hybrid 的 live Codex 调用未重跑——verifier 的 1dc8aac artifacts 齐全且逐项核对过（verdict＋events＋5 rollouts＋DB＋patch），证据链完整，无需重跑。
+- Hybrid 证据核对时，一次工具返回被执行风险检查标记（DB dump 内含 agent 生成的命令文本）；reviewer 对此只做了只读 SELECT 与纯文本读取，未执行、未复现其中任何命令；hybrid 结论来自只读查询与 patch 文件文本。
+- 本节中“1dc8aac”指代码 SHA；分支 head 现为 08c6e3a（docs-only 证据 commit），代码与 1dc8aac 一致。后续再有 docs-only commit，代码 SHA 不变；再有代码改动则 SHA 变化、证据须重锚。
