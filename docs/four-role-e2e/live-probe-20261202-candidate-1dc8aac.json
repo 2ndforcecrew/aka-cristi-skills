@@ -1,0 +1,62 @@
+{
+  "checked_at": "2026-12-02T08:11:19.889715+00:00",
+  "status": "PASS",
+  "invoked": true,
+  "verification_scope": "NATIVE_ROLE_IDENTITY_AND_TURN_COMPLETION",
+  "roles": {
+    "aka_research": "PASS",
+    "aka_coding": "PASS",
+    "aka_qa": "PASS",
+    "aka_automation": "PASS"
+  },
+  "mcp_isolation_preflight": "DEDICATED_HOME_NO_LOCAL_REGISTRATIONS",
+  "codex_cli_version": "codex-cli 0.164.0-alpha.9",
+  "installed_roles": {
+    "aka_research": "PASS",
+    "aka_coding": "PASS",
+    "aka_qa": "PASS",
+    "aka_automation": "PASS"
+  },
+  "role_configuration": "EXISTING_HOST_INSTALLATION",
+  "role_stages": {
+    "aka_research": {
+      "SPAWN_ATTEMPT": true,
+      "SPAWN_SUCCESS": true,
+      "ROLE_SELECTED": true,
+      "CHILD_COMPLETED": true,
+      "ROLE_PASS": true
+    },
+    "aka_coding": {
+      "SPAWN_ATTEMPT": true,
+      "SPAWN_SUCCESS": true,
+      "ROLE_SELECTED": true,
+      "CHILD_COMPLETED": true,
+      "ROLE_PASS": true
+    },
+    "aka_qa": {
+      "SPAWN_ATTEMPT": true,
+      "SPAWN_SUCCESS": true,
+      "ROLE_SELECTED": true,
+      "CHILD_COMPLETED": true,
+      "ROLE_PASS": true
+    },
+    "aka_automation": {
+      "SPAWN_ATTEMPT": true,
+      "SPAWN_SUCCESS": true,
+      "ROLE_SELECTED": true,
+      "CHILD_COMPLETED": true,
+      "ROLE_PASS": true
+    }
+  },
+  "confirmed_child_threads": {
+    "aka_research": "01a235cf-1a91-75e0-9e04-c07023bf6f48",
+    "aka_coding": "01a235cf-3c5b-7351-8d76-08fc8ed9b5ab",
+    "aka_qa": "01a235cf-5e0c-7592-bbc7-9312dbf566b4",
+    "aka_automation": "01a235cf-9dc2-7053-ba42-925621b00a75"
+  },
+  "reason": "All 4 exact-role child threads and completed replies verified",
+  "root_thread_id": "01a235ce-e680-7d03-b942-97579a560c0a",
+  "exit_code": 0,
+  "agent_completion_observed": true,
+  "privacy": "No raw rollout or authentication contents copied into report"
+}
