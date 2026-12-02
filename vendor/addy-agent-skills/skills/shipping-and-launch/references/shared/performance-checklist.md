@@ -192,15 +192,15 @@ For a shared cache, the same idea needs a distributed lock, or `stale-while-reva
 
 ```bash
 # Lighthouse CLI
-npx lighthouse http://localhost:3000 --output json --output-path ./report.json
+npx lighthouse@13.6.0 http://localhost:3000 --output json --output-path ./report.json
 
 # Bundle analysis
-npx webpack-bundle-analyzer stats.json
+npx webpack-bundle-analyzer@5.4.3 stats.json
 # or for Vite:
-npx vite-bundle-visualizer
+npx vite-bundle-visualizer@1.2.1
 
 # Check bundle size
-npx bundlesize
+npx bundlesize@0.18.2
 ```
 
 ```javascript
