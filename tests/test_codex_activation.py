@@ -11,6 +11,19 @@ from unittest.mock import patch
 
 from tools.verify_codex_activation import assess, parse_events, run
 
+# Arms the offline guard at collection time, on the ambient PATH.
+# verify_codex_activation imports chef_dual_engine lazily inside
+# run(); when this module runs standalone, that import would land
+# inside test_posix_timeout_kills_process_group_and_verifies' patched
+# PATH (fake bin_dir first) and the guard would resolve the fake
+# `codex` as the real CLI and refuse its own exec. Importing the
+# runner up front makes the module self-contained: the guard then
+# resolves the real /opt/hatch-image/bin/codex and the fake is
+# correctly treated as a test double. (Issue #100; pre-existing
+# order-dependence — under full `discover` an earlier module armed
+# the guard first, which is why CI stayed green.)
+from tools import chef_dual_engine  # noqa: F401  (guard arming only)
+
 
 NAME = "verified-change-loop"
 NONCE = "AKA-PROBE-12345ABC"

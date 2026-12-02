@@ -173,12 +173,16 @@ class TransactionTests(unittest.TestCase):
             with self.assertRaises(txn.TransactionError):
                 txn.preview(REPO, self.home, skills)
 
-    def test_full_scope_failure_restores_all_33_skills(self):
+    def test_full_scope_failure_restores_all_skills(self):
         self.home.mkdir()
         original = b"private rules\r\n"
         (self.home / "AGENTS.md").write_bytes(original)
         plan = txn.preview(REPO, self.home, self.skills, names=quick_install.SKILLS)
-        self.assertEqual(len(plan["additions"]), 37)
+        # One addition per installable skill plus one per four-role
+        # agent config (research/coding/qa/automation). Derived from
+        # the live skill list, not a hardcoded count: the count moved
+        # 37 -> 38 when awwwards-web-design joined main (Issue #100).
+        self.assertEqual(len(plan["additions"]), len(quick_install.SKILLS) + 4)
         with patch.object(txn.codex_subagents, "install", side_effect=OSError("injected")):
             result = txn.install(plan, consent=True)
         self.assertEqual(result["status"], "FAILED_ROLLED_BACK")
