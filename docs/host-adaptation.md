@@ -114,7 +114,12 @@ vendor 内（git mode 120000），供把插件根直接指向 vendor 目录的�
   有 rug-pull 风险。这些是文档／示例里用户显式执行的命令，非自动执行
   （安装器从不跑 `npx`）；使用时请自行 pin 版本，例如
   `npx -y lighthouse@<version>`。vendor 文件逐字节原样，不能在源头修，
-  此处只提示。**已核实的 pin 版本（2026-11-29 查 npm registry，
+  此处只提示——**例外（2026-12-02 Command 02）**：5 个优先 skill 中的
+  2 个文件已在源头 pin 版本（`browser-testing-with-devtools/SKILL.md`
+  的 `chrome-devtools-mcp@1.14.0` 与 `shipping-and-launch` 的
+  `performance-checklist.md` 四处），见 IMPORT_STATUS.md §Local
+  security patches；其餘仍按此處提示處理（WP4 計 55 項，本次修了其中
+  5 處命令；剩餘未按 WP4 口徑重數）。**已核實的 pin 版本（2026-11-29 查 npm registry，
   `registry.npmjs.org/<包>/latest` 存在即为已核实）**：
 
   | 文档里的写法 | pin 后的写法 |
