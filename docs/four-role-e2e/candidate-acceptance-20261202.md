@@ -298,3 +298,10 @@ cristi 在主聊天授权 ST 按判断决定 §10.10 的拍板项。以下决定
 - **codex-cli 0.167.0**（Windows npm 版；Linux 用 0.164.0-alpha.9，两边都 PASS，版本不同已记录）。
 - 前置曲折（已解决，记入经验）：`where codex` 无结果（npm 目录不在 PATH）、probe home 未设变量（NOT_RUN）、npm codex.cmd 调不到 node（Windows 机原无 node，已用 winget 装 Node.js LTS 26.14.0）；`python` 是应用商店空壳，须用 `py`。
 - 结论：**第三步的四角色真实协作部分在最终 SHA 上闭环**。仍未做：CHEF 自然触发、工作区隔离、C-01／C-02／C-03（超时后代全灭真机证据）、B-05 剩余（物理真机 kill＋恢复）、macOS 最终 SHA 重验、A-01 的 2 项 UNCONFIRMED。
+
+### 13.1 口径修正（2026-12-02，ST 独立核实事件文件原文）
+
+- 本次 Windows L4 的 scope 严格限于 `NATIVE_ROLE_IDENTITY_AND_TURN_COMPLETION`（四角色成功启动并完成回覆），**不是**实质任务全部成功；PASS 结论不变。
+- 事件文件（8 行）原文：Research 与 Coding 因 local execution policy 无法读取 `CASE.md`，均为 BLOCKED；QA 独立确认该读取阻塞，并将 case evidence review、defect reproduction、fix validation、regression testing、rollback rehearsal 标为 NOT_RUN；Automation 只交付了条件式 retry plan，执行 NOT_RUN；未改任何文件、未访问外部服务。
+- 另：第四个角色首次 spawn 因并发上限被拒，research 完成后才启动。
+- 后续自然触发 run 必须用可正常读取的工作区／prompt，并以真实 tool trace 核对 allow/deny，不得只看配置文本。
