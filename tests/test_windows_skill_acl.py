@@ -1,6 +1,7 @@
 """Offline ACL workflow tests. No Codex, PowerShell or real ACL changes."""
 import json
 import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -95,6 +96,7 @@ class WindowsSkillAclTests(unittest.TestCase):
         self.backend.fail = True
         report = self.run_acl("apply", journal=self.journal)
         self.assertEqual(report["status"], "ACL_RECOVERY_REQUIRED")
+        self.assertEqual(report["reason"], "ValueError")
         self.assertTrue(self.journal.is_file())
         self.assertEqual(self.backend.calls, ["plan", "apply"])
         self.backend.fail = False
@@ -181,7 +183,26 @@ class WindowsSkillAclTests(unittest.TestCase):
         try:
             result = windows_skill_acl.execute(
                 self.root, [self.name], mode="apply", journal=self.journal)
-            self.assertEqual(result["status"], "ACL_VERIFIED")
+            if result["status"] != "ACL_VERIFIED":
+                # Disposable CI fixture only. Stable aliases preserve SID
+                # equality without printing account or machine identifiers.
+                aliases = {}
+                def redact(value):
+                    return re.sub(r"S-1-[0-9]+(?:-[0-9]+)+",
+                                  lambda m: aliases.setdefault(m.group(0),
+                                      "SID_" + str(len(aliases) + 1)), value)
+                print("ACL fixture primary failure:", result.get("reason", "UNKNOWN"), flush=True)
+                try:
+                    observed = backend("plan", scope)
+                    for index, (planned, actual) in enumerate(zip(before["rows"], observed["rows"])):
+                        if actual["before"] not in (planned["before"], planned["after"]):
+                            print("ACL fixture drift object", index,
+                                  "before:", redact(planned["before"]),
+                                  "expected:", redact(planned["after"]),
+                                  "actual:", redact(actual["before"]), flush=True)
+                except (OSError, ValueError) as exc:
+                    print("ACL fixture inspection blocked:", type(exc).__name__, flush=True)
+            self.assertEqual(result["status"], "ACL_VERIFIED", result.get("reason", "UNKNOWN"))
             after = backend("plan", scope)
             self.assertEqual([r["before"] for r in after["rows"]],
                              [r["after"] for r in before["rows"]])
