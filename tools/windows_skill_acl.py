@@ -38,6 +38,30 @@ try {
         if ($null -eq $raw.DiscretionaryAcl) { throw 'Null DACL requires manual review' }
         return $acl
     }
+    function Normalize-Sddl($sddl) {
+        # Canonical ACE-set comparison. Windows rewrites a descriptor
+        # when it is written back: the SE_DACL_AUTO_INHERITED (AI)
+        # control flag appears, and inherited ACEs are materialized as
+        # explicit copies alongside the inherited ones. Exact SDDL
+        # string equality therefore fails on descriptors that are
+        # semantically identical (run 46782733477: grant landed, yet
+        # 'ACL verification failed' on the AI flag alone). Compare the
+        # ACE set instead: drop control flags, drop the inherited (ID)
+        # marker, dedupe, sort. Unparseable input returns raw, so a
+        # comparison degrades to the old exact check, never to a pass.
+        if ([string]::IsNullOrEmpty($sddl) -or -not $sddl.StartsWith('D:')) { return $sddl }
+        $first = $sddl.IndexOf('(')
+        if ($first -lt 0) { return $sddl }
+        $aces = [System.Collections.Generic.HashSet[string]]::new()
+        foreach ($m in [regex]::Matches($sddl.Substring($first), '\([^()]*\)')) {
+            $parts = $m.Value.Substring(1, $m.Value.Length - 2) -split ';'
+            if ($parts.Count -ne 6) { return $sddl }
+            $parts[1] = $parts[1] -replace 'ID', ''
+            [void]$aces.Add(($parts -join ';'))
+        }
+        if ($aces.Count -eq 0) { return 'D:' }
+        return 'D:(' + (($aces | Sort-Object) -join ')(') + ')'
+    }
     function Proposed($acl, $path) {
         $item = Get-Item -LiteralPath $path -Force
         $rights = [System.Security.AccessControl.FileSystemRights]::Read
@@ -60,14 +84,14 @@ try {
                 [System.Security.AccessControl.AccessControlType]::Allow)
             $acl.AddAccessRule($rule)
         }
-        return $acl.GetSecurityDescriptorSddlForm($section)
+        return Normalize-Sddl($acl.GetSecurityDescriptorSddlForm($section))
     }
     $results = @()
     # Validate all ACLs and all journal transitions before the first write.
     foreach ($row in @($req.rows)) {
         $path = [string]$row.path
         $acl = Get-SafeAcl $path
-        $current = $acl.GetSecurityDescriptorSddlForm($section)
+        $current = Normalize-Sddl($acl.GetSecurityDescriptorSddlForm($section))
         if ($req.mode -eq 'plan') {
             $after = Proposed $acl $path
             $results += [pscustomobject]@{path=$path; before=$current; after=$after}
@@ -86,7 +110,7 @@ try {
             if ($req.mode -eq 'apply') { $from = $row.before; $to = $row.after }
             else { $from = $row.after; $to = $row.before }
             $acl = Get-SafeAcl $path
-            $current = $acl.GetSecurityDescriptorSddlForm($section)
+            $current = Normalize-Sddl($acl.GetSecurityDescriptorSddlForm($section))
             if ($current -ceq $to) { continue }
             if ($current -cne $from) { throw 'ACL changed' }
             # On apply, mutate the live ACL directly. Re-importing its
@@ -95,17 +119,43 @@ try {
             if ($req.mode -eq 'apply') {
                 if ((Proposed $acl $path) -cne [string]$to) { throw 'Invalid journal transition' }
             } else {
-                $acl.SetSecurityDescriptorSddlForm([string]$to, $section)
+                # Rollback restores the journaled state by removing what
+                # apply added, not by re-importing the "before" SDDL:
+                # importing an SDDL rewrites inherited ACEs as explicit
+                # ones and flips descriptor flags, so the restored
+                # descriptor would never match the journal. Remove the
+                # granted rule and any explicit rule that duplicates an
+                # inherited rule (the materialized copies left by the
+                # apply write); effective access is preserved by the
+                # inherited twin. Refuse when the group already had
+                # pre-existing access, so rollback never deletes access
+                # it did not grant.
+                if ([string]$to -match [regex]::Escape($sid.Value)) { throw 'Pre-existing group access' }
+                $rules = @($acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier]))
+                $inherited = @($rules | Where-Object { $_.IsInherited })
+                foreach ($rule in @($rules | Where-Object { -not $_.IsInherited })) {
+                    $isGrant = $rule.IdentityReference.Value -eq $sid.Value -and
+                        $rule.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and
+                        $rule.InheritanceFlags -eq [System.Security.AccessControl.InheritanceFlags]::None -and
+                        $rule.PropagationFlags -eq [System.Security.AccessControl.PropagationFlags]::None
+                    $duplicatesInherited = @($inherited | Where-Object {
+                        $_.IdentityReference.Value -eq $rule.IdentityReference.Value -and
+                        $_.AccessControlType -eq $rule.AccessControlType -and
+                        [int]$_.FileSystemRights -eq [int]$rule.FileSystemRights -and
+                        $_.InheritanceFlags -eq $rule.InheritanceFlags -and
+                        $_.PropagationFlags -eq $rule.PropagationFlags }).Count -gt 0
+                    if ($isGrant -or $duplicatesInherited) { [void]$acl.RemoveAccessRule($rule) }
+                }
             }
             Set-Acl -LiteralPath $path -AclObject $acl -ErrorAction Stop
-            if ((Get-SafeAcl $path).GetSecurityDescriptorSddlForm($section) -cne $to) { throw 'ACL verification failed' }
+            if ((Normalize-Sddl((Get-SafeAcl $path).GetSecurityDescriptorSddlForm($section))) -cne $to) { throw 'ACL verification failed' }
         }
         # Verify every final descriptor after all writes: parent ACL updates
         # can affect inherited entries in a descendant.
         foreach ($row in @($req.rows)) {
             if ($req.mode -eq 'apply') { $expected = $row.after }
             else { $expected = $row.before }
-            if ((Get-SafeAcl ([string]$row.path)).GetSecurityDescriptorSddlForm($section) -cne $expected) {
+            if ((Normalize-Sddl((Get-SafeAcl ([string]$row.path)).GetSecurityDescriptorSddlForm($section))) -cne $expected) {
                 throw 'Final scope ACL verification failed'
             }
         }
@@ -116,7 +166,8 @@ try {
     $known = @('External ACL change', 'ACL changed', 'ACL verification failed',
                'Final scope ACL verification failed', 'Invalid journal transition',
                'Noncanonical DACL', 'Null DACL requires manual review', 'Reparse point',
-               'Group SID changed', 'Not a local group SID', 'Invalid mode')
+               'Group SID changed', 'Not a local group SID', 'Invalid mode',
+               'Pre-existing group access')
     $code = 'UNCLASSIFIED'
     if ($known -contains $_.Exception.Message) { $code = $_.Exception.Message.Replace(' ', '_') }
     [Console]::Error.WriteLine(('ACL_FAILURE:{0}:{1}:{2}' -f $_.Exception.GetType().Name, $_.InvocationInfo.ScriptLineNumber, $code))
