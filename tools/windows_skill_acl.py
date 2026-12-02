@@ -106,7 +106,13 @@ try {
     [pscustomobject]@{sid=$sid.Value; rows=@($results)} | ConvertTo-Json -Depth 5 -Compress
 } catch {
     # Exception type and source line only; no paths, SIDs or descriptors in logs.
-    [Console]::Error.WriteLine(('ACL_FAILURE:{0}:{1}' -f $_.Exception.GetType().Name, $_.InvocationInfo.ScriptLineNumber))
+    $known = @('External ACL change', 'ACL changed', 'ACL verification failed',
+               'Final scope ACL verification failed', 'Invalid journal transition',
+               'Noncanonical DACL', 'Null DACL requires manual review', 'Reparse point',
+               'Group SID changed', 'Not a local group SID', 'Invalid mode')
+    $code = 'UNCLASSIFIED'
+    if ($known -contains $_.Exception.Message) { $code = $_.Exception.Message.Replace(' ', '_') }
+    [Console]::Error.WriteLine(('ACL_FAILURE:{0}:{1}:{2}' -f $_.Exception.GetType().Name, $_.InvocationInfo.ScriptLineNumber, $code))
     exit 1
 }
 """
@@ -138,7 +144,7 @@ def _backend(mode, rows, sid=None):
         except subprocess.TimeoutExpired as exc:
             raise ValueError("ACL backend timed out; inspect journal before retry") from exc
         if cp.returncode:
-            diagnostic = re.search(r"ACL_FAILURE:([A-Za-z0-9_]+):([0-9]+)",
+            diagnostic = re.search(r"ACL_FAILURE:([A-Za-z0-9_]+):([0-9]+):([A-Za-z0-9_]+)",
                                    cp.stderr.decode("utf-8", errors="replace"))
             reason = ":".join(diagnostic.groups()) if diagnostic else "UNCLASSIFIED"
             raise ValueError("ACL backend blocked: " + reason)
@@ -242,7 +248,12 @@ def execute(root, names, *, mode="preview", journal=None, backend=None):
         os.fsync(handle.fileno())
     try:
         backend("apply", rows, plan["sid"])
-    except (OSError, ValueError, subprocess.TimeoutExpired):
+    except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+        # Only fixed-format backend diagnostics may be surfaced; no local
+        # paths, descriptors or arbitrary exception text in the reason.
+        diagnostic = re.fullmatch(r"ACL backend blocked: ([A-Za-z0-9_]+:[0-9]+:[A-Za-z0-9_]+|UNCLASSIFIED)", str(exc))
+        reason = diagnostic.group(1) if diagnostic else type(exc).__name__
         # Never retry a possibly partial mutation; leave durable recovery evidence.
-        return {**summary, "status": "ACL_RECOVERY_REQUIRED", "journal": str(p)}
+        return {**summary, "status": "ACL_RECOVERY_REQUIRED", "journal": str(p),
+                "reason": reason}
     return {**summary, "status": "ACL_VERIFIED", "journal": str(p)}
