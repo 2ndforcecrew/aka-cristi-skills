@@ -53,10 +53,12 @@ except ModuleNotFoundError:
     from codex_probe_isolation import IsolationError, probe_environment
 try:
     from tools.verify_four_agents import (
-        blocking_stage, decode_output, failure_category, json_lines)
+        blocking_stage, decode_output, failure_category, json_lines,
+        stderr_tail)
 except ModuleNotFoundError:
     from verify_four_agents import (
-        blocking_stage, decode_output, failure_category, json_lines)
+        blocking_stage, decode_output, failure_category, json_lines,
+        stderr_tail)
 try:
     from tools.descendant_tree import pid_status
 except ModuleNotFoundError:
@@ -273,6 +275,7 @@ def assess_timeout_run(*, events, marker_rows, timeout_triggered,
         str(pid): per_pid_status.get(pid, "UNKNOWN") for pid in marker_pids}
     if stderr_text:
         verdict["failure_category"] = failure_category(stderr_text)
+        verdict.update(stderr_tail(stderr_text))
 
     if not timeout_triggered:
         verdict["status"] = "INCONCLUSIVE"

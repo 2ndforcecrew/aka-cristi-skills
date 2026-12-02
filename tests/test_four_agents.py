@@ -6,12 +6,14 @@ import tempfile
 import time
 import unittest
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from tools.verify_four_agents import (
     ROLES, decode_output, evaluate, find_role_tomls, json_lines, parse_spawn_calls, run,
+    partial_timeout_verdict, stderr_tail,
 )
 
 
@@ -454,6 +456,41 @@ class CliFailureTests(unittest.TestCase):
         self.assertEqual(result["status"], "FAIL")
         self.assertEqual(result["failure_category"], "CLI_OPTION_REJECTED")
         self.assertNotIn("SECRET_SENTINEL", json.dumps(result))
+
+
+class StderrTailTests(unittest.TestCase):
+    """stderr_tail: a fast exit-1 with zero stdout events must stay
+    diagnosable (2026-12-02: canary/timeout/natural-trigger all exited
+    1 with 0 events on Windows while the same CLI exited 0 directly)."""
+
+    def test_empty(self):
+        self.assertEqual(stderr_tail(None),
+                         {"stderr_bytes": 0, "stderr_tail": ""})
+        self.assertEqual(stderr_tail(b""),
+                         {"stderr_bytes": 0, "stderr_tail": ""})
+
+    def test_str_and_bytes(self):
+        self.assertEqual(stderr_tail("boom")["stderr_tail"], "boom")
+        self.assertEqual(stderr_tail(b"boom")["stderr_tail"], "boom")
+        self.assertEqual(stderr_tail(b"boom")["stderr_bytes"], 4)
+
+    def test_truncates_to_limit_but_counts_full_length(self):
+        text = "x" * 5000
+        out = stderr_tail(text, limit=2000)
+        self.assertEqual(len(out["stderr_tail"]), 2000)
+        self.assertEqual(out["stderr_bytes"], 5000)
+        self.assertEqual(out["stderr_tail"], text[-2000:])
+
+    def test_partial_timeout_verdict_carries_tail(self):
+        verdict = partial_timeout_verdict(
+            {}, [], Path("/tmp"), datetime.now(timezone.utc),
+            events_file="/tmp/x.events.jsonl",
+            descendants_verified_terminated=False, alive_pids=[],
+            stderr_text="ERROR codex_models_manager::manager: "
+                        "failed to refresh available models: request timed out")
+        self.assertIn("failed to refresh available models",
+                      verdict["stderr_tail"])
+        self.assertEqual(verdict["failure_category"], "NETWORK_FAILURE")
 
 
 class TimeoutReportingTests(unittest.TestCase):

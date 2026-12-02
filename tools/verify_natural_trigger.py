@@ -48,12 +48,12 @@ try:
     from tools.verify_four_agents import (
         ROLES, ROLE_FILES, blocking_stage, decode_output, evaluate,
         failure_category, find_role_tomls, json_lines,
-        partial_timeout_verdict)
+        partial_timeout_verdict, stderr_tail)
 except ModuleNotFoundError:  # Direct script execution outside the package.
     from verify_four_agents import (
         ROLES, ROLE_FILES, blocking_stage, decode_output, evaluate,
         failure_category, find_role_tomls, json_lines,
-        partial_timeout_verdict)
+        partial_timeout_verdict, stderr_tail)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SKILL_RELATIVE = Path("skills") / "chef-orchestrator" / "SKILL.md"
@@ -666,6 +666,7 @@ def run(timeout=600, codex_bin="codex", codex_home=None, role_source=None,
                  "root_thread_id": root_thread, "exit_code": proc.returncode,
                  "agent_completion_observed": completed,
                  "events_file": str(events_path),
+                 **stderr_tail(proc.stderr),
                  "privacy": "No raw rollout or authentication contents copied into report"}
         if sink_errors:
             final["events_write_errors"] = {

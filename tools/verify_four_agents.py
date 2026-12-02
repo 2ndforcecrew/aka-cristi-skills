@@ -521,6 +521,7 @@ def partial_timeout_verdict(result, events, codex_home, started, *,
                "role_stages": stages}
     if stderr_text:
         verdict["failure_category"] = failure_category(stderr_text)
+        verdict.update(stderr_tail(stderr_text))
     if heartbeats:
         verdict["last_heartbeat"] = heartbeats[-1]
     if events_write_errors:
@@ -543,6 +544,27 @@ def failure_category(stderr):
         if any(needle in text for needle in needles):
             return category
     return "CLI_NONZERO_UNCLASSIFIED"
+
+
+STDERR_TAIL_LIMIT = 2000
+
+
+def stderr_tail(stderr, limit=STDERR_TAIL_LIMIT):
+    """Bounded tail of CLI stderr for verdicts.
+
+    A fast exit-1 with zero stdout events is otherwise undiagnosable:
+    the CLI's reason lives on stderr only (2026-12-02: canary, timeout
+    and natural-trigger all exited 1 with 0 events on Windows while the
+    same CLI exited 0 when run directly in a terminal). The tail is
+    bounded so a runaway log cannot bloat the verdict. Codex stderr
+    carries log lines (ERROR/WARN), not credentials, and verdicts
+    already record full command lines with local paths.
+    """
+    text = decode_output(stderr)
+    if not text:
+        return {"stderr_bytes": 0, "stderr_tail": ""}
+    return {"stderr_bytes": len(text.encode("utf-8", errors="replace")),
+            "stderr_tail": text[-limit:]}
 
 
 def run(timeout=600, codex_bin="codex", codex_home=None, role_source=None,
