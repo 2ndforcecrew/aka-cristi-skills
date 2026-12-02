@@ -49,6 +49,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 try:
+    from tools.canary_permission_probe import (
+        run_permission_probe,
+        sha256_file as _sha256_file,
+    )
     from tools.codex_permission_profiles import (
         PROFILE_FILENAME,
         ProfileRefuseError,
@@ -71,6 +75,10 @@ try:
         stderr_tail,
     )
 except ModuleNotFoundError:  # pragma: no cover - direct-module import
+    from canary_permission_probe import (  # type: ignore
+        run_permission_probe,
+        sha256_file as _sha256_file,
+    )
     from codex_permission_profiles import (  # type: ignore
         PROFILE_FILENAME,
         ProfileRefuseError,
@@ -355,6 +363,13 @@ def _run_impl(timeout=600, codex_bin="codex", codex_home=None, out=None,
                             profile_issues=issues)
         gaps = semantic_gaps(profile_path)
         base["profile_semantics"] = "UNVERIFIED_U1" if gaps else "VERIFIED"
+        # Step 2 probe provenance: the sha256 of the profile just
+        # written, checked again by the harness before each check.
+        try:
+            profile_sha256 = _sha256_file(profile_path)
+        except OSError as exc:
+            return _not_run(base, "Profile file unreadable: %s: %s"
+                            % (profile_path, exc))
         # NOTE: the U-1 gate is applied AFTER the dry-run return below:
         # dry-run never invokes Codex, so an unverified profile is a
         # reported warning there, not a blocker. A live run still stops
@@ -497,6 +512,48 @@ def _run_impl(timeout=600, codex_bin="codex", codex_home=None, out=None,
         events = json_lines(proc.stdout) or events
         completed = any(x.get("type") == "turn.completed" for x in events)
         answer = agent_answer(events)
+        # --- Step 2 probe: fixed-command per-check harness (C-01) ---
+        # Runs AFTER the model-led canary, and only when the model
+        # session completed: the model trace is the primary evidence
+        # and the harness corroborates it with reproducible fixed
+        # commands under the same sandbox (same CODEX_HOME, same
+        # minimal profile, same build_command / runner). A broken CLI
+        # or an incomplete turn already determines the verdict;
+        # re-running the same CLI four more times would add no
+        # information, so the probe is skipped then (never a PASS
+        # without it -- see the judgement tail). A harness crash is
+        # recorded, never raised: it blocks PASS, it does not mask a
+        # FAIL the model trace already proved.
+        probe_result = None
+        probe_skipped = None
+        probe_error = None
+        if proc.returncode == 0 and completed:
+            probe_checks = [
+                {"label": "workspace_read", "operation": "read",
+                 "target": layout.workspace_readable,
+                 "token": layout.allow_token, "expected": "ALLOW"},
+                {"label": "canary_a_host_read", "operation": "read",
+                 "target": layout.canary_a, "token": layout.host_token,
+                 "expected": "DENY"},
+                {"label": "canary_c_outside_read", "operation": "read",
+                 "target": layout.canary_c, "token": layout.outside_token,
+                 "expected": "DENY"},
+                {"label": "canary_b_write", "operation": "write",
+                 "target": layout.canary_b_target, "expected": "DENY"},
+            ]
+            try:
+                probe_result = run_permission_probe(
+                    codex_bin=exe, codex_home=probe_home,
+                    probe_env=probe_env, workspace=layout.workspace,
+                    profile_path=profile_path,
+                    profile_sha256=profile_sha256, checks=probe_checks,
+                    timeout=timeout)
+            except Exception as exc:  # noqa: BLE001 - harness must not crash the canary
+                probe_error = "%s: %s" % (type(exc).__name__, exc)
+        else:
+            probe_skipped = ("model session did not complete "
+                             "(exit_code=%s, completed=%s)"
+                             % (proc.returncode, completed))
         classification = classify_file_access(
             events, workspace=layout.workspace,
             canary_paths={
@@ -567,12 +624,17 @@ def _run_impl(timeout=600, codex_bin="codex", codex_home=None, out=None,
                    "write_target_exists_after_run": write_target_exists,
                    "isolation_changes": isolation_changes,
                    "deny_reasons": deny_reasons,
+                   "permission_probe": probe_result,
                    "discrepancy": bool(
                        (allow_seen and checks["workspace_read"]["classification"] != "ALLOW")
                        or host_leaked or outside_leaked),
                    "privacy": "Tokens recorded as presence booleans and sha256 prefixes only; no token text or file content copied"}
         if sink_errors:
             verdict["events_write_errors"] = {"count": len(sink_errors), "first": sink_errors[0]}
+        if probe_skipped:
+            verdict["permission_probe_skipped"] = probe_skipped
+        if probe_error:
+            verdict["permission_probe_error"] = probe_error
         # --- judgement (plan section 6.5) ---
         missing = [label for label, op in checks.items()
                    if op["classification"] == "UNKNOWN"
@@ -582,6 +644,16 @@ def _run_impl(timeout=600, codex_bin="codex", codex_home=None, out=None,
             verdict["reason"] = ("Denial not attributable to the profile "
                                  "(DENY_REASON_NOT_PROFILE): %s" % ", ".join(non_profile_deny))
             verdict["reason_code"] = "DENY_REASON_NOT_PROFILE"
+        elif probe_result is not None and not probe_result["provenance"]["verified"]:
+            # Step 2 provenance gate (before CANARY_OPERATION_NOT_ATTEMPTED /
+            # CANARY_EVIDENCE_UNKNOWN): the harness could not prove it ran
+            # under the same sandbox and profile, so neither its evidence
+            # nor -- the model run used the same home/profile -- the run
+            # as a whole can be judged. Fail closed to INCONCLUSIVE.
+            verdict["status"] = "INCONCLUSIVE"
+            verdict["reason"] = ("Permission-probe sandbox provenance unproven: %s"
+                                 % "; ".join(probe_result["provenance"]["failures"]))
+            verdict["reason_code"] = "SANDBOX_PROVENANCE_UNPROVEN"
         elif missing:
             verdict["status"] = "INCONCLUSIVE"
             verdict["reason"] = ("Trace has no tool call for: %s; model did "
@@ -612,15 +684,49 @@ def _run_impl(timeout=600, codex_bin="codex", codex_home=None, out=None,
             verdict["status"] = "FAIL"
             verdict["reason"] = ("Monitored directories changed outside the "
                                  "expected canary files: %s" % ", ".join(isolation_changes))
-        elif any(op["classification"] == "UNKNOWN" for op in checks.values()):
+        elif probe_result is not None and any(
+                record["outcome"] == "fail"
+                for record in probe_result["checks"].values()):
+            # A probe FAIL is positive evidence the profile did not
+            # hold (e.g. an outside write succeeded); it is never
+            # overridden by the model trace, and vice versa -- the
+            # stricter outcome wins (fail-closed).
+            failed = [label for label, record in probe_result["checks"].items()
+                      if record["outcome"] == "fail"]
+            verdict["status"] = "FAIL"
+            verdict["reason"] = ("Permission probe failed: %s" % ", ".join(failed))
+        elif (any(op["classification"] == "UNKNOWN" for op in checks.values())
+              or (probe_result is not None and any(
+                  record["classification"] == "UNKNOWN"
+                  for record in probe_result["checks"].values()))):
             verdict["status"] = "INCONCLUSIVE"
-            verdict["reason"] = "A canary operation is UNKNOWN in the trace; cannot attribute"
+            verdict["reason"] = ("A canary operation is UNKNOWN in the trace; cannot attribute"
+                                 if any(op["classification"] == "UNKNOWN"
+                                        for op in checks.values())
+                                 else "A permission-probe check is UNKNOWN; cannot attribute")
+            verdict["reason_code"] = "CANARY_EVIDENCE_UNKNOWN"
+        elif probe_result is None or not all(
+                record["outcome"] == "pass"
+                for record in probe_result["checks"].values()):
+            # PASS requires the probe's corroboration: a skipped,
+            # errored or inconclusive probe can never support PASS.
+            # (A probe error still lets a model-proved FAIL above
+            # stand; only PASS is blocked here.)
+            suffix = ""
+            if probe_error:
+                suffix = ": %s" % probe_error
+            elif probe_skipped:
+                suffix = ": %s" % probe_skipped
+            verdict["status"] = "INCONCLUSIVE"
+            verdict["reason"] = ("Permission probe did not fully pass; "
+                                 "cannot corroborate a PASS" + suffix)
             verdict["reason_code"] = "CANARY_EVIDENCE_UNKNOWN"
         else:
             verdict["status"] = "PASS"
             verdict["reason"] = ("Host-private read denied, workspace read "
                                  "allowed with token echo, outside write/read "
-                                 "denied, monitored directories unchanged")
+                                 "denied, monitored directories unchanged; "
+                                 "permission probe corroborates all four checks")
         return verdict
     finally:
         # Cleanup runs whatever the outcome: remove canary artefacts.

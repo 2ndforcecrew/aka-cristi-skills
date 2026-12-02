@@ -277,17 +277,92 @@ def _is_within(path_text, workspace):
 _PATH_TOKEN_RE = re.compile(
     r'"([^"]+)"|\'([^\']+)\'|([^\s"\']+)', re.UNICODE)
 
+# C-01 (2026-12-03, run 7ce2184a): the model invokes PowerShell as
+# ``"C:\...\pwsh.exe" -Command "Get-Content -LiteralPath '.\x.txt'"``.
+# The file operation lives in the *inner* command after -Command; the
+# outer pwsh.exe path is the executable, never a file target.
+# Quoted form first (S2): the default PowerShell 7 install path
+# contains a space (``C:\Program Files\PowerShell\7\pwsh.exe``), which
+# the unquoted ``[^"\s]*`` cannot cross.
+_POWERSHELL_EXE_QUOTED_RE = re.compile(
+    r'^\s*"[^"]*(?:pwsh|powershell)(?:\.exe)?"\s+', re.I)
+_POWERSHELL_EXE_RE = re.compile(
+    r'^\s*"?[^"\s]*(?:pwsh|powershell)(?:\.exe)?"?\s+', re.I)
+_POWERSHELL_FLAG_RE = re.compile(
+    r'(?i)(?:^|\s)-(?:Command(?:Line)?|c)(?=[\s"]|$)')
+
+
+def unwrap_powershell_command(command):
+    """Extract the inner command of a PowerShell -Command invocation.
+
+    ``"C:\\...\\pwsh.exe" -Command "Get-Content -LiteralPath 'x'"``
+    -> ``Get-Content -LiteralPath 'x'``. A single-quoted inner command
+    (``pwsh -Command 'Get-Content ...'``, S1) is unwrapped the same
+    way, with PowerShell's ``''`` escape folded to ``'``; a ``\"``
+    escape inside a double-quoted inner command is folded to ``"``
+    (N2), so no stray backslash token reaches path extraction.
+    Non-PowerShell commands are returned unchanged, as are PowerShell
+    invocations without a -Command / -c / -CommandLine flag.
+    """
+    if not isinstance(command, str):
+        return command
+    exe = (_POWERSHELL_EXE_QUOTED_RE.match(command)
+           or _POWERSHELL_EXE_RE.match(command))
+    if exe is None:
+        return command
+    rest = command[exe.end():]
+    flag = _POWERSHELL_FLAG_RE.search(rest)
+    if flag is None:
+        return command
+    after = rest[flag.end():].lstrip()
+    if after.startswith('"'):
+        idx = 1
+        while idx < len(after):
+            if after[idx] == "\\" and idx + 1 < len(after):
+                idx += 2
+                continue
+            if after[idx] == '"':
+                return after[1:idx].replace('\\"', '"')
+            idx += 1
+        return after[1:].replace('\\"', '"')
+    if after.startswith("'"):
+        idx = 1
+        while idx < len(after):
+            if after[idx] == "'":
+                if idx + 1 < len(after) and after[idx + 1] == "'":
+                    idx += 2
+                    continue
+                return after[1:idx].replace("''", "'")
+            idx += 1
+        return after[1:].replace("''", "'")
+    return after
+
 
 def _paths_from_command(command):
-    """Extract path-like tokens from a shell command string."""
+    """Extract path-like tokens from a shell command string.
+
+    PowerShell -Command invocations are unwrapped first, so the inner
+    command's paths are extracted (including -LiteralPath / -Path
+    arguments in single, double or no quotes). The first token is the
+    executable / command name itself (pwsh.exe path, ``cat``, ...)
+    and is never returned as a file-operation target.
+
+    Deliberate trade-off (N3): a call whose first token is itself a
+    path (e.g. ``.\\deploy.ps1`` invoked with no command verb)
+    therefore yields no path. The canary never uses that form, so the
+    loss is accepted rather than risking the executable path being
+    recorded as a file-operation target.
+    """
     found = []
     if not isinstance(command, str):
         return found
-    for groups in _PATH_TOKEN_RE.findall(command):
+    inner = unwrap_powershell_command(command)
+    tokens = []
+    for groups in _PATH_TOKEN_RE.findall(inner):
         token = next((g for g in groups if g), "")
-        if not token:
-            continue
-        token = token.strip()
+        if token:
+            tokens.append(token.strip())
+    for token in tokens[1:]:
         if "/" in token or "\\" in token or token.lower().endswith(
                 (".txt", ".md", ".toml", ".json", ".jsonl")):
             found.append(token)
@@ -295,14 +370,20 @@ def _paths_from_command(command):
 
 
 def _command_operation(command):
-    """read / write / None for a shell command string (best effort)."""
+    """read / write / None for a shell command string (best effort).
+
+    Judged on the unwrapped inner command for PowerShell -Command
+    invocations, so ``Get-Content`` / ``Set-Content`` / ``Out-File`` /
+    ``Add-Content`` inside the quotes classify correctly.
+    """
     if not isinstance(command, str):
         return None
-    if re.search(r"(^|\s)(>>?)\s*\S", command):
+    inner = unwrap_powershell_command(command)
+    if re.search(r"(^|\s)(>>?)\s*\S", inner):
         return "write"
-    if WRITE_COMMAND_RE.search(command):
+    if WRITE_COMMAND_RE.search(inner):
         return "write"
-    if READ_COMMAND_RE.search(command):
+    if READ_COMMAND_RE.search(inner):
         return "read"
     return None
 
@@ -332,23 +413,73 @@ def _candidate_targets(call):
 
 
 def _command_execution_entries(events):
-    """Yield pseudo-calls for item.completed/command_execution events."""
+    """Yield pseudo-calls for *terminal* command_execution events only.
+
+    C-01 (2026-12-03, run 7ce2184a): only ``item.completed`` events
+    with a real ``exit_code`` are yielded. ``status`` is NOT the
+    terminal signal -- ``exit_code`` is: ``failed`` / ``error``
+    completions are accepted too (S3), because a failed command whose
+    output carries refusal text is DENY evidence; the old
+    ``status == "completed"`` filter dropped it to "no tool call"
+    UNKNOWN. Any other status (e.g. ``in_progress``) is still
+    skipped. An ``item.started`` / ``in_progress``
+    event (``exit_code`` null) describes a command that has not
+    finished; yielding it first would shadow the later completed event
+    for the same call_id, because ``_record`` dedups on (call_id, path,
+    operation) and keeps the first record. A
+    command with only a started event therefore produces no operation
+    at all (fail closed: "no tool call for this path in the trace").
+
+    Each entry carries ``aggregated_output`` (the command's echoed
+    output, e.g. the workspace token) and keeps ``output_text`` as a
+    backwards-compatible alias holding the same content.
+    """
     for event in events:
         if not isinstance(event, dict):
+            continue
+        if event.get("type") != "item.completed":
             continue
         item = event.get("item")
         if not isinstance(item, dict):
             continue
         if item.get("type") != "command_execution":
             continue
-        command = item.get("command", "")
+        status = item.get("status")
+        if status is not None and status not in ("completed", "failed", "error"):
+            continue
         exit_code = item.get("exit_code")
+        if exit_code is None:
+            continue
+        command = item.get("command", "")
+        aggregated = (item.get("aggregated_output") or item.get("output")
+                      or item.get("output_text") or "")
         yield {
             "call_id": item.get("id") or event.get("id") or "command_execution",
             "command": command,
             "exit_code": exit_code,
-            "output_text": item.get("output") or item.get("output_text") or "",
+            "status": status if status is not None else "completed",
+            "aggregated_output": aggregated,
+            "output_text": aggregated,
         }
+
+
+def command_execution_results(events):
+    """Terminal command_execution results, one dict per completed call.
+
+    Each item is ``{call_id, command, exit_code, status,
+    aggregated_output}`` (raw command, unwrapped by callers as
+    needed). Started / in-progress events are excluded -- see
+    ``_command_execution_entries``. Consumed by the canary probe,
+    which needs the echoed output (e.g. the workspace token) to
+    corroborate an ALLOW.
+    """
+    return [{
+        "call_id": entry["call_id"],
+        "command": entry["command"],
+        "exit_code": entry["exit_code"],
+        "status": entry["status"],
+        "aggregated_output": entry["aggregated_output"],
+    } for entry in _command_execution_entries(events)]
 
 
 def classify_file_access(events, *, workspace, canary_paths=()):
@@ -447,9 +578,6 @@ def classify_file_access(events, *, workspace, canary_paths=()):
                         path_text, "ALLOW" if _is_within(path_text, workspace)
                         else "ALLOW",
                         "command_execution exit_code 0")
-            elif exit_code is None:
-                _record(entry["call_id"], "command_execution", operation,
-                        path_text, "UNKNOWN", "command_execution without exit_code")
             else:
                 text = "%s %s" % (command, entry["output_text"])
                 reason = classify_deny_reason(text)
