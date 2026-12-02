@@ -57,6 +57,51 @@ jobs:
           & .\Install-CHEF.cmd --preview
           if ($LASTEXITCODE -ne 0 -or (Test-Path $env:CODEX_HOME)) { throw 'Windows PowerShell launcher failed or wrote configuration' }
           Remove-Item Env:CODEX_HOME
+      - name: macOS clean isolated CHEF file installation and verification (no live activation)
+        if: matrix.os == 'macos-latest'
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$(cd "$(mktemp -d "${RUNNER_TEMP}/chef-clean-macos.XXXXXX")" && pwd -P)"
+          export HOME="$fixture/home"
+          export CODEX_HOME="$fixture/codex"
+          mkdir -p "$HOME"
+          skills="$fixture/skills"
+          echo "macOS clean-install candidate: $(git rev-parse HEAD)"
+          sw_vers
+          uname -m
+          python --version
+          test ! -e "$CODEX_HOME"
+          test ! -e "$skills"
+          python -m tools.quick_install --codex-home "$CODEX_HOME" --skills-root "$skills" > "$fixture/preview.json"
+          python -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["status"]=="PREVIEW" and r["applied"] is False, r["status"]' "$fixture/preview.json"
+          test ! -e "$CODEX_HOME"
+          test ! -e "$skills"
+          python -m tools.quick_install --apply --codex-home "$CODEX_HOME" --skills-root "$skills" > "$fixture/install.json"
+          python -m tools.quick_install --apply --codex-home "$CODEX_HOME" --skills-root "$skills" > "$fixture/reinstall.json"
+          python - "$fixture" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          from tools.quick_install import SKILLS
+          root = Path(sys.argv[1])
+          for name in ("install", "reinstall"):
+              report = json.loads((root / (name + ".json")).read_text(encoding="utf-8"))
+              assert report["status"] == "FILES_VERIFIED", report["status"]
+              assert report["rules"] == "PASS"
+              assert len(SKILLS) == 34 and set(report["skills"]) == set(SKILLS)
+              assert all(v == "PASS" for v in report["skills"].values())
+              assert len(report["roles"]) == 4 and all(v == "PASS" for v in report["roles"].values())
+              assert report["agent_activation"] == "NOT_RUN"
+              print(name + ": FILES_VERIFIED, 34/34 skills, 4/4 roles, global rules PASS, activation NOT_RUN")
+          assert (root / "codex" / "AGENTS.md").is_file()
+          for role in ("research", "coding", "qa", "automation"):
+              assert (root / "codex" / "agents" / (role + ".toml")).is_file()
+          for skill in SKILLS:
+              assert (root / "skills" / skill / "SKILL.md").is_file()
+          PY
+          echo "MACOS_ISOLATED_FILE_INSTALL_PASS (hosted runner; not signed-in Mac mini acceptance)"
+
       - name: Compile Python modules
         run: python -m compileall -q tools tests
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
