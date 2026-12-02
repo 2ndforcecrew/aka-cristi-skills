@@ -1,0 +1,78 @@
+{
+  "tool": "verify_windows_interrupt_recovery",
+  "item": "windows-interrupt",
+  "checked_at": "2026-12-02T13:08:24.743849+00:00",
+  "repo_sha": "14e5aca223d5e03bfe246133d1096c9a70043c1a",
+  "status": "PASS",
+  "verdict_file": "docs\\four-role-e2e\\windows-interrupt-14e5aca223d5e03bfe246133d1096c9a70043c1a-8d8d3659.json",
+  "events_file": null,
+  "preflight": {
+    "status": "READY",
+    "reason": null,
+    "failed_step": null,
+    "codex_version": "codex-cli 0.169.0"
+  },
+  "host_class": "PHYSICAL",
+  "windows_build": "10.0.19045 (build 10.0.19045)",
+  "python_version": "3.13.11",
+  "codex_version": "NOT_APPLICABLE",
+  "codex_version_reason": "B-05 involves no Codex run",
+  "events_file_reason": "B-05 has no Codex events; evidence is file-operation results",
+  "checks": {
+    "clean_install_and_repeat": "PASS",
+    "external_process_kill_and_checkpoint_recovery": "PASS",
+    "old_release_to_candidate_upgrade": "PASS",
+    "rollback_and_unrelated_file_preservation": "PASS",
+    "uncheckpointed_automatic_recovery": "PASS",
+    "uncheckpointed_interruption_fail_closed": "PASS"
+  },
+  "kill_log": [
+    {
+      "checkpoint": "skill_installed:awwwards-web-design",
+      "kill": {
+        "method": "taskkill",
+        "command": [
+          "taskkill",
+          "/PID",
+          "10904",
+          "/F"
+        ],
+        "returncode": 0
+      },
+      "cleanup_child_kill": false
+    },
+    {
+      "checkpoint": "skill_installed:awwwards-web-design",
+      "kill": {
+        "method": "taskkill",
+        "command": [
+          "taskkill",
+          "/PID",
+          "14824",
+          "/F"
+        ],
+        "returncode": 0
+      },
+      "cleanup_child_kill": false
+    },
+    {
+      "checkpoint": "skill_installed:awwwards-web-design",
+      "kill": {
+        "method": "taskkill",
+        "command": [
+          "taskkill",
+          "/PID",
+          "17372",
+          "/F"
+        ],
+        "returncode": 0
+      },
+      "cleanup_child_kill": false
+    }
+  ],
+  "previous_sha": "3b5d4383daa7ba10bd3497f6fc4666f0d2710b19",
+  "candidate_sha": "14e5aca223d5e03bfe246133d1096c9a70043c1a",
+  "reason": "All six checks passed on physical Windows",
+  "started_at": "2026-12-02T13:08:24.743849+00:00",
+  "ended_at": "2026-12-02T13:17:11.908022+00:00"
+}
