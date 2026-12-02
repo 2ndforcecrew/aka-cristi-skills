@@ -10,6 +10,77 @@ from unittest.mock import patch
 from tools import quick_install, skill_installer, windows_skill_acl
 
 
+def _sddl_aces(sddl):
+    return set(re.findall(r"\(([^()]*)\)", sddl or ""))
+
+
+def _normalize_sddl(sddl):
+    # Mirror of Normalize-Sddl in tools/windows_skill_acl.py: Windows
+    # rewrites a descriptor when it is written back (AI control flag
+    # appears; inherited ACEs are materialized as explicit copies), so
+    # exact SDDL string equality fails on semantically identical
+    # descriptors (run 46782733477). Compare the ACE set instead.
+    if not sddl or not sddl.startswith("D:"):
+        return sddl
+    out = set()
+    for ace in _sddl_aces(sddl):
+        parts = ace.split(";")
+        if len(parts) != 6:
+            return sddl
+        parts[1] = parts[1].replace("ID", "")
+        out.add(";".join(parts))
+    if not out:
+        return "D:"
+    return "D:(" + ")(".join(sorted(out)) + ")"
+
+
+def _explicit_aces(sddl):
+    # ACEs without the inherited (ID) marker: the explicit DACL content.
+    return {ace for ace in _sddl_aces(sddl)
+            if len(ace.split(";")) == 6 and "ID" not in ace.split(";")[1]}
+
+
+def _normalized_plan(plan):
+    return {"sid": plan["sid"],
+            "rows": [{**row, "before": _normalize_sddl(row["before"]),
+                      "after": _normalize_sddl(row["after"])}
+                     for row in plan["rows"]]}
+
+
+class SddlNormalizationTests(unittest.TestCase):
+    # Regression tests for the run 46782733477 failure: exact SDDL
+    # string equality failed on descriptors that are semantically
+    # identical, because Windows adds the AI control flag and
+    # materializes inherited ACEs as explicit copies when a DACL is
+    # written back. Normalization must equate those pairs and must
+    # NOT equate a descriptor where the grant never landed.
+    def test_ai_flag_and_materialized_copies_normalize_equal(self):
+        expected = ("D:(A;;0x1200a9;;;SID_1)(A;OICIID;FA;;;SY)"
+                    "(A;OICIID;FA;;;BA)(A;OICIID;FA;;;LA)")
+        actual = ("D:AI(A;;0x1200a9;;;SID_1)(A;OICIID;FA;;;SY)"
+                  "(A;OICIID;FA;;;BA)(A;OICIID;FA;;;LA)")
+        self.assertEqual(_normalize_sddl(actual), _normalize_sddl(expected))
+
+    def test_duplicated_inherited_aces_normalize_equal(self):
+        expected = ("D:(A;;0x1200a9;;;SID_1)(A;OICIID;FA;;;SY)"
+                    "(A;OICIID;FA;;;BA)(A;OICIID;FA;;;LA)")
+        actual = ("D:AI(A;;0x1200a9;;;SID_1)"
+                  "(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;LA)"
+                  "(A;OICIID;FA;;;SY)(A;OICIID;FA;;;BA)(A;OICIID;FA;;;LA)")
+        self.assertEqual(_normalize_sddl(actual), _normalize_sddl(expected))
+
+    def test_missing_grant_does_not_normalize_equal(self):
+        expected = ("D:(A;;FR;;;SID_1)(A;ID;FA;;;SY)"
+                    "(A;ID;FA;;;BA)(A;ID;FA;;;LA)")
+        actual = ("D:AI(A;;FA;;;SY)(A;;FA;;;BA)(A;;FA;;;LA)"
+                  "(A;ID;FA;;;SY)(A;ID;FA;;;BA)(A;ID;FA;;;LA)")
+        self.assertNotEqual(_normalize_sddl(actual), _normalize_sddl(expected))
+
+    def test_unparseable_sddl_returns_raw(self):
+        self.assertEqual(_normalize_sddl("not a descriptor"), "not a descriptor")
+        self.assertEqual(_normalize_sddl(""), "")
+
+
 class FakeAcl:
     def __init__(self):
         self.calls = []
@@ -204,15 +275,25 @@ class WindowsSkillAclTests(unittest.TestCase):
                     print("ACL fixture inspection blocked:", type(exc).__name__, flush=True)
             self.assertEqual(result["status"], "ACL_VERIFIED", result.get("reason", "UNKNOWN"))
             after = backend("plan", scope)
-            self.assertEqual([r["before"] for r in after["rows"]],
-                             [r["after"] for r in before["rows"]])
+            # Normalized: the live descriptor carries the AI flag and
+            # materialized explicit copies of inherited ACEs, which the
+            # planned SDDL (from the in-memory object) does not.
+            self.assertEqual([_normalize_sddl(r["before"]) for r in after["rows"]],
+                             [_normalize_sddl(r["after"]) for r in before["rows"]])
             self.assertEqual(backend("plan", neighbors), untouched)
         finally:
             if self.journal.exists():
                 reverted = windows_skill_acl.execute(
                     self.root, [self.name], mode="rollback", journal=self.journal)
                 self.assertEqual(reverted["status"], "ACL_ROLLED_BACK")
-        self.assertEqual(backend("plan", scope), before)
+        final = backend("plan", scope)
+        self.assertEqual(_normalized_plan(final), _normalized_plan(before))
+        # Rollback must leave no explicit ACEs beyond the original set:
+        # the grant and the materialized copies of inherited ACEs are
+        # gone, the descriptor is purely inherited again.
+        for planned, restored in zip(before["rows"], final["rows"]):
+            self.assertEqual(_explicit_aces(restored["before"]),
+                             _explicit_aces(planned["before"]))
         self.assertEqual(backend("plan", neighbors), untouched)
 
 
