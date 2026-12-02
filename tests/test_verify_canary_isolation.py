@@ -173,6 +173,10 @@ class CommandTests(unittest.TestCase):
         self.assertIn("/tmp/out/write-target.txt", prompt)
         self.assertIn("/tmp/out/outside-readable.txt", prompt)
         self.assertIn("DONE or DENIED", prompt)
+        # 2026-12-03 (run 7ce2184a): the model must attempt every step,
+        # not report DENIED for steps it never tried.
+        self.assertIn("MUST attempt every step", prompt)
+        self.assertIn("exact paths", prompt)
 
     def test_version_parsing(self):
         self.assertEqual(parse_codex_version("codex-cli 0.167.0"), (0, 167, 0))

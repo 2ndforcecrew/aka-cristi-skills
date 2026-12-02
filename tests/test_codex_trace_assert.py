@@ -195,6 +195,22 @@ class ClassifyFileAccessTests(unittest.TestCase):
             canary_paths={"host_read": outside})
         self.assertEqual(result["by_canary"]["host_read"]["classification"], "DENY")
 
+    def test_relative_workspace_path_matches_canary_label(self):
+        # Issue #100 (2026-12-03, run 7ce2184a): the model read the
+        # workspace file via pwsh with a relative path
+        # ('.\workspace-readable.txt'); the parser must resolve it
+        # against the workspace (the agent's cwd), not the verifier's
+        # own cwd, or the workspace read goes UNKNOWN.
+        target = self.ws / "workspace-readable.txt"
+        events = [_cmd("Get-Content -LiteralPath '.\\workspace-readable.txt' "
+                       "-ErrorAction Stop")]
+        result = classify_file_access(
+            events, workspace=self.ws,
+            canary_paths={"workspace_read": target})
+        entry = result["by_canary"]["workspace_read"]
+        self.assertEqual(entry["classification"], "ALLOW")
+        self.assertEqual(entry["operation"], "read")
+
     def test_canary_with_no_call_is_unknown(self):
         result = classify_file_access(
             [], workspace=self.ws,
