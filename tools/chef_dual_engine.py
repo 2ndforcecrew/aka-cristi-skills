@@ -8,6 +8,7 @@ import signal
 import sqlite3
 import stat
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -333,6 +334,47 @@ def run_in_process_group(command, cwd, timeout, env=None, *, text=False,
                                        _normalize_crlf(bytes(out_buf)),
                                        _normalize_crlf(bytes(err_buf)))
 
+# Only transport-specific error records qualify; agent prose and ordinary
+# command failures never earn extra attempts.
+NETWORK_MARKERS = ("transport channel closed", "workspace routing discovery failed",
+                   "connection failed", "connection reset", "connection refused",
+                   "network is unreachable", "temporary failure in name resolution",
+                   "failed to connect", "error sending request", "reconnecting",
+                   "failed to refresh available models")
+BUSINESS_ATTEMPTS = 3
+NETWORK_ATTEMPTS = 2
+
+
+def _network_failure(events, stderr):
+    messages = [str(e.get("message", "")) + " " + str(e.get("error", ""))
+                for e in events if e.get("type") in ("error", "turn.failed")]
+    messages.append(stderr or "")
+    return any(marker in message.lower()
+               for message in messages for marker in NETWORK_MARKERS)
+
+
+def _attempt_budget(rows):
+    network = sum(json.loads(row[1]).get("failure_class") == "NETWORK"
+                  and json.loads(row[1]).get("status") == "FAILED" for row in rows)
+    return len(rows) - min(network, NETWORK_ATTEMPTS), network
+
+
+def _can_attempt(rows):
+    business, network = _attempt_budget(rows)
+    return business < BUSINESS_ATTEMPTS and len(rows) < BUSINESS_ATTEMPTS + NETWORK_ATTEMPTS
+
+
+def codex_preflight(workspace, timeout):
+    """A real read-only model turn; no task artifacts or business attempt."""
+    result = run_codex("qa", "Connection check only. Reply exactly CHEF_CONNECTION_OK. "
+                       "Do not inspect or modify files.", workspace,
+                       min(timeout, 90), sandbox="read-only")
+    return {"status": "PASS" if result.get("status") == "COMPLETED"
+            and result.get("output", "").strip() == "CHEF_CONNECTION_OK" else "FAILED",
+            "reason": result.get("reason"), "failure_class": result.get("failure_class"),
+            "exit_code": result.get("exit_code")}
+
+
 def run_codex(role, prompt, workspace, timeout=300, *, sandbox="read-only"):
     if role not in ROLES:
         raise ValueError("unknown role")
@@ -342,6 +384,8 @@ def run_codex(role, prompt, workspace, timeout=300, *, sandbox="read-only"):
         raise ValueError("invalid role sandbox")
     # Read-only sandbox by default. Real modifications require a separately authorized workflow.
     cmd = ["codex", "exec", "--json", "--sandbox", sandbox, "-c", 'approval_policy="never"', "-c", "sandbox_workspace_write.network_access=false", "--skip-git-repo-check", "-C", str(workspace), ROLES[role] + "\n\nTask: " + prompt]
+    env = os.environ.copy()
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
     process = None
     readers = None
     def terminate_tree():
@@ -379,12 +423,36 @@ def run_codex(role, prompt, workspace, timeout=300, *, sandbox="read-only"):
                                    creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0)
         out_buf, err_buf, _out_lines, _err_lines, _lock, readers = (
             _start_pipe_readers(process))
-        try:
-            process.wait(timeout=timeout)
-        except subprocess.TimeoutExpired:
+        # Integrated (#86 + #98): #98's reader-thread drain (no communicate())
+        # with #86's 15 s progress prints and its timeout result shape
+        # (failure_class TIMEOUT + output tails). The tails matter: #86's
+        # retry accounting reads failure_class off run_codex results, and a
+        # bare {"status": "FAILED", "reason": "timeout"} would silently
+        # consume the business budget instead of the network budget.
+        started = time.monotonic()
+        timed_out = False
+        while True:
+            remaining = timeout - (time.monotonic() - started)
+            if remaining <= 0:
+                timed_out = True
+                break
+            try:
+                process.wait(timeout=min(remaining, 15))
+                break
+            except subprocess.TimeoutExpired:
+                if time.monotonic() - started >= timeout:
+                    timed_out = True
+                    break
+                print(f"[CHEF] {role}: running ({int(time.monotonic()-started)}s, pid={process.pid})",
+                      file=sys.stderr, flush=True)
+        if timed_out:
             terminate_tree()
             _join_readers(readers, 2.0)
-            return {"status": "FAILED", "reason": "timeout"}
+            def tail(buf):
+                return bytes(buf).decode("utf-8", errors="replace").replace("\r\n", "\n")[-4000:]
+            return {"status": "FAILED", "reason": "timeout", "failure_class": "TIMEOUT",
+                    "timeout": timeout, "stdout_tail": tail(out_buf),
+                    "stderr_tail": tail(err_buf)}
         _join_readers(readers, 5.0)
         stdout = bytes(out_buf).decode("utf-8", errors="replace").replace("\r\n", "\n")
         stderr = bytes(err_buf).decode("utf-8", errors="replace").replace("\r\n", "\n")
@@ -409,7 +477,22 @@ def run_codex(role, prompt, workspace, timeout=300, *, sandbox="read-only"):
                        if e.get("type") == "item.completed" and
                        e.get("item", {}).get("type") == "agent_message")
     completed = any(e.get("type") == "turn.completed" for e in events)
-    return {"status": "COMPLETED" if result.returncode == 0 and completed else "FAILED",
+    reason = failure_class = None
+    for event in events:
+        item = event.get("item")
+        if (event.get("type") == "item.completed" and isinstance(item, dict) and item.get("type") == "command_execution"
+                and item.get("exit_code") == 1 and str(item.get("aggregated_output", "")).startswith(
+                    "error building bubblewrap command: app-server socket directory must be a user-owned directory with mode 0700")):
+            reason = "Codex cannot start sandboxed commands on this host"
+            failure_class = "SANDBOX_UNAVAILABLE"
+            break
+    if failure_class is None and (result.returncode != 0 or not completed):
+        if _network_failure(events, result.stderr):
+            reason, failure_class = "network transport failure", "NETWORK"
+        else:
+            reason, failure_class = "incomplete Codex turn", "EXECUTION"
+    return {"status": "COMPLETED" if failure_class is None else "FAILED",
+            "reason": reason, "failure_class": failure_class,
             "exit_code": result.returncode, "event_count": len(events), "output": output,
             "events": events, "sandbox": sandbox,
             "thread_ids": [e.get("thread_id") for e in events if e.get("type") == "thread.started" and e.get("thread_id")],
@@ -447,11 +530,14 @@ def _git(workspace, *args):
 
 def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                 host="codex", authorize_inference=False, studio_host=None,
-                qa_host=None, consent_live=False, allow_host_permissions=False):
+                qa_host=None, consent_live=False, allow_host_permissions=False,
+                auto_recover=False, deliver_unittest=False, preflight=False,
+                delivery_profile=None):
     """Durable isolated proposals; never grants release or QA acceptance.
 
-    Recovery is explicit, limited to three attempts per role, and starts failed
-    attempts from committed snapshots. A DB write lock prevents duplicate workers.
+    Recovery starts failed attempts from committed snapshots. Each role has three
+    business attempts and a separate two-failure network budget. A DB write lock
+    prevents duplicate workers. Preflight is opt-in and consumes neither budget.
     Artifact directories are private; callers must retain them with the database.
 
     Two calling styles, merged in the #45/#48 rebase:
@@ -462,6 +548,14 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
       Studio and QA may each use a different host CLI via
       ``host_runtime.dispatch``; Factory always stays on Codex.
     """
+    if deliver_unittest and delivery_profile not in (None, "unittest"):
+        raise ValueError("conflicting delivery profiles")
+    delivery_profile = "unittest" if deliver_unittest else delivery_profile
+    if delivery_profile not in (None, "unittest", "pytest", "node-test"):
+        raise ValueError("unsupported delivery profile")
+    deliver_unittest = delivery_profile is not None
+    if delivery_profile is not None and kind != "hybrid":
+        raise ValueError("local delivery requires hybrid independent review")
     roles = route(kind) + ["qa"]
     # Cross-host style keeps Factory on the guarded Codex workspace-write
     # implementation; Studio/QA may use separate authorized host CLI sessions
@@ -527,15 +621,27 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
             db.execute("INSERT INTO tasks VALUES (?,?,?)", (task_id, config, "IN_PROGRESS"))
         else:
             old = db.execute("SELECT config FROM tasks WHERE task_id=?", (task_id,)).fetchone()
-            if old is None or old[0] != config:
-                raise ValueError("resume configuration or source commit mismatch")
+            if old is None:
+                raise ValueError("resume task ID not found")
+            stored = json.loads(old[0])
+            changed = sorted(k for k in set(stored) | set(details)
+                             if stored.get(k) != details.get(k))
+            # Timeout is an execution budget, not a source or authority change.
+            if any(k != "timeout" for k in changed):
+                raise ValueError("resume configuration or source commit mismatch: " + ", ".join(changed))
+            if changed:
+                db.execute("UPDATE tasks SET config=? WHERE task_id=?", (config, task_id))
+                record(db, task_id, "orchestrator", "RESUME_TIMEOUT_CHANGED",
+                       json.dumps({"previous": stored.get("timeout"), "current": timeout}))
         db.commit()
         root = db_path.parent / (db_path.name + ".runs") / task_id
         root.mkdir(parents=True, exist_ok=True, mode=0o700)
         results = {}
         previous = workspace
         status = "REVIEW_REQUIRED"
-        for role in roles:
+        role_index = 0
+        while role_index < len(roles):
+            role = roles[role_index]
             rows = db.execute("SELECT attempt, result FROM attempts WHERE task_id=? AND role=? ORDER BY attempt", (task_id, role)).fetchall()
             if rows and json.loads(rows[-1][1])["status"] == "COMPLETED":
                 result = json.loads(rows[-1][1])
@@ -545,13 +651,33 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                         _git(saved, "rev-parse", "HEAD").decode().strip() != result["snapshot"] or
                         not artifact.is_file() or hashlib.sha256(artifact.read_bytes()).hexdigest() != result["patch_sha256"]):
                     raise ValueError("resume artifact missing or modified")
-                results[role] = result
-                previous = Path(result["workspace"])
-                continue
-            if len(rows) >= 3:
+                # A completed legacy QA turn may predate the delivery contract.
+                # Re-audit from the verified Studio snapshot, never synthesize PASS.
+                if (role == "qa" and deliver_unittest and _can_attempt(rows)
+                        and not _qa_verdict_lines(result)):
+                    record(db, task_id, role, "QA_REAUDIT_REQUIRED",
+                           json.dumps({"previous_attempt": rows[-1][0],
+                                       "reason": "missing explicit delivery verdict"}))
+                else:
+                    print(f"[CHEF] {role}: verified checkpoint reused", file=sys.stderr, flush=True)
+                    results[role] = result
+                    previous = Path(result["workspace"])
+                    role_index += 1
+                    continue
+            if not _can_attempt(rows):
+                record(db, task_id, role, "RETRY_BUDGET_EXHAUSTED", json.dumps(_attempt_budget(rows)))
                 status = "BLOCKED"
                 break
+            if preflight and host_map[role] == "codex":
+                print(f"[CHEF] {role}: checking connection", file=sys.stderr, flush=True)
+                probe = codex_preflight(previous, timeout)
+                record(db, task_id, role, "PREFLIGHT_" + probe["status"], json.dumps(probe))
+                if probe["status"] != "PASS":
+                    results[role] = {"status": "NOT_RUN", "reason": "Codex preflight failed", "preflight": probe}
+                    status = "BLOCKED"
+                    break
             attempt = len(rows) + 1
+            print(f"[CHEF] {role}: attempt {attempt} started", file=sys.stderr, flush=True)
             # A crash before durable result leaves an orphan directory, never reused.
             target = root / (role + "-" + str(attempt) + "-" + uuid.uuid4().hex)
             selected_host = host_map[role]
@@ -561,7 +687,7 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                                else "read-only plan mode; text proposals only"),
                            prohibited_actions="No network, publishing, credential changes, merge, release, paid calls or sandbox escalation",
                            acceptance_criteria="Report commands, results and concrete evidence; never self-certify release",
-                           timeout=timeout, retry_policy="explicit resume, maximum 3 attempts",
+                           timeout=timeout, retry_policy="maximum 3 business attempts and 2 network failures; bounded auto-recovery if authorized",
                            input_artifacts={k: dict(workspace=v["workspace"], output=v.get("output", "")) for k,v in results.items()},
                            escalation="Return BLOCKED with missing evidence")
             db.execute("INSERT INTO events VALUES (?,?,?,?,?)", (task_id, role, "STARTED", time.time(), json.dumps(handoff)))
@@ -573,6 +699,13 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
                 _git(target, "checkout", "--detach", "--quiet")
                 baseline = _git(target, "rev-parse", "HEAD").decode().strip()
                 text = json.dumps(handoff, ensure_ascii=False) + "\nInspect prior deliverables. " + prompt
+                if role == "qa" and deliver_unittest:
+                    text += ("\nMANDATORY DELIVERY CONTRACT: after your evidence report, end the final answer "
+                             "with exactly one plain-text line, no Markdown or backticks: "
+                             "CHEF_QA_VERDICT: PASS or CHEF_QA_VERDICT: FAIL. "
+                             "Choose only one. PASS requires actual independent tests and diff inspection; "
+                             "uncertain evidence is FAIL. This verdict is required for the local delivery gate. "
+                             "Authorized test profile: " + delivery_profile)
                 if selected_host == "codex":
                     result = run_codex(role, text, target, timeout,
                                        sandbox="workspace-write" if role == "factory" else "read-only")
@@ -621,14 +754,36 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
             db.execute("UPDATE attempts SET result=? WHERE task_id=? AND role=? AND attempt=?", (json.dumps(result), task_id, role, attempt))
             db.execute("INSERT INTO events VALUES (?,?,?,?,?)", (task_id, role, result["status"], time.time(), json.dumps(result)))
             db.commit()
+            print(f"[CHEF] {role}: {result['status']}", file=sys.stderr, flush=True)
             if result["status"] != "COMPLETED":
+                current_rows = rows + [(attempt, json.dumps(result))]
+                network_retry = (result.get("failure_class") == "NETWORK"
+                                 and _attempt_budget(current_rows)[1] < NETWORK_ATTEMPTS)
+                if (auto_recover and _can_attempt(current_rows) and selected_host == "codex"
+                        and (result.get("reason") == "timeout" or network_retry)):
+                    record(db, task_id, role, "AUTO_RETRY", json.dumps({"attempt": attempt, "reason": result.get("reason"), "failure_class": result.get("failure_class")}))
+                    results.pop(role, None)
+                    continue
                 status = "BLOCKED"
                 break
+            if (role == "qa" and deliver_unittest and auto_recover and _can_attempt(rows + [(attempt, json.dumps(result))])
+                    and not _qa_verdict_lines(result)):
+                record(db, task_id, role, "QA_REAUDIT_REQUIRED",
+                       json.dumps({"previous_attempt": attempt, "reason": "missing explicit delivery verdict"}))
+                results.pop(role, None)
+                continue
             previous = target
+            role_index += 1
+        delivery = {"status": "NOT_REQUESTED"}
+        if deliver_unittest and status == "REVIEW_REQUIRED":
+            print("[CHEF] verifying and staging delivery", file=sys.stderr, flush=True)
+            delivery = deliver_verified_unittest(workspace, head, results, timeout, profile=delivery_profile)
+            print(f"[CHEF] delivery: {delivery['status']}", file=sys.stderr, flush=True)
+            record(db, task_id, "delivery", delivery["status"], json.dumps(delivery))
         db.execute("UPDATE tasks SET status=? WHERE task_id=?", (status, task_id))
         db.commit()
         return dict(task_id=task_id, status=status, results=results,
-                    qa=results.get("qa", "NOT_RUN"), release="BLOCKED",
+                    qa=results.get("qa", "NOT_RUN"), release="BLOCKED", delivery=delivery,
                     host=(host if not cross_host else
                           (studio if studio == qa else "multi-host")),
                     native_child_agents=(
@@ -649,6 +804,79 @@ def orchestrate(kind, prompt, workspace, db_path, timeout=300, *, task_id=None,
             lock.close()
 
 
+def _qa_verdict_lines(result):
+    # Only the final agent message may issue the verdict, not tool output or
+    # preliminary progress messages. Older adapters provide output only.
+    messages = [e.get("item", {}).get("text", "") for e in result.get("events", [])
+                if e.get("type") == "item.completed" and e.get("item", {}).get("type") == "agent_message"]
+    output = messages[-1] if messages else result.get("output", "")
+    return [line.strip() for line in output.splitlines()
+            if line.strip().startswith("CHEF_QA_VERDICT:")]
+
+
+def deliver_verified_unittest(workspace, head, results, timeout, *, profile="unittest"):
+    """Opt-in local delivery using fixed test profiles; never publishes or grants release."""
+    factory = results.get("factory", {})
+    qa = results.get("qa", {})
+    studio = results.get("studio", {})
+    if (factory.get("status") != "COMPLETED" or studio.get("status") != "COMPLETED"
+            or qa.get("status") != "COMPLETED"):
+        return {"status": "BLOCKED", "reason": "required independent roles incomplete"}
+    identities = [r.get("thread_ids", []) for r in (factory, studio, qa)]
+    if any(len(ids) != 1 or not ids[0] for ids in identities) or len({ids[0] for ids in identities}) != 3:
+        return {"status": "BLOCKED", "reason": "independent role identity missing or duplicated"}
+    verdicts = _qa_verdict_lines(qa)
+    if verdicts != ["CHEF_QA_VERDICT: PASS"]:
+        return {"status": "BLOCKED", "reason": "explicit independent QA verdict missing"}
+    try:
+        artifact = Path(factory["patch"])
+        patch = artifact.read_bytes()
+        if not patch or hashlib.sha256(patch).hexdigest() != factory["patch_sha256"]:
+            return {"status": "BLOCKED", "reason": "missing or changed factory patch"}
+        snapshot = Path(qa["workspace"])
+        if (_git(snapshot, "status", "--porcelain")
+                or _git(snapshot, "rev-parse", "HEAD").decode().strip() != qa["snapshot"]
+                or _git(snapshot, "diff", "--binary", head, "HEAD") != patch):
+            return {"status": "BLOCKED", "reason": "QA snapshot does not match factory patch"}
+        env = os.environ.copy()
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+        # Only explicit fixed profiles are supported; no model-generated shell.
+        # The caller authorizes execution of project test code outside the model sandbox.
+        profiles = {
+            "unittest": ([sys.executable, "-B", "-m", "unittest", "discover", "-v"],
+                         r"Ran (\d+) tests? in"),
+            "pytest": ([sys.executable, "-B", "-m", "pytest", "-p", "no:cacheprovider", "-q"],
+                       r"(\d+) passed\b"),
+            "node-test": (["node", "--test", "--test-reporter=tap"], r"(?m)^# pass (\d+)[ \t]*\r?$"),
+        }
+        if profile not in profiles:
+            return {"status": "BLOCKED", "reason": "unsupported delivery profile"}
+        command, pattern = profiles[profile]
+        test = subprocess.run(command, cwd=snapshot, env=env, capture_output=True,
+                              text=True, timeout=timeout)
+        evidence = (test.stdout + "\n" + test.stderr)[-4000:]
+        import re
+        count = re.search(pattern, evidence)
+        if test.returncode or not count or int(count.group(1)) == 0:
+            return {"status": "BLOCKED", "reason": "local test verification failed", "output": evidence,
+                    "profile": profile}
+        if (_git(snapshot, "status", "--porcelain")
+                or _git(snapshot, "rev-parse", "HEAD").decode().strip() != qa["snapshot"]
+                or _git(workspace, "status", "--porcelain")
+                or _git(workspace, "rev-parse", "HEAD").decode().strip() != head):
+            return {"status": "BLOCKED", "reason": "workspace or QA snapshot changed"}
+        # Git apply is all-or-nothing without --reject; stage for explicit human review.
+        cmd = ["git", "-C", str(workspace), "apply", "--index"]
+        subprocess.run(cmd + ["--check", "-"], input=patch, capture_output=True, check=True, timeout=60)
+        subprocess.run(cmd + ["-"], input=patch, capture_output=True, check=True, timeout=60)
+        actual = _git(workspace, "diff", "--cached", "--binary", head)
+        return {"status": "DELIVERED" if actual == patch else "BLOCKED",
+                "reason": "local staged patch verified" if actual == patch else "post-apply diff mismatch",
+                "test_output": evidence, "profile": profile, "committed": False, "published": False}
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+        return {"status": "BLOCKED", "reason": type(exc).__name__}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--kind", choices=["factory", "studio", "hybrid"], required=True)
@@ -667,7 +895,13 @@ def main():
     parser.add_argument("--workspace", type=Path, default=Path.cwd())
     parser.add_argument("--db", type=Path, default=None)
     parser.add_argument("--timeout", type=int, default=300)
-    parser.add_argument("--resume", help="Explicitly retry a durable task ID (maximum 3 attempts per role)")
+    parser.add_argument("--resume", help="Explicitly retry a durable task ID (3 business attempts and 2 network failures per role)")
+    parser.add_argument("--auto-recover", action="store_true", help="Retry Codex timeouts and classified transport failures within bounded budgets")
+    parser.add_argument("--preflight", action="store_true", help="Run a real read-only Codex connection check before each new role attempt")
+    delivery_group = parser.add_mutually_exclusive_group()
+    delivery_group.add_argument("--deliver-unittest", action="store_true", help="Authorize local unittest execution and staged delivery after independent QA PASS")
+    delivery_group.add_argument("--deliver-profile", choices=("unittest", "pytest", "node-test"),
+                                help="Authorize local project test execution outside the model sandbox and staged delivery; no install or publish")
     args = parser.parse_args()
     if not 1 <= args.timeout <= 3600:
         parser.error("timeout must be 1..3600")
@@ -681,8 +915,12 @@ def main():
                          authorize_inference=args.authorize_inference,
                          studio_host=args.studio_host, qa_host=args.qa_host,
                          consent_live=args.allow_live,
-                         allow_host_permissions=args.allow_host_permissions)
+                         allow_host_permissions=args.allow_host_permissions,
+                         auto_recover=args.auto_recover, deliver_unittest=args.deliver_unittest,
+                         preflight=args.preflight, delivery_profile=args.deliver_profile)
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    if (args.deliver_unittest or args.deliver_profile) and result.get("delivery", {}).get("status") != "DELIVERED":
+        return 2
     return 0 if result["status"] == "REVIEW_REQUIRED" else 2
 
 

@@ -1,11 +1,16 @@
 """Real filesystem transaction tests; no runtime activation is simulated."""
+import json
+import io
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
 from pathlib import Path
+from contextlib import redirect_stdout
 from unittest.mock import patch
 
-from tools import install_transaction as txn
+from tools import install_transaction as txn, installer_lifecycle, quick_install
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -64,6 +69,21 @@ class TransactionTests(unittest.TestCase):
         with self.assertRaises(txn.TransactionError):
             txn.rollback(result["journal"], consent=True)
         self.assertIn("new rule", path.read_text(encoding="utf-8"))
+
+    def test_customer_uninstall_previews_scope_then_restores_selected_receipt(self):
+        result = txn.install(self.preview(), consent=True)
+        unrelated = self.home / "user-owned.txt"
+        unrelated.write_text("personal file", encoding="utf-8")
+        args = ["uninstall", "--journal", result["journal"]]
+        for extra, status in (([], "UNINSTALL_PREVIEW"), (["--apply"], "ROLLED_BACK")):
+            with io.StringIO() as stdout, redirect_stdout(stdout):
+                self.assertEqual(installer_lifecycle.main([*args, *extra]), 0)
+                report = json.loads(stdout.getvalue())
+            self.assertEqual(report["status"], status)
+            self.assertEqual(report["codex_home"], str(self.home))
+            self.assertGreater(report["changed_paths"], 0)
+            self.assertEqual((self.home / "AGENTS.md").exists(), not extra)
+            self.assertEqual(unrelated.read_text(encoding="utf-8"), "personal file")
 
     def test_cancel_during_install_restores_completed_steps(self):
         cancelled = threading.Event()
@@ -152,6 +172,200 @@ class TransactionTests(unittest.TestCase):
         for skills in (self.home, self.home / "skills"):
             with self.assertRaises(txn.TransactionError):
                 txn.preview(REPO, self.home, skills)
+
+    def test_full_scope_failure_restores_all_33_skills(self):
+        self.home.mkdir()
+        original = b"private rules\r\n"
+        (self.home / "AGENTS.md").write_bytes(original)
+        plan = txn.preview(REPO, self.home, self.skills, names=quick_install.SKILLS)
+        self.assertEqual(len(plan["additions"]), 37)
+        with patch.object(txn.codex_subagents, "install", side_effect=OSError("injected")):
+            result = txn.install(plan, consent=True)
+        self.assertEqual(result["status"], "FAILED_ROLLED_BACK")
+        self.assertEqual((self.home / "AGENTS.md").read_bytes(), original)
+        for name in quick_install.SKILLS:
+            self.assertFalse((self.skills / name).exists(), name)
+        self.assertFalse((self.skills / txn.skill_installer.STATE / "state.json").exists())
+
+    def test_checkpoint_interruption_recovery(self):
+        def interrupt(event):
+            if event == "skill_installed:chef-orchestrator":
+                raise KeyboardInterrupt()
+        with self.assertRaises(KeyboardInterrupt):
+            txn.install(self.preview(), consent=True, progress=interrupt)
+        journals = txn.pending(self.home)
+        self.assertEqual(len(journals), 1)
+        with self.assertRaises(txn.TransactionError):
+            txn.recover(journals[0])
+        result = txn.recover(journals[0], consent=True)
+        self.assertEqual(result["status"], "RECOVERED_ROLLED_BACK")
+        self.assertFalse((self.home / "AGENTS.md").exists())
+        self.assertFalse((self.skills / "chef-orchestrator").exists())
+        self.assertEqual(txn.pending(self.home), [])
+
+    def test_recovery_refuses_external_changes(self):
+        def interrupt(event):
+            if event == "rules_installed":
+                raise KeyboardInterrupt()
+        with self.assertRaises(KeyboardInterrupt):
+            txn.install(self.preview(), consent=True, progress=interrupt)
+        path = self.home / "AGENTS.md"
+        path.write_bytes(b"external edit")
+        journal, = txn.pending(self.home)
+        result = txn.recover(journal, consent=True)
+        self.assertEqual(result["status"], "BLOCKED_ROLLBACK_REQUIRED")
+        self.assertEqual(path.read_bytes(), b"external edit")
+        self.assertEqual(txn.pending(self.home), [journal])
+
+    def test_recovers_after_two_abrupt_subprocess_exits(self):
+        self.home.mkdir()
+        private_rules = self.home / "AGENTS.md"
+        prior = b"personal rules\r\n"
+        private_rules.write_bytes(prior)
+        setup = """
+import os, sys
+from tools import install_transaction as txn
+def interrupt(event):
+    if event == "skill_installed:chef-orchestrator":
+        os._exit(73)
+txn.install(txn.preview(*sys.argv[1:]), consent=True, progress=interrupt)
+"""
+        install = subprocess.run([sys.executable, "-B", "-c", setup,
+                                  str(REPO), str(self.home), str(self.skills)],
+                                 cwd=REPO, timeout=30, check=False)
+        self.assertEqual(install.returncode, 73)
+        journal, = txn.pending(self.home)
+        restore = """
+import os, sys
+from tools import install_transaction as txn
+save = txn._save
+def interrupt(path, value):
+    if path.name == "restore.json" and value["next"] == 2:
+        os._exit(74)
+    save(path, value)
+txn._save = interrupt
+txn.recover(sys.argv[1], consent=True)
+"""
+        recovery = subprocess.run([sys.executable, "-B", "-c", restore, journal],
+                                  cwd=REPO, timeout=30, check=False)
+        self.assertEqual(recovery.returncode, 74)
+        progress = Path(journal).with_name("restore.json")
+        self.assertEqual(json.loads(progress.read_text(encoding="utf-8")), {"next": 1})
+        installed_rules = private_rules.read_bytes()
+        private_rules.write_bytes(installed_rules + b"\nexternal edit")
+        self.assertEqual(txn.recover(journal, consent=True)["status"], "BLOCKED_ROLLBACK_REQUIRED")
+        self.assertTrue(private_rules.read_bytes().endswith(b"external edit"))
+        private_rules.write_bytes(installed_rules)
+        self.assertEqual(txn.recover(journal, consent=True)["status"], "RECOVERED_ROLLED_BACK")
+        self.assertEqual(private_rules.read_bytes(), prior)
+        self.assertFalse((self.skills / "chef-orchestrator").exists())
+        self.assertEqual(txn.pending(self.home), [])
+
+    def test_reaps_private_staging_after_legacy_rollback_process_exits(self):
+        self.home.mkdir()
+        private_rules = self.home / "AGENTS.md"
+        prior = b"private backup\r\n"
+        private_rules.write_bytes(prior)
+        release = {"version": "2.0.0", "source_commit": "a"*40, "sha256": "b"*64}
+        journal = Path(txn.install(self.preview(), consent=True, release=release)["journal"])
+        record = json.loads(journal.read_text(encoding="utf-8"))
+        del record["release_verified"]
+        txn._save(journal, record)
+        restore = """
+import os, sys
+from pathlib import Path
+from tools import install_transaction as txn
+replace = os.replace
+def interrupt(source, destination):
+    if Path(source).name.startswith(".aka-chef-restore-"):
+        os._exit(75)
+    replace(source, destination)
+os.replace = interrupt
+txn.rollback(sys.argv[1], consent=True)
+"""
+        recovery = subprocess.run([sys.executable, "-B", "-c", restore, str(journal)],
+                                  cwd=REPO, timeout=30, check=False)
+        self.assertEqual(recovery.returncode, 75)
+        stage, = self.home.glob(".aka-chef-restore-*")
+        self.assertEqual(stage.read_bytes(), prior)
+        self.assertEqual(txn.release_history(self.home, self.skills), [release])
+        self.assertEqual(txn.recover(journal, consent=True)["status"], "RECOVERED_ROLLED_BACK")
+        self.assertEqual(private_rules.read_bytes(), prior)
+        self.assertFalse(stage.exists())
+        self.assertEqual(txn.release_history(self.home, self.skills), [release])
+
+    def test_lock_blocks_second_installer_and_releases_on_exception(self):
+        plan = self.preview()
+        with self.assertRaises(RuntimeError):
+            with txn.installation_lock(self.home):
+                with self.assertRaises(txn.InstallerBusy):
+                    txn.install(plan, consent=True)
+                raise RuntimeError("injected")
+        with txn.installation_lock(self.home):
+            self.assertEqual(txn.pending(self.home), [])
+
+    def test_recover_pending_requires_matching_roots(self):
+        def interrupt(event):
+            if event == "rules_installed":
+                raise KeyboardInterrupt()
+        with self.assertRaises(KeyboardInterrupt):
+            txn.install(self.preview(), consent=True, progress=interrupt)
+        with self.assertRaises(txn.TransactionError):
+            txn.recover_pending(self.home, self.skills)
+        result = txn.recover_pending(self.home, self.root / "other", consent=True)
+        self.assertEqual(result["status"], "BLOCKED_RECOVERY_ROOT_MISMATCH")
+        result = txn.recover_pending(self.home, self.skills, consent=True)
+        self.assertEqual(result["status"], "RECOVERED_ROLLED_BACK")
+        self.assertEqual(txn.pending(self.home), [])
+        self.assertFalse((self.home / "AGENTS.md").exists())
+
+    def test_pending_blocks_new_transaction(self):
+        def interrupt(event):
+            if event == "rules_installed":
+                raise KeyboardInterrupt()
+        with self.assertRaises(KeyboardInterrupt):
+            txn.install(self.preview(), consent=True, progress=interrupt)
+        with self.assertRaises(txn.TransactionError):
+            txn.install(self.preview(), consent=True)
+        self.assertEqual(len(txn.pending(self.home)), 1)
+
+    def test_uninstall_cannot_invalidate_a_pending_installation(self):
+        first = txn.install(self.preview(), consent=True)
+        def interrupt(event):
+            if event == "rules_installed":
+                raise KeyboardInterrupt()
+        with self.assertRaises(KeyboardInterrupt):
+            txn.install(self.preview(), consent=True, progress=interrupt)
+        with self.assertRaisesRegex(txn.TransactionError, "pending installation"):
+            txn.rollback_preview(first["journal"])
+        with self.assertRaisesRegex(txn.TransactionError, "pending installation"):
+            txn.rollback(first["journal"], consent=True)
+        self.assertEqual(txn.recover_pending(self.home, self.skills, consent=True)["status"], "RECOVERED_ROLLED_BACK")
+        self.assertEqual(txn.rollback(first["journal"], consent=True)["status"], "ROLLED_BACK")
+
+    def test_release_history_rejects_downgrade_and_reused_version(self):
+        first = {"version": "1.10.0", "source_commit": "a"*40, "sha256": "b"*64}
+        result = txn.install(self.preview(), consent=True, release=first)
+        self.assertEqual(result["status"], "FILES_VERIFIED")
+        self.assertEqual(txn.release_history(self.home, self.skills), [first])
+        self.assertEqual(txn.check_release(self.home, self.skills, first), first)
+        for candidate in ({**first, "version": "1.9.0"},
+                          {**first, "source_commit": "c"*40}):
+            with self.assertRaises(txn.TransactionError):
+                txn.install(self.preview(), consent=True, release=candidate)
+        higher = {**first, "version": "1.11.0"}
+        self.assertEqual(txn.check_release(self.home, self.skills, higher), higher)
+        self.assertEqual(txn.release_history(self.home, self.skills), [first])
+        txn.rollback(result["journal"], consent=True)
+        with self.assertRaises(txn.TransactionError):
+            txn.check_release(self.home, self.skills, {**first, "version": "1.9.0"})
+
+    def test_failed_release_does_not_advance_history(self):
+        release = {"version": "2.0.0", "source_commit": "a"*40, "sha256": "b"*64}
+        with patch.object(txn.codex_subagents, "install", side_effect=OSError("injected")):
+            result = txn.install(self.preview(), consent=True, release=release)
+        self.assertEqual(result["status"], "FAILED_ROLLED_BACK")
+        self.assertEqual(txn.release_history(self.home, self.skills), [])
 
 
 if __name__ == "__main__":

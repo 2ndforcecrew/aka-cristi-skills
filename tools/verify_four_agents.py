@@ -92,13 +92,22 @@ def object_value(raw):
     return raw if isinstance(raw, dict) else None
 
 
-def spawn_evidence(events):
-    calls, outputs = {}, {}
+def spawn_evidence(events, parent_thread=None):
+    calls, outputs, activities = {}, {}, {}
     ambiguous = set()
     for event in events:
         payload = event.get("payload", event)
         if not isinstance(payload, dict):
             continue
+        item = payload.get("item")
+        if (parent_thread and event.get("type") == "event_msg" and payload.get("type") == "item_completed"
+                and payload.get("thread_id") == parent_thread and isinstance(item, dict)
+                and item.get("type") == "SubAgentActivity" and item.get("kind") == "started"):
+            activity_id = item.get("id")
+            if isinstance(activity_id, str):
+                if activity_id in activities:
+                    ambiguous.add(activity_id)
+                activities[activity_id] = (item, payload.get("turn_id"))
         if event.get("type") == "response_item" and isinstance(payload.get("payload"), dict):
             payload = payload["payload"]
         call_id = payload.get("call_id")
@@ -128,13 +137,24 @@ def spawn_evidence(events):
         if not output or output.get("error") or output.get("success") is False or output.get("status") not in (None, "success", "completed"):
             continue
         child = output.get("agent_id")
+        identity = {"parent_call_id": call_id}
+        if "agent_id" not in output and call_id in activities:
+            # Newer Codex returns the task path. Its activity supplies the UUID
+            # through the same call ID, independently of the model's reply.
+            item, turn = activities[call_id]
+            task = output.get("task_name")
+            if (not isinstance(task, str) or not task.startswith("/root/") or task != item.get("agent_path")
+                    or not isinstance(turn, str) or not UUID_RE.fullmatch(turn)):
+                continue
+            child = item.get("agent_thread_id")
+            identity.update(agent_path=task, parent_turn_id=turn)
         if not isinstance(child, str) or not UUID_RE.fullmatch(child):
             continue
         if role in proof:
             # More than one successful child for a requested role is ambiguous.
             proof[role] = None
         else:
-            proof[role] = {"child_thread_id": child, "parent_call_id": call_id}
+            proof[role] = {**identity, "child_thread_id": child}
     proof = {role: info for role, info in proof.items() if info is not None}
     counts = {}
     for info in proof.values():
@@ -278,7 +298,7 @@ def recent_metadata(meta, started):
         return False
 
 
-def child_assessment(codex_home, role, child_id, started, parent_thread):
+def child_assessment(codex_home, role, child_id, started, parent_thread, *, agent_path=None, parent_turn_id=None):
     stages = {"ROLE_SELECTED": False, "CHILD_COMPLETED": False}
     files = rooted_sessions(codex_home, child_id, started)
     if len(files) != 1:
@@ -300,6 +320,11 @@ def child_assessment(codex_home, role, child_id, started, parent_thread):
     meta = metadata[0]
     if meta.get("id") != child_id or not recent_metadata(meta, started):
         return stages
+    if len(metadata) != 1 and not (
+        agent_path and len(metadata) == 2 and meta.get("forked_from_id") == parent_thread
+        and metadata[1].get("id") == parent_thread and recent_metadata(metadata[1], started)
+    ):
+        return stages
     source = meta.get("source")
     source = source.get("subagent") if isinstance(source, dict) else None
     spawn = source.get("thread_spawn") if isinstance(source, dict) else None
@@ -317,15 +342,28 @@ def child_assessment(codex_home, role, child_id, started, parent_thread):
             roles.append(spawn[key])
     if not all(value == parent_thread for value in parents) or not all(value == role for value in roles):
         return stages
+    if agent_path and (spawn.get("agent_path") != agent_path or meta.get("agent_path") != agent_path):
+        return stages
     stages["ROLE_SELECTED"] = True
     # The terminal event is required. A tool-call preamble is not completion.
-    completions = [x.get("payload", {}) for x in records if x.get("type") == "event_msg"
-                   and isinstance(x.get("payload"), dict)
-                   and x["payload"].get("type") in ("task_complete", "turn_complete")]
+    messages = [row["payload"] for row in records
+                if row.get("type") == "event_msg" and isinstance(row.get("payload"), dict)]
+    completions = [message for message in messages
+                   if message.get("type") in ("task_complete", "turn_complete")]
     if completions:
         last = completions[-1]
         reply = last.get("last_agent_message")
-        stages["CHILD_COMPLETED"] = bool(last.get("turn_id") and not last.get("error")
+        turn_id = last.get("turn_id")
+        if parent_turn_id:
+            # Forked children inherit the parent's history. Require a child
+            # turn of this invocation, even when the inherited turn finished.
+            child_started = any(message.get("type") in ("task_started", "turn_started")
+                                and message.get("turn_id") == turn_id
+                                and message.get("root_turn_id") == parent_turn_id for message in messages)
+            if (last.get("root_turn_id") != parent_turn_id or turn_id == parent_turn_id
+                    or not isinstance(turn_id, str) or not UUID_RE.fullmatch(turn_id) or not child_started):
+                return stages
+        stages["CHILD_COMPLETED"] = bool(turn_id and not last.get("error")
                                          and isinstance(reply, str) and reply.strip())
     return stages
 
@@ -352,23 +390,32 @@ def evaluate(rollout, codex_home, started, root_thread, exit_code, completed):
     metas = [x.get("payload") for x in records if x.get("type") == "session_meta"]
     if len(metas) != 1 or not isinstance(metas[0], dict) or metas[0].get("id") != root_thread:
         return {**result, "reason": "Root metadata does not identify requested thread"}
-    attempts, calls = spawn_evidence(records)
+    # Integrated (#86 + #98): #86's activity-aware spawn evidence
+    # (SubAgentActivity keyed by call_id, with agent_path/parent_turn_id)
+    # is the proof channel; #98's disk proof corroborates it and vetoes
+    # on disagreement. Disk proof never promotes a role on its own: a
+    # task_name-shaped spawn with no matching activity leaves
+    # parent_turn_id unknown, so child_assessment could not run the
+    # forked-history turn check and the role must fail closed. Real
+    # rollouts carry one activity per spawn, keyed by call_id
+    # (attempt-7 root: 4 started activities, ids == call_ids), so
+    # corroboration is expected, not exceptional.
+    attempts, calls = spawn_evidence(records, root_thread)
     claimed = claimed_spawns(records)
     disk = disk_spawn_proof(codex_home, root_thread, started, claimed)
-    merged = dict(disk)
-    for role, info in calls.items():
+    merged = dict(calls)
+    for role, info in disk.items():
         if role in merged and merged[role]["child_thread_id"] != info["child_thread_id"]:
-            # Old-schema and disk evidence disagree: fail closed.
+            # Events and disk evidence disagree: fail closed.
             del merged[role]
-            continue
-        merged[role] = info
     for role in ROLES:
         stages = empty[role]
         stages["SPAWN_ATTEMPT"] = attempts[role]
         info = merged.get(role)
         stages["SPAWN_SUCCESS"] = info is not None
         if info:
-            stages.update(child_assessment(codex_home, role, info["child_thread_id"], started, root_thread))
+            stages.update(child_assessment(codex_home, role, info["child_thread_id"], started, root_thread,
+                                           agent_path=info.get("agent_path"), parent_turn_id=info.get("parent_turn_id")))
         stages["ROLE_PASS"] = all(stages[key] for key in
             ("SPAWN_ATTEMPT", "SPAWN_SUCCESS", "ROLE_SELECTED", "CHILD_COMPLETED"))
         if stages["ROLE_PASS"]:
@@ -502,6 +549,7 @@ def run(timeout=600, codex_bin="codex", codex_home=None, role_source=None,
         events_file=None):
     result = {"checked_at": datetime.now(timezone.utc).isoformat(),
               "status": "NOT_RUN", "invoked": False,
+              "verification_scope": "NATIVE_ROLE_IDENTITY_AND_TURN_COMPLETION",
               "roles": {x: "NOT_RUN" for x in ROLES}}
     try:
         from tools.codex_probe_isolation import IsolationError, probe_environment

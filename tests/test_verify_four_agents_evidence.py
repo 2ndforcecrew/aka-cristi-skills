@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 import unittest
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -285,6 +286,9 @@ def _write_rollout(home, thread_id, parent, role, task=None,
         spawn = {"parent_thread_id": parent, "agent_role": role}
         if task is not None:
             spawn["agent_path"] = "/root/" + task
+            # Real child metas carry the same path at the top level
+            # (attempt-7 research rollout); child_assessment checks both.
+            meta["agent_path"] = "/root/" + task
         meta["source"] = {"subagent": {"thread_spawn": spawn}}
     lines = [{"type": "session_meta", "payload": meta}]
     lines.extend(events or [])
@@ -310,6 +314,39 @@ def _new_schema_events():
         events.append(_spawn_call(call_id, role))
         events.append(_spawn_task_output(call_id, _TASK_FOR_ROLE[role]))
     return events
+
+
+def _activity_event(call_id, role, child, turn):
+    # Real build shape (attempt-7 root rollout): one SubAgentActivity
+    # "started" event per spawn, id == the spawn call_id, thread_id ==
+    # the root thread, turn_id a UUID, agent_path == the task path.
+    return {"type": "event_msg", "payload": {
+        "type": "item_completed", "thread_id": ROOT, "turn_id": turn,
+        "item": {"type": "SubAgentActivity", "kind": "started", "id": call_id,
+                 "agent_path": "/root/" + _TASK_FOR_ROLE[role],
+                 "agent_thread_id": child}}}
+
+
+def _new_schema_events_with_activity(parent_turn):
+    events = _new_schema_events()
+    for i, role in enumerate(ROLES):
+        events.append(_activity_event("call-%d" % i, role,
+                                      CHILDREN[role], parent_turn))
+    return events
+
+
+def _child_turn_events(turn, parent_turn):
+    # A genuine child turn of this invocation: task_started and
+    # task_complete share one fresh turn id, rooted at the parent turn.
+    # Without root_turn_id == parent turn, the forked-history check in
+    # child_assessment must fail the role closed.
+    return [{"type": "event_msg", "payload": {
+                "type": "task_started", "turn_id": turn,
+                "root_turn_id": parent_turn}},
+            {"type": "event_msg", "payload": {
+                "type": "task_complete", "turn_id": turn,
+                "root_turn_id": parent_turn,
+                "last_agent_message": "done"}}]
 
 
 class ClaimedSpawnsTests(unittest.TestCase):
@@ -465,7 +502,17 @@ class DiskSpawnProofTests(unittest.TestCase):
 
 
 class EvaluateDiskProofTests(unittest.TestCase):
-    def test_evaluate_passes_with_new_schema_spawns(self):
+    def test_evaluate_inconclusive_when_new_schema_spawns_have_no_activity(self):
+        # Merged (#86 + #98) rule: the disk proof corroborates the
+        # activity channel and vetoes on disagreement, but never
+        # promotes a role on its own. A task_name-shaped spawn with no
+        # matching SubAgentActivity leaves parent_turn_id unknown, so
+        # child_assessment cannot run the forked-history turn check and
+        # the role must fail closed (see StrictCorrelationTests on the
+        # #86 side: an activity from another thread must not pass).
+        # Real rollouts carry one activity per spawn, keyed by call_id
+        # (attempt-7 root: 4 started activities), so this only bites
+        # synthetic disk-only fixtures.
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
             events = _new_schema_events()
@@ -473,6 +520,25 @@ class EvaluateDiskProofTests(unittest.TestCase):
             for role in ROLES:
                 _write_rollout(home, CHILDREN[role], ROOT, role,
                                _TASK_FOR_ROLE[role], completed=True)
+            result = evaluate(events, home, time.time(), ROOT, 0, True)
+            self.assertEqual(result["status"], "INCONCLUSIVE")
+            self.assertEqual(result["roles"],
+                             {role: "NOT_VERIFIED" for role in ROLES})
+
+    def test_evaluate_passes_with_new_schema_spawns_and_activity(self):
+        # Same fixture plus the real build's activity channel: one
+        # SubAgentActivity per spawn, and a genuine child turn per
+        # role. Activity + disk agree, so the role passes.
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            parent_turn = str(uuid.uuid4())
+            events = _new_schema_events_with_activity(parent_turn)
+            _write_rollout(home, ROOT, None, None, events=events)
+            for role in ROLES:
+                turn = str(uuid.uuid4())
+                _write_rollout(home, CHILDREN[role], ROOT, role,
+                               _TASK_FOR_ROLE[role],
+                               events=_child_turn_events(turn, parent_turn))
             result = evaluate(events, home, time.time(), ROOT, 0, True)
             self.assertEqual(result["status"], "PASS")
             self.assertEqual(result["roles"],
@@ -485,13 +551,16 @@ class EvaluateDiskProofTests(unittest.TestCase):
         # used to require exactly one meta and returned all-False.
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
-            events = _new_schema_events()
+            parent_turn = str(uuid.uuid4())
+            events = _new_schema_events_with_activity(parent_turn)
             _write_rollout(home, ROOT, None, None, events=events)
             parent_meta = {"id": ROOT,
                            "timestamp": datetime.now(timezone.utc).isoformat()}
             for role in ROLES:
+                turn = str(uuid.uuid4())
                 path = _write_rollout(home, CHILDREN[role], ROOT, role,
-                                      _TASK_FOR_ROLE[role], completed=True)
+                                      _TASK_FOR_ROLE[role],
+                                      events=_child_turn_events(turn, parent_turn))
                 with path.open("a", encoding="utf-8") as handle:
                     handle.write(json.dumps(
                         {"type": "session_meta",

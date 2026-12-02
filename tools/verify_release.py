@@ -24,6 +24,7 @@ MIN_GH = (2, 102, 0)
 COMMIT = re.compile(r'^[0-9a-f]{40}$')
 DIGEST = re.compile(r'^[0-9a-f]{64}$')
 MAX_BYTES = 32 * 1024 * 1024
+MAX_ARCHIVE_BYTES = MAX_BYTES + 2 * 1024 * 1024
 
 
 def regular(path):
@@ -31,6 +32,16 @@ def regular(path):
     if not path.is_file():
         raise ValueError('Required regular local file is missing')
     return path
+
+
+def read_archive(path):
+    if path.stat().st_size > MAX_ARCHIVE_BYTES:
+        raise ValueError('Oversized archive')
+    with path.open('rb') as handle:
+        snapshot = handle.read(MAX_ARCHIVE_BYTES + 1)
+    if len(snapshot) > MAX_ARCHIVE_BYTES:
+        raise ValueError('Oversized archive')
+    return snapshot
 
 
 def run_process(command, timeout):
@@ -51,9 +62,7 @@ def verify_archive(archive, expected_commit, expected_sha256,
     if not re.fullmatch(r'refs/(heads|tags)/[A-Za-z0-9][A-Za-z0-9._/-]*', source_ref) or '..' in source_ref:
         raise ValueError('Invalid expected source ref')
     archive = regular(archive)
-    if archive.stat().st_size > MAX_BYTES + 2 * 1024 * 1024:
-        raise ValueError('Oversized archive')
-    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    digest = hashlib.sha256(read_archive(archive)).hexdigest()
     if digest != expected_sha256:
         raise ValueError('Archive SHA-256 mismatch')
     bundle = regular(bundle) if bundle is not None else None
@@ -77,7 +86,7 @@ def verify_archive(archive, expected_commit, expected_sha256,
     if not isinstance(verified, list) or not verified or not all(isinstance(v, dict) and isinstance(v.get('verificationResult'), dict) for v in verified):
         raise ValueError('Empty or unrecognized provenance verification result')
     # Protect the bytes verified by gh from a concurrent local archive replacement.
-    if hashlib.sha256(archive.read_bytes()).hexdigest() != expected_sha256:
+    if hashlib.sha256(read_archive(archive)).hexdigest() != expected_sha256:
         raise ValueError('Archive changed during verification')
     return {'status': 'PASS', 'sha256': digest, 'source_commit': expected_commit,
             'source_ref': source_ref, 'verifier': 'gh attestation verify',
@@ -96,7 +105,7 @@ def extract_archive(archive, expected_commit, destination, expected_sha256=None)
     destination = checked_path(destination)
     if destination.exists():
         raise ValueError('New non-symlink extraction destination required')
-    snapshot = archive.read_bytes()
+    snapshot = read_archive(archive)
     if expected_sha256 is not None and hashlib.sha256(snapshot).hexdigest() != expected_sha256:
         raise ValueError('Archive changed after provenance verification')
     prefix = f'aka-cristi-skills-{expected_commit}'
@@ -129,6 +138,9 @@ def extract_archive(archive, expected_commit, destination, expected_sha256=None)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with target.open('xb') as handle:
                     handle.write(z.read(info))
+                    if os.name != 'nt' and info.create_system == 3 and info.external_attr >> 16 & stat.S_IXUSR:
+                        mode = stat.S_IMODE(os.fstat(handle.fileno()).st_mode)
+                        os.fchmod(handle.fileno(), mode | stat.S_IXUSR)
             if destination.exists():
                 raise ValueError('Destination appeared during extraction')
             os.rename(staged, destination)

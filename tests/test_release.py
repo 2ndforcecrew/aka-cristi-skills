@@ -1,6 +1,8 @@
 """Packaging tests and synthetic gh process contract tests; not live signature proof."""
 import hashlib
 import json
+import os
+import stat
 import subprocess
 import tempfile
 import unittest
@@ -29,6 +31,12 @@ class ReleaseTests(unittest.TestCase):
     def build(self, folder):
         return release_package.build(self.repo, self.commit, '0.3.0-rc.1', self.root / folder)
 
+    def commit_link(self, path, target):
+        oid = subprocess.check_output(['git', '-C', str(self.repo), 'hash-object', '-w', '--stdin'], input=target).decode().strip()
+        subprocess.run(['git', '-C', str(self.repo), 'update-index', '--add', '--cacheinfo', f'120000,{oid},{path}'], check=True)
+        subprocess.run(['git', '-C', str(self.repo), 'commit', '-qm', 'symlink fixture'], check=True)
+        self.commit = subprocess.check_output(['git', '-C', str(self.repo), 'rev-parse', 'HEAD'], text=True).strip()
+
     def test_package_is_deterministic_and_uses_committed_bytes(self):
         first = self.build('one')
         (self.repo / 'README.md').write_text('Uncommitted data must not ship')
@@ -52,13 +60,27 @@ class ReleaseTests(unittest.TestCase):
             self.build('out')
 
     def test_recorded_git_symlinks_are_not_packaged(self):
-        oid = subprocess.check_output(['git', '-C', str(self.repo), 'hash-object', '-w', '--stdin'], input=b'elsewhere').decode().strip()
-        subprocess.run(['git', '-C', str(self.repo), 'update-index', '--add', '--cacheinfo', f'120000,{oid},link'], check=True)
-        subprocess.run(['git', '-C', str(self.repo), 'commit', '-qm', 'symlink fixture'], check=True)
-        self.commit = subprocess.check_output(['git', '-C', str(self.repo), 'rev-parse', 'HEAD'], text=True).strip()
+        self.commit_link('link', b'../skills/')
         with self.assertRaises(ValueError):
             self.build('out')
         self.assertFalse((self.root/'out').exists())
+
+    def test_only_exact_vendored_opencode_alias_is_omitted(self):
+        alias = 'vendor/addy-agent-skills/.opencode/skills'
+        skill = 'vendor/addy-agent-skills/skills/example/SKILL.md'
+        (self.repo / skill).parent.mkdir(parents=True)
+        (self.repo / skill).write_text('Vendored skill\n', encoding='utf-8')
+        subprocess.run(['git', '-C', str(self.repo), 'add', skill], check=True)
+        self.commit_link(alias, b'../skills/')
+        candidate = self.build('out')
+        prefix = f'aka-cristi-skills-{self.commit}/'
+        with zipfile.ZipFile(candidate['archive']) as archive:
+            self.assertNotIn(prefix + alias, archive.namelist())
+            self.assertEqual(archive.read(prefix + skill), b'Vendored skill\n')
+        self.commit_link(alias, b'../skills')
+        with self.assertRaisesRegex(ValueError, 'Unsupported source filesystem entry'):
+            self.build('changed-alias')
+        self.assertFalse((self.root / 'changed-alias').exists())
 
     def test_windows_311_reparse_attributes_rejected_for_release_paths(self):
         from types import SimpleNamespace
@@ -172,6 +194,33 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_release.extract_archive(Path(data['archive']), self.commit, dest)
         self.assertEqual((dest/'README.md').read_bytes(), contents)
+
+    def test_archive_size_bound_applies_before_verification_and_extraction(self):
+        candidate = self.build('out')
+        archive = Path(candidate['archive'])
+        destination = self.root / 'extract'
+        with patch.object(verify_release, 'MAX_ARCHIVE_BYTES', archive.stat().st_size - 1), \
+                patch.object(verify_release, 'run_process') as verifier:
+            with self.assertRaisesRegex(ValueError, 'Oversized archive'):
+                verify_release.verify_archive(archive, self.commit, candidate['sha256'])
+            with self.assertRaisesRegex(ValueError, 'Oversized archive'):
+                verify_release.extract_archive(archive, self.commit, destination, candidate['sha256'])
+            verifier.assert_not_called()
+        self.assertFalse(destination.exists())
+
+    @unittest.skipUnless(os.name == 'posix', 'POSIX executable permissions')
+    def test_extract_preserves_only_posix_owner_execute_bit_from_archive(self):
+        archive = self.root / 'launchers.zip'
+        prefix = f'aka-cristi-skills-{self.commit}/'
+        with zipfile.ZipFile(archive, 'w') as package:
+            for name, mode in (('Install CHEF.command', 0o107755), ('README.md', 0o107655)):
+                entry = zipfile.ZipInfo(prefix + name)
+                entry.create_system = 3
+                entry.external_attr = mode << 16
+                package.writestr(entry, b'fixture\n')
+        destination = verify_release.extract_archive(archive, self.commit, self.root / 'extract')
+        self.assertEqual(stat.S_IMODE((destination / 'Install CHEF.command').stat().st_mode) & 0o7111, 0o100)
+        self.assertEqual(stat.S_IMODE((destination / 'README.md').stat().st_mode) & 0o7111, 0)
 
 
 if __name__ == '__main__':

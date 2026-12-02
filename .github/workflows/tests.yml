@@ -15,6 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -26,6 +27,36 @@ jobs:
         run: |
           set -o pipefail
           python -m unittest discover -s tests -v 2>&1 | tee test-results.txt
+      - name: New CHEF shell launcher syntax and preview
+        if: matrix.os != 'windows-latest'
+        shell: bash
+        run: |
+          bash -n install-chef.sh
+          bash -n 'Install CHEF.command'
+          bash -n 'Install CHEF Linux.sh'
+          export CODEX_HOME="$(cd "$(mktemp -d)" && pwd -P)/codex"
+          bash install-chef.sh --preview
+          test ! -e "$CODEX_HOME"
+          if [ "$RUNNER_OS" = macOS ]; then
+            './Install CHEF.command' --preview
+          else
+            './Install CHEF Linux.sh' --preview
+          fi
+          test ! -e "$CODEX_HOME"
+      - name: New CHEF Windows launcher syntax and preview
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $syntaxErrors = $null
+          $tokens = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path './install-chef.ps1').Path, [ref]$tokens, [ref]$syntaxErrors) | Out-Null
+          if ($syntaxErrors.Count -gt 0) { throw ($syntaxErrors | Out-String) }
+          $env:CODEX_HOME = Join-Path $env:RUNNER_TEMP 'chef-new-preview-only'
+          & .\install-chef.ps1 -Preview
+          if ($LASTEXITCODE -ne 0 -or (Test-Path $env:CODEX_HOME)) { throw 'New preview failed or wrote configuration' }
+          & .\Install-CHEF.cmd --preview
+          if ($LASTEXITCODE -ne 0 -or (Test-Path $env:CODEX_HOME)) { throw 'Windows PowerShell launcher failed or wrote configuration' }
+          Remove-Item Env:CODEX_HOME
       - name: Compile Python modules
         run: python -m compileall -q tools tests
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -75,6 +106,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
@@ -91,15 +123,16 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.11'
       - name: Build workspace-enabled EXE
         shell: pwsh
-        env:
-          CHEF_SOURCE_COMMIT: ${{ github.sha }}
         run: |
+          $env:CHEF_SOURCE_COMMIT = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Unable to record the tested source commit' }
           python -m pip install -r requirements-workspace.txt 'PyInstaller==6.22.3'
           if ($LASTEXITCODE -ne 0) { throw 'Build dependencies failed' }
           python -m PyInstaller --clean --noconfirm chef-gui.spec
