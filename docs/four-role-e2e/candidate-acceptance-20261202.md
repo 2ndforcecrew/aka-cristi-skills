@@ -319,3 +319,11 @@ cristi 在主聊天授权 ST 按判断决定 §10.10 的拍板项。以下决定
 
 - cristi 本人在 Windows 隔离目录（C:\chef-clean\codex／skills）跑 `py -m tools.quick_install --apply --codex-home C:\chef-clean\codex --skills-root C:\chef-clean\skills`：**FILES_VERIFIED**，applied true，rules PASS，四角色 PASS，**34/34 skills PASS**，agent_activation NOT_RUN（设计如此）。
 - 意义：B-09 的 Windows 一半在最新 head eb0ed4c 上再次确认（此前是 3720a9c）。代码与 1dc8aac 一致，新增的只是工具文件。
+
+## 16. U-1 已解决＋入口崩溃修复（2026-12-02，commit 6d926b2）
+
+- 模板改写为真实键（按 Codex 官方 Permissions 文档核实）：`default_permissions = "minimal"`、`extends = ":workspace"`、filesystem `":minimal" = "read"`＋host home deny 双条目、network 默认 `enabled = false`；validator 校验真实键、禁 sandbox_mode、unknown-key allowlist；`semantic_gaps()` 对 canonical profile 返回空。
+- 入口 `remaining_acceptance.py` 加 sys.path bootstrap（脚本形式不再崩）；runbook 更正：直接工具 `--out` 是文件路径（入口 `--out` 仍是目录）、旧模板 profile 故障排查条目。
+- **ST 独立核实**：相关模块 74 测试亲自重跑全过；**全量套件亲自重跑：920 tests OK（skipped=34），exit 0**；commit 6 个文件、无 workflow 改动；Issue #100 评论 7347099504 已核实存在。
+- 已知局限（记 plan §3.5）：`--version` 不加载 profile，preflight 5 的接受检查是 vacuous 的；未知键会被 CLI 静默忽略，只能靠 validator 拦截；`codex sandbox` 在 CLI 住在被 deny 的 home 下无法启动（canary 用 `exec`，不走这条路）；域名 allowlist 未能在 VM 上证完；Windows 效力以真机 trace 为准——若真机 `exec` trace 显示沙箱被挡，canary 应判 INCONCLUSIVE 而非 PASS。
+- 计划 §13 的 U-6／U-7 行已更新为已确认（cristi 2026-12-02 21:06 回「好」）。
