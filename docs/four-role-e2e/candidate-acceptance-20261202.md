@@ -305,3 +305,12 @@ cristi 在主聊天授权 ST 按判断决定 §10.10 的拍板项。以下决定
 - 事件文件（8 行）原文：Research 与 Coding 因 local execution policy 无法读取 `CASE.md`，均为 BLOCKED；QA 独立确认该读取阻塞，并将 case evidence review、defect reproduction、fix validation、regression testing、rollback rehearsal 标为 NOT_RUN；Automation 只交付了条件式 retry plan，执行 NOT_RUN；未改任何文件、未访问外部服务。
 - 另：第四个角色首次 spawn 因并发上限被拒，research 完成后才启动。
 - 后续自然触发 run 必须用可正常读取的工作区／prompt，并以真实 tool trace 核对 allow/deny，不得只看配置文本。
+
+## 14. 剩余验收自动化工具已交付（2026-12-02，commit 6e97662）
+
+- 工具 commit **6e97662**（c18c3bc..6e97662）：22 文件全新增、+7923 行、0 行改动现有文件；无 `.github/workflows/` 改动；未合 main、未 tag、未发布。Issue #100 评论 7344611512。
+- 内容：`tools/remaining_acceptance.py` 一键入口（canary／timeout／natural-trigger／windows-interrupt／mac-smoke／`--all`）＋ 9 个子工具＋10 个测试文件（200 新测试）＋设计文档 `remaining-acceptance-plan.md`＋使用文档 `remaining-acceptance-runbook.md`。
+- **ST 独立核实**：新增 200 测试亲自重跑，**200 OK（skipped=1），exit 0**；commit 经核实为纯新增，基线不受影响（全量 912 的说法与基线 712＋200 一致；计划文档写 711 是滞后 1 个，无实质影响）；Issue 评论已核实存在。
+- 关键诚实点：`[permissions.minimal]` 为自定义 profile（无 `:minimal` 内置）；其真实 TOML 键名语义（U-1）未核实——未核实前 canary live 默认 NOT_RUN，须显式 `--allow-unverified-profile` 才越过；只认真实 tool trace，不认配置文本。
+- Live 部分全部待 cristi 本机跑（VM 上无已登录 Codex，一律 NOT_RUN，未伪造任何 live 证据）。Windows 一键：先建 profile（单独跑 canary 会自动写），再 `py tools/remaining_acceptance.py --all --out docs/four-role-e2e/`；B-05 另需 `--previous` 指向 HEAD 为 3b5d438 的 v1.0.0 checkout。Mac：`python3 tools/remaining_acceptance.py --all --out docs/four-role-e2e/`。
+- **待 cristi 拍板**：U-6（自然触发委派门槛 ≥1 是否接受）、U-7（Canary A 在 host home `~/.codex/` 放 marker 是否接受；不同意则退化为 Canary C，C-01 降 INCONCLUSIVE）。
