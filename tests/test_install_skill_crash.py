@@ -63,6 +63,14 @@ def interrupted_save(path, record):
     save(path, record)
     if window == "prepared" and "skill_intent" in record:
         park()
+    if window == "rules-prepared" and "file_intent" in record:
+        moves = record["file_intent"]["moves"]
+        if any(dest == "home/AGENTS.md" for _, dest in moves):
+            park()
+    if window == "role-prepared" and "file_intent" in record:
+        moves = record["file_intent"]["moves"]
+        if any(dest.startswith("home/agents/") and dest.endswith(".toml") for _, dest in moves):
+            park()
 txn._save = interrupted_save
 txn.install(txn.preview(source, home, skills, names=("interview-me",)), consent=True)
 """
@@ -180,6 +188,143 @@ class SkillCrashTests(unittest.TestCase):
                 self.assertEqual(result["status"], "RECOVERED_ROLLED_BACK")
                 self.assertEqual(txn._snapshot(roots), before)
                 self.assertEqual(txn.pending(home), [])
+
+    def test_hard_kill_first_install_rules_rolls_back(self):
+        # No pre-existing AGENTS.md: the rules step has no backup move, only
+        # staged -> target. A kill after publication must still roll back to
+        # an empty managed state, not leave the new rules behind.
+        with tempfile.TemporaryDirectory() as folder:
+            source, home, skills, roots = self.fixture(Path(folder).resolve())
+            (home / "AGENTS.md").unlink()
+            before = txn._snapshot(roots)
+            self.kill_child(source, home, skills, home.parent / "marker", "rules-published")
+            journal, = txn.pending(home)
+            persisted = json.loads(Path(journal).read_text(encoding="utf-8"))
+            self.assertNotEqual(txn._snapshot(roots), persisted["after"])
+            result = txn.recover_pending(home, skills, consent=True)
+            self.assertEqual(result["status"], "RECOVERED_ROLLED_BACK")
+            self.assertEqual(txn._snapshot(roots), before)
+            self.assertFalse((home / "AGENTS.md").exists())
+            self.assertEqual(txn.pending(home), [])
+
+    def test_hard_kill_first_install_role_rolls_back(self):
+        # No pre-existing role: the role step has no backup move, only
+        # staged role -> target and staged state -> state.json.
+        for window in ("role-published", "role-state"):
+            with self.subTest(window=window), tempfile.TemporaryDirectory() as folder:
+                source, home, skills, roots = self.fixture(Path(folder).resolve())
+                before = txn._snapshot(roots)
+                self.kill_child(source, home, skills, home.parent / "marker", window)
+                journal, = txn.pending(home)
+                persisted = json.loads(Path(journal).read_text(encoding="utf-8"))
+                self.assertNotEqual(txn._snapshot(roots), persisted["after"])
+                result = txn.recover_pending(home, skills, consent=True)
+                self.assertEqual(result["status"], "RECOVERED_ROLLED_BACK")
+                self.assertEqual(txn._snapshot(roots), before)
+                self.assertFalse((home / "agents" / "research.toml").exists())
+                self.assertEqual(txn.pending(home), [])
+
+    def test_hard_kill_after_file_intent_journal_rolls_back(self):
+        # Kill after the file intent is journaled but before any move: the
+        # staged files exist, nothing published yet. Recovery must reconcile
+        # the journal and roll back to the pre-install snapshot.
+        for window in ("rules-prepared", "role-prepared"):
+            with self.subTest(window=window), tempfile.TemporaryDirectory() as folder:
+                source, home, skills, roots = self.fixture(Path(folder).resolve())
+                legacy = home.parent / "legacy-roles"
+                legacy.mkdir()
+                (legacy / "research.toml").write_text(
+                    'name = "aka_research"\ndescription = "old"\ndeveloper_instructions = "test"\n',
+                    encoding="utf-8",
+                )
+                txn.codex_subagents.install("research", home, legacy, apply=True)
+                before = txn._snapshot(roots)
+                self.kill_child(source, home, skills, home.parent / "marker", window)
+                journal, = txn.pending(home)
+                persisted = json.loads(Path(journal).read_text(encoding="utf-8"))
+                self.assertIn("file_intent", persisted)
+                result = txn.recover_pending(home, skills, consent=True)
+                self.assertEqual(result["status"], "RECOVERED_ROLLED_BACK")
+                self.assertEqual(txn._snapshot(roots), before)
+                self.assertEqual(txn.pending(home), [])
+
+    def test_concurrent_rules_edit_during_publish_is_not_overwritten(self):
+        # External edit to AGENTS.md between the rules backup move and the
+        # publish move: the checkpoint validator must refuse, the install
+        # must fail closed, and the external bytes must survive untouched.
+        with tempfile.TemporaryDirectory() as folder:
+            source, home, skills, _ = self.fixture(Path(folder).resolve())
+            rules = home / "AGENTS.md"
+            external = b"external rules edit\r\n"
+            backups = home / ".aka-chef-backups"
+            replace = os.replace
+
+            def edit_rules(src, dest):
+                replace(src, dest)
+                if Path(dest).parent == backups and Path(dest).name.startswith("AGENTS-"):
+                    rules.write_bytes(external)
+
+            plan = txn.preview(source, home, skills, names=(NAME,))
+            with patch.object(os, "replace", side_effect=edit_rules):
+                result = txn.install(plan, consent=True)
+            self.assertEqual(result["status"], "BLOCKED_ROLLBACK_REQUIRED")
+            self.assertEqual(rules.read_bytes(), external)
+
+    def test_concurrent_role_edit_during_publish_is_not_overwritten(self):
+        # External edit to the role file between the role backup move and
+        # the publish move: same fail-closed behaviour as for rules.
+        with tempfile.TemporaryDirectory() as folder:
+            source, home, skills, _ = self.fixture(Path(folder).resolve())
+            legacy = home.parent / "legacy-roles"
+            legacy.mkdir()
+            (legacy / "research.toml").write_text(
+                'name = "aka_research"\ndescription = "old"\ndeveloper_instructions = "test"\n',
+                encoding="utf-8",
+            )
+            txn.codex_subagents.install("research", home, legacy, apply=True)
+            role = home / "agents" / "research.toml"
+            external = b"external role update\n"
+            replace = os.replace
+
+            def edit_role(src, dest):
+                replace(src, dest)
+                if Path(src) == role:
+                    role.write_bytes(external)
+
+            plan = txn.preview(source, home, skills, names=(NAME,))
+            with patch.object(os, "replace", side_effect=edit_role):
+                result = txn.install(plan, consent=True)
+            self.assertEqual(result["status"], "BLOCKED_ROLLBACK_REQUIRED")
+            self.assertEqual(role.read_bytes(), external)
+
+    def test_concurrent_role_state_edit_during_publish_is_not_overwritten(self):
+        # External edit to the role state file between the role publish move
+        # and the state move: the install must fail closed and the external
+        # state bytes must survive.
+        with tempfile.TemporaryDirectory() as folder:
+            source, home, skills, _ = self.fixture(Path(folder).resolve())
+            legacy = home.parent / "legacy-roles"
+            legacy.mkdir()
+            (legacy / "research.toml").write_text(
+                'name = "aka_research"\ndescription = "old"\ndeveloper_instructions = "test"\n',
+                encoding="utf-8",
+            )
+            txn.codex_subagents.install("research", home, legacy, apply=True)
+            role = home / "agents" / "research.toml"
+            state = home / txn.codex_subagents.STATE / "state.json"
+            external = b'{"version": 1, "installed": {}, "external": true}\n'
+            replace = os.replace
+
+            def edit_state(src, dest):
+                replace(src, dest)
+                if Path(dest) == role:
+                    state.write_bytes(external)
+
+            plan = txn.preview(source, home, skills, names=(NAME,))
+            with patch.object(os, "replace", side_effect=edit_state):
+                result = txn.install(plan, consent=True)
+            self.assertEqual(result["status"], "BLOCKED_ROLLBACK_REQUIRED")
+            self.assertEqual(state.read_bytes(), external)
 
     def test_interrupted_role_leaves_external_edit_untouched(self):
         with tempfile.TemporaryDirectory() as folder:
