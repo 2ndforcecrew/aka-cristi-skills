@@ -1,9 +1,16 @@
 """Fail-closed Codex probe environment regression: no real agents or secrets."""
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from tools.codex_probe_isolation import IsolationError, probe_environment
+from tools.codex_probe_isolation import (
+    ELEVATED_SANDBOX_CONFIG_TEXT,
+    IsolationError,
+    ensure_elevated_sandbox_config,
+    probe_environment,
+)
 
 # Must mirror the allowlist in tools/codex_probe_isolation.py exactly.
 # Any key outside this set must never reach a child CLI process.
@@ -246,6 +253,122 @@ class ProbeIsolationAdversarialTests(unittest.TestCase):
             for name in list(SECRET_SENTINELS) + ["AWS_SECRET_ACCESS_KEY"]:
                 self.assertNotIn(name, env)
             self.assertFalse(any("sentinel-" in str(v) for v in env.values()))
+
+
+class ProbeWindowsSandboxConfigTests(unittest.TestCase):
+    """Issue #100 (2026-12-03): the canary profile needs the elevated
+    Windows sandbox backend -- deny-read is unenforceable with the
+    default unelevated restricted-token backend, and the CLI refuses to
+    create a session at all. probe_environment() ensures
+    ``[windows] sandbox = "elevated"`` in the probe home config on
+    Windows; a BOM-prefixed config must parse (utf-8-sig).
+    """
+
+    def test_missing_config_written_on_windows(self):
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d) / "probe"
+            home.mkdir()
+            written = ensure_elevated_sandbox_config(home, platform="win32")
+            self.assertEqual(written, home / "config.toml")
+            self.assertEqual(
+                (home / "config.toml").read_text(encoding="utf-8"),
+                ELEVATED_SANDBOX_CONFIG_TEXT)
+            self.assertEqual(
+                tomllib.loads((home / "config.toml").read_text()),
+                {"windows": {"sandbox": "elevated"}})
+
+    def test_already_elevated_is_noop(self):
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d) / "probe"
+            home.mkdir()
+            (home / "config.toml").write_text(
+                ELEVATED_SANDBOX_CONFIG_TEXT, encoding="utf-8")
+            before = (home / "config.toml").read_bytes()
+            self.assertIsNone(
+                ensure_elevated_sandbox_config(home, platform="win32"))
+            self.assertEqual((home / "config.toml").read_bytes(), before)
+
+    def test_unelevated_sandbox_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d) / "probe"
+            home.mkdir()
+            (home / "config.toml").write_text(
+                '[windows]\nsandbox = "unelevated"\n', encoding="utf-8")
+            with self.assertRaises(IsolationError):
+                ensure_elevated_sandbox_config(home, platform="win32")
+            # Refused, never silently rewritten.
+            self.assertIn("unelevated",
+                          (home / "config.toml").read_text(encoding="utf-8"))
+
+    def test_legacy_sandbox_settings_refused(self):
+        for text in ('sandbox_mode = "workspace-write"\n',
+                     '[sandbox_workspace_write]\nnetwork_access = true\n'):
+            with self.subTest(config=text.splitlines()[0]):
+                with tempfile.TemporaryDirectory() as d:
+                    home = Path(d) / "probe"
+                    home.mkdir()
+                    (home / "config.toml").write_text(text, encoding="utf-8")
+                    with self.assertRaises(IsolationError):
+                        ensure_elevated_sandbox_config(home, platform="win32")
+
+    def test_windows_table_without_sandbox_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d) / "probe"
+            home.mkdir()
+            (home / "config.toml").write_text(
+                '[windows]\nfoo = true\n', encoding="utf-8")
+            with self.assertRaises(IsolationError):
+                ensure_elevated_sandbox_config(home, platform="win32")
+
+    def test_other_keys_preserved_when_appending(self):
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d) / "probe"
+            home.mkdir()
+            (home / "config.toml").write_text(
+                '[model]\nname="gpt-test"\n', encoding="utf-8")
+            written = ensure_elevated_sandbox_config(home, platform="win32")
+            self.assertEqual(written, home / "config.toml")
+            obj = tomllib.loads(
+                (home / "config.toml").read_text(encoding="utf-8"))
+            self.assertEqual(obj["model"]["name"], "gpt-test")
+            self.assertEqual(obj["windows"]["sandbox"], "elevated")
+
+    def test_non_windows_is_noop(self):
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d) / "probe"
+            home.mkdir()
+            self.assertIsNone(
+                ensure_elevated_sandbox_config(home, platform="linux"))
+            self.assertFalse((home / "config.toml").exists())
+
+    def test_bom_config_parses(self):
+        # Regression: 2026-12-03, a BOM-prefixed config written by
+        # Windows PowerShell Set-Content failed probe_environment with
+        # "Invalid probe configuration".
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d) / "probe"
+            home.mkdir()
+            (home / "config.toml").write_bytes(
+                b'\xef\xbb\xbf[model]\nname="gpt-test"\n')
+            resolved, env = probe_environment(
+                Path(d) / "case",
+                environ={"AKA_CODEX_PROBE_HOME": str(home), "PATH": "safe"})
+            self.assertEqual(resolved, home.resolve())
+            self.assertTrue(set(env) <= ALLOWED_PROBE_ENV_KEYS)
+
+    def test_probe_environment_writes_config_on_windows(self):
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d) / "probe"
+            home.mkdir()
+            with mock.patch("sys.platform", "win32"):
+                resolved, _ = probe_environment(
+                    Path(d) / "case",
+                    environ={"AKA_CODEX_PROBE_HOME": str(home),
+                             "PATH": "safe"})
+            self.assertEqual(resolved, home.resolve())
+            self.assertEqual(
+                (home / "config.toml").read_text(encoding="utf-8"),
+                ELEVATED_SANDBOX_CONFIG_TEXT)
 
 
 if __name__ == "__main__":
