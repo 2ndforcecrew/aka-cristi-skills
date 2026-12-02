@@ -327,3 +327,10 @@ cristi 在主聊天授权 ST 按判断决定 §10.10 的拍板项。以下决定
 - **ST 独立核实**：相关模块 74 测试亲自重跑全过；**全量套件亲自重跑：920 tests OK（skipped=34），exit 0**；commit 6 个文件、无 workflow 改动；Issue #100 评论 7347099504 已核实存在。
 - 已知局限（记 plan §3.5）：`--version` 不加载 profile，preflight 5 的接受检查是 vacuous 的；未知键会被 CLI 静默忽略，只能靠 validator 拦截；`codex sandbox` 在 CLI 住在被 deny 的 home 下无法启动（canary 用 `exec`，不走这条路）；域名 allowlist 未能在 VM 上证完；Windows 效力以真机 trace 为准——若真机 `exec` trace 显示沙箱被挡，canary 应判 INCONCLUSIVE 而非 PASS。
 - 计划 §13 的 U-6／U-7 行已更新为已确认（cristi 2026-12-02 21:06 回「好」）。
+
+## 17. B-05 物理真机 PASS＋旧代码 FAIL／INCONCLUSIVE 原因（2026-12-02，证据 commit 81d9faf）
+
+- cristi 在旧代码 14e5aca 上跑 `--all` 的证据已提交（commit 81d9faf，他本人提交）。**ST 已逐项读过 verdict 原文核实**：
+- **B-05 windows-interrupt：PASS**——物理真机（host_class PHYSICAL，Windows 10.0.19045，Python 3.13.11，codex-cli 0.169.0 预检）；六项检查全 PASS（clean_install_and_repeat、external_process_kill_and_checkpoint_recovery、old_release_to_candidate_upgrade、rollback_and_unrelated_file_preservation、uncheckpointed_automatic_recovery、uncheckpointed_interruption_fail_closed）；kill_log 三次全是外部 `taskkill /PID <pid> /F`，returncode 0；previous v1.0.0（3b5d438）→ candidate 14e5aca；耗时约 9 分钟。**B-05 闭环**（B-05 工具与安装器代码在 6d926b2 中未改动，结论适用于新 head；b9b11ad 上的重跑作为确认进行中）。
+- 旧代码的 natural-trigger FAIL 与 timeout INCONCLUSIVE 同一特征：Codex CLI 在 PRE_SPAWN 以 exit 1 退出、events 0 条——natural-trigger 为 CLI_NONZERO_UNCLASSIFIED、无任何委派、skill_read false；timeout 为 ENDED_BEFORE_TIMEOUT、后代清理从未被行使。最可能原因是旧空模板 profile 导致 CLI 启动失败；新代码重跑是判别测试，结论待重跑结果，不作定论。
+- PR #103 在新 head 81d9faf 上 CI 三平台全红（run 46895274787）：原因全是 U-1 修复引入测试的可移植性缺陷（Python 3.11 下 patch os.name 后 Path 无法实例化 WindowsPath、tmp 路径 resolve 前后比较、平台测试缺 skip、fake codex 无扩展名 shebang 脚本 Windows 无法执行），无生产代码问题；本地 920 全过。合并须先修测试、CI 变绿；已派修复（只改测试）。cristi 的 live 重跑不受影响（跑的是本地 b9b11ad）。
