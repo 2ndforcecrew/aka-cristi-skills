@@ -121,7 +121,9 @@ class JobObjectTests(unittest.TestCase):
                     'import os,sys,time,subprocess,pathlib;'
                     'p=subprocess.Popen([sys.executable,"-c","import time;time.sleep(60)"],'
                     'stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);'
-                    'pathlib.Path(sys.argv[1]).write_text(str(os.getpid())+"\\n"+str(p.pid),encoding="ascii");'
+                    'marker=pathlib.Path(sys.argv[1]);stage=marker.with_suffix(".tmp");'
+                    'stage.write_text(str(os.getpid())+"\\n"+str(p.pid),encoding="ascii");'
+                    'os.replace(stage,marker);'
                     'time.sleep(60)'
                 )
                 state = {}
@@ -211,7 +213,9 @@ class JobObjectTests(unittest.TestCase):
                         'import os,sys,time,subprocess,pathlib;'
                         'p=subprocess.Popen([sys.executable,"-c","import time;time.sleep(60)"],'
                         'stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);'
-                        'pathlib.Path(sys.argv[1]).write_text(str(os.getpid())+"\\n"+str(p.pid),encoding="ascii");'
+                        'marker=pathlib.Path(sys.argv[1]);stage=marker.with_suffix(".tmp");'
+                    'stage.write_text(str(os.getpid())+"\\n"+str(p.pid),encoding="ascii");'
+                    'os.replace(stage,marker);'
                         'time.sleep(60)'
                     )
                     state = {}
@@ -272,9 +276,11 @@ class JobObjectTests(unittest.TestCase):
                 "    g=subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],"
                 "stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,"
                 "creationflags=0x01000000)",
-                "    publish('spawned:'+str(g.pid))",
-                "except Exception as e:",
-                "    publish('denied:'+type(e).__name__)",
+                "except OSError as e:",
+                "    outcome='denied:'+type(e).__name__+':'+str(e.winerror)",
+                "else:",
+                "    outcome='spawned:'+str(g.pid)",
+                "publish(outcome)",
                 "time.sleep(60)",
             ])
             state = {}
@@ -317,7 +323,9 @@ class JobObjectTests(unittest.TestCase):
                 'import os,sys,time,subprocess,pathlib;'
                 'p=subprocess.Popen([sys.executable,"-c","import time;time.sleep(60)"],'
                 'stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);'
-                'pathlib.Path(sys.argv[1]).write_text(str(os.getpid())+"\\n"+str(p.pid),encoding="ascii");'
+                'marker=pathlib.Path(sys.argv[1]);stage=marker.with_suffix(".tmp");'
+                    'stage.write_text(str(os.getpid())+"\\n"+str(p.pid),encoding="ascii");'
+                    'os.replace(stage,marker);'
                 'time.sleep(60)'
             )
             state = {}
