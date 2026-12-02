@@ -39,6 +39,16 @@ replace = os.replace
 def interrupted_replace(src, dest):
     replace(src, dest)
     dest = Path(dest)
+    if window == "rules-published" and dest == Path(home) / "AGENTS.md":
+        park()
+    if window == "rules-backed-up" and dest.parent.name == ".aka-chef-backups" and dest.name.startswith("AGENTS-"):
+        park()
+    if window == "role-backed-up" and dest.parent.name == txn.codex_subagents.STATE and dest.name.startswith("research-"):
+        park()
+    if window == "role-published" and dest == Path(home) / "agents" / "research.toml":
+        park()
+    if window == "role-state" and dest == Path(home) / txn.codex_subagents.STATE / "state.json":
+        park()
     if window == "backup" and dest.parent.name == "backups" and dest.name.startswith("interview-me-"):
         park()
     if window == "publish" and dest == Path(skills) / "interview-me":
@@ -150,6 +160,60 @@ class SkillCrashTests(unittest.TestCase):
             self.assertEqual(result["status"], "RECOVERED_ROLLED_BACK")
             self.assertEqual(txn._snapshot(roots), before)
 
+    def test_hard_kill_recovers_rules_and_roles(self):
+        for window in ("rules-backed-up", "rules-published", "role-backed-up", "role-published", "role-state"):
+            with self.subTest(window=window), tempfile.TemporaryDirectory() as folder:
+                source, home, skills, roots = self.fixture(Path(folder).resolve())
+                legacy = home.parent / "legacy-roles"
+                legacy.mkdir()
+                (legacy / "research.toml").write_text(
+                    'name = "aka_research"\ndescription = "old"\ndeveloper_instructions = "test"\n',
+                    encoding="utf-8",
+                )
+                txn.codex_subagents.install("research", home, legacy, apply=True)
+                before = txn._snapshot(roots)
+                self.kill_child(source, home, skills, home.parent / "marker", window)
+                journal, = txn.pending(home)
+                persisted = json.loads(Path(journal).read_text(encoding="utf-8"))
+                self.assertNotEqual(txn._snapshot(roots), persisted["after"])
+                result = txn.recover_pending(home, skills, consent=True)
+                self.assertEqual(result["status"], "RECOVERED_ROLLED_BACK")
+                self.assertEqual(txn._snapshot(roots), before)
+                self.assertEqual(txn.pending(home), [])
+
+    def test_interrupted_role_leaves_external_edit_untouched(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, home, skills, roots = self.fixture(Path(folder).resolve())
+            self.kill_child(source, home, skills, home.parent / "marker", "role-published")
+            role = home / "agents" / "research.toml"
+            role.write_bytes(b"external role update\n")
+            changed = txn._snapshot(roots)
+            result = txn.recover_pending(home, skills, consent=True)
+            self.assertEqual(result["status"], "BLOCKED_ROLLBACK_REQUIRED")
+            self.assertEqual(txn._snapshot(roots), changed)
+
+    def test_rules_and_role_replace_from_their_destination_parents(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, home, skills, _ = self.fixture(Path(folder).resolve())
+            expected = {home / "AGENTS.md", home / "agents" / "research.toml"}
+            observed = set()
+            replace = os.replace
+
+            def check_stage(src, dest):
+                destination = Path(dest)
+                if destination in expected:
+                    staged = Path(src)
+                    self.assertEqual(staged.parent, destination.parent)
+                    if os.name != "nt":
+                        self.assertEqual(staged.stat().st_mode & 0o777, 0o600)
+                    observed.add(destination)
+                replace(src, dest)
+
+            plan = txn.preview(source, home, skills, names=(NAME,))
+            with patch.object(os, "replace", side_effect=check_stage):
+                result = txn.install(plan, consent=True)
+            self.assertEqual(result["status"], "FILES_VERIFIED")
+            self.assertEqual(observed, expected)
     def test_second_hard_kill_during_rollback_resumes_safely(self):
         with tempfile.TemporaryDirectory() as folder:
             source, home, skills, roots = self.fixture(Path(folder).resolve())
