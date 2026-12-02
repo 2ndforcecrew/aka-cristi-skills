@@ -57,10 +57,18 @@
 - `test_install_transaction` 计数 37→38：#86 测试写死旧 main 的 skill 数，main 新增 awwwards-web-design 后 CI 三平台同错。改为按 live skill 列表派生（`len(SKILLS) + 4`，4 为四角色 agent 配置），测试名去掉过时的 "33"（6155ca1）。
 - `test_codex_activation` 顺序依赖：`verify_codex_activation.run()` 在 patched PATH 内懒加载 chef_dual_engine，离线 guard 会把 fake codex 认作真 CLI 而拒绝。测试文件顶层先 import runner，使 guard 在 ambient PATH 下建军。仅测试改动，CI 下原本就绿（无真 codex 时 guard 不生效）（6155ca1）。
 
-## 7. 剩余 BLOCKED／未验证项（诚实记录，不标完成）
+## 7. macOS 真机干净安装 — PASS（候选 SHA，cristi 本人验证）
 
-- 干净 Windows／macOS 安装：未做（须真机；CI 三平台 test job 已过，但不是用户旅程验收）。
-- `.github/workflows/tests.yml` 的 ACL fixture 步骤：#99 合并时该 hunk 被排除在候选分支外——本 token 无 `workflow` scope，含 workflow 文件改动的 push 会被 GitHub 拒绝。fixture 本身已在 #99 分支（5894278）CI 上真跑通过，且候选分支内的 `windows_skill_acl.py` 与该分支 byte-identical；候选 CI 未重跑该 fixture。需有 workflow scope 者补推该 20 行步骤，或由 CHEF 代推。
+- 时间：2026-12-02 约 13:16（北京时间），机器：cristi 的 Mac Mini（foxlai@laiqiangdeMac-Mini）。
+- 树：`~/chef-candidate`，`git rev-parse HEAD` = `1686407947f32bb1321f9bf8a01f95fea6f564df`（即候选分支 head 1686407）。注：clone 时报 `fatal: destination path already exists`——因目录此前已存在；`rev-parse` 已确认该目录确为 1686407，无碍。
+- 命令：`python3 -m tools.quick_install --apply --codex-home /tmp/chef-clean/codex --skills-root /tmp/chef-clean/skills`（隔离目录，不动现有安装）。
+- 结果：**`status: FILES_VERIFIED`，`applied: true`，`rules: PASS`，四角色 research／coding／qa／automation 全部 PASS，34 个 skill 全部 PASS**（含命令 02 修复过的 browser-testing-with-devtools、security-and-hardening、shipping-and-launch），`agent_activation: NOT_RUN`（设计如此，安装器不触发模型调用）。
+- 此为候选分支的 macOS 真机验收；此前 cristi 于 2026-12-01 在 Mac 上验证的是 main（f10cb2a），不覆盖候选分支，特此区分。
+
+## 8. 剩余 BLOCKED／未验证项（诚实记录，不标完成）
+
+- 干净 Windows 安装：cristi 正在真机上验证中（2026-12-02）；CI 三平台 test job 已过，但不是用户旅程验收。
+- `.github/workflows/tests.yml` 的 ACL fixture 步骤：已由 CHEF 在 2c51a2c 补推（本 token 无 `workflow` scope，之前推不上去）；7db4bfd 另加 macOS 隔离干净安装验收门。候选分支 CI 在最新 head 1686407 上全绿。
 - `install()` kill 窗口：文件已换新、state 仍指旧版的中断窗口未实测 kill 本身（只读码确认顺序），与 #98 验收时相同。
 - `agent_activation`：安装验证全程 NOT_RUN（设计如此，不触发模型调用）；四角色 L4 与 hybrid 冒烟是独立的真跑证据。
 - 未合 main、未 tag、未发布。等 cristi 最终拍板。
