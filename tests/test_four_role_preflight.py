@@ -7,7 +7,10 @@ real login state of this machine.
 import io
 import json
 import os
+import shlex
+import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -44,9 +47,27 @@ _SECRET_SENTINELS = ("SECRET_TOKEN", "GH_TOKEN", "OPENAI_API_KEY")
 def _write_fake_codex(bin_dir, version="codex-cli 0.0.0-test", login_code=0):
     script = (_FAKE_CODEX_SCRIPT.replace("__VERSION__", version)
               .replace("__LOGIN_CODE__", str(login_code)))
-    fake = Path(bin_dir) / "codex"
-    fake.write_text(script, encoding="utf-8")
-    fake.chmod(0o700)
+    # Use a native launcher on each platform. Windows does not execute a
+    # POSIX shebang and shutil.which("codex") requires a PATHEXT suffix.
+    # Pin the interpreter, so PATH need contain only the fixture directory.
+    bin_dir = Path(bin_dir)
+    source = bin_dir / "fake_codex.py"
+    source.write_text(script, encoding="utf-8")
+    if os.name == "nt":
+        fake = bin_dir / "codex.cmd"
+        python = sys.executable.replace("%", "%%")
+        script_path = str(source).replace("%", "%%")
+        launcher = (
+            '@echo off\r\nsetlocal DisableDelayedExpansion\r\n'
+            f'"{python}" "{script_path}" %*\r\n'
+            'exit /b %errorlevel%\r\n'
+        )
+        fake.write_bytes(launcher.encode("utf-8"))
+    else:
+        fake = bin_dir / "codex"
+        launcher = f'#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(source))} "$@"\n'
+        fake.write_text(launcher, encoding="utf-8")
+        fake.chmod(0o700)
     return fake
 
 
@@ -68,7 +89,10 @@ class FourRolePreflightTests(unittest.TestCase):
         self.bin_dir = self.root / "bin"
         self.bin_dir.mkdir()
         self.source = REPO_ROOT / "agents"
-        self.path_env = {"PATH": str(self.bin_dir) + os.pathsep + os.environ["PATH"]}
+        # Never fall through to a real installed Codex during synthetic tests.
+        self.path_env = {"PATH": str(self.bin_dir)}
+        if os.name == "nt":
+            self.path_env["PATHEXT"] = ".COM;.EXE;.BAT;.CMD"
 
     def _install_roles(self, names=ROLE_FILES):
         for name in names:
@@ -76,6 +100,19 @@ class FourRolePreflightTests(unittest.TestCase):
 
     def _base_argv(self):
         return ["--codex-home", str(self.home), "--role-source", str(self.source)]
+
+    def test_fixture_discovery_and_native_launch(self):
+        fake = _write_fake_codex(self.bin_dir)
+        with patch.dict("os.environ", self.path_env):
+            env = _scrubbed_env(self.home, os.environ)
+            resolved = shutil.which("codex", path=env["PATH"])
+            self.assertIsNotNone(resolved)
+            self.assertEqual(Path(resolved).resolve(), fake.resolve())
+            proc = subprocess.run([resolved, "--version"], env=env,
+                                  stdin=subprocess.DEVNULL, capture_output=True,
+                                  timeout=10, check=False)
+        self.assertEqual(proc.returncode, 0)
+        self.assertEqual(proc.stdout.decode("utf-8").strip(), "codex-cli 0.0.0-test")
 
     def test_ready_all_pass(self):
         _write_fake_codex(self.bin_dir, login_code=0)
