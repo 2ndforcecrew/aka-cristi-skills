@@ -47,24 +47,42 @@ def old_install(source, home, skills):
     verify(json.loads(cp.stdout), 33)
 
 
-def kill_at_checkpoint(source, home, skills, marker, event):
-    # The child parks after an actual persisted installer checkpoint. The
+def kill_at_checkpoint(source, home, skills, marker, event, *, uncheckpointed=False):
+    # The child parks at a checkpoint or an actual uncheckpointed mutation. The
     # parent terminates that OS process, not an injected Python exception.
     script = """
 import sys, time
 from pathlib import Path
-from tools import install_transaction as txn, quick_install
-source, home, skills, marker, expected = sys.argv[1:]
+from tools import install_transaction as txn, quick_install, skill_installer
+import os
+source, home, skills, marker, expected, window = sys.argv[1:]
+def park(event):
+    path = Path(marker)
+    stage = path.with_suffix(".tmp")
+    stage.write_text(event, encoding="utf-8")
+    os.replace(stage, path)
+    while True:
+        time.sleep(1)
 def progress(event):
-    if event == expected:
-        Path(marker).write_text(event, encoding="utf-8")
-        while True:
-            time.sleep(1)
+    if window == "checkpointed" and event == expected:
+        park(event)
+real_install = skill_installer.install
+def interrupted_install(src, *args, **kwargs):
+    result = real_install(src, *args, **kwargs)
+    event = "skill_installed:" + Path(src).name
+    if window == "uncheckpointed" and event == expected:
+        if not result.get("applied"):
+            raise RuntimeError("target did not change")
+        park(event)
+    return result
+if window == "uncheckpointed":
+    skill_installer.install = interrupted_install
 txn.install(txn.preview(source, home, skills, names=quick_install.SKILLS),
             consent=True, progress=progress)
 """
     with subprocess.Popen([sys.executable, "-B", "-c", script, str(source),
-                           str(home), str(skills), str(marker), event],
+                           str(home), str(skills), str(marker), event,
+                           "uncheckpointed" if uncheckpointed else "checkpointed"],
                           cwd=source, stdin=subprocess.DEVNULL) as child:
         try:
             deadline = time.monotonic() + 240
@@ -152,7 +170,26 @@ def run(previous):
         require([hashlib.sha256(p.read_bytes()).hexdigest() for p in (foreign, marker_file)] ==
                 user_before, "unrelated user files changed")
         results["rollback_and_unrelated_file_preservation"] = "PASS"
-        results["uncheckpointed_interruption"] = "NOT_RUN"
+        # Phase 3: actual process termination after a managed skill mutation
+        # but before the transaction can persist its next checkpoint.
+        # Current recovery deliberately refuses unknown edits. Preserve that
+        # fail-closed contract; do not mislabel it as successful auto-recovery.
+        kill_at_checkpoint(source, home, skills, root / "uncheckpointed.txt",
+                           event, uncheckpointed=True)
+        pending = txn.pending(home)
+        require(len(pending) == 1, "uncheckpointed journal missing")
+        journal = json.loads(Path(pending[0]).read_text(encoding="utf-8"))
+        interrupted = txn._snapshot(roots)
+        require(journal["status"] == "INSTALLING", "wrong interrupted status")
+        require(interrupted != journal["after"], "did not reach uncheckpointed mutation")
+        recovery = txn.recover_pending(home, skills, consent=True)
+        require(recovery["status"] == "BLOCKED_ROLLBACK_REQUIRED",
+                "unexpected uncheckpointed recovery result; review contract")
+        require(txn._snapshot(roots) == interrupted, "blocked recovery changed managed files")
+        require([hashlib.sha256(p.read_bytes()).hexdigest() for p in (foreign, marker_file)] ==
+                user_before, "uncheckpointed recovery modified unrelated files")
+        results["uncheckpointed_interruption_fail_closed"] = "PASS"
+        results["uncheckpointed_automatic_recovery"] = "BLOCKED_ROLLBACK_REQUIRED"
     return results
 
 
