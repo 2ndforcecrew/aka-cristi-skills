@@ -313,7 +313,7 @@ cristi 在主聊天授权 ST 按判断决定 §10.10 的拍板项。以下决定
 - **ST 独立核实**：新增 200 测试亲自重跑，**200 OK（skipped=1），exit 0**；commit 经核实为纯新增，基线不受影响（全量 912 的说法与基线 712＋200 一致；计划文档写 711 是滞后 1 个，无实质影响）；Issue 评论已核实存在。
 - 关键诚实点：`[permissions.minimal]` 为自定义 profile（无 `:minimal` 内置）；其真实 TOML 键名语义（U-1）未核实——未核实前 canary live 默认 NOT_RUN，须显式 `--allow-unverified-profile` 才越过；只认真实 tool trace，不认配置文本。
 - Live 部分全部待 cristi 本机跑（VM 上无已登录 Codex，一律 NOT_RUN，未伪造任何 live 证据）。Windows 一键：先建 profile（单独跑 canary 会自动写），再 `py tools/remaining_acceptance.py --all --out docs/four-role-e2e/`；B-05 另需 `--previous` 指向 HEAD 为 3b5d438 的 v1.0.0 checkout。Mac：`python3 tools/remaining_acceptance.py --all --out docs/four-role-e2e/`。
-- **待 cristi 拍板**：U-6（自然触发委派门槛 ≥1 是否接受）、U-7（Canary A 在 host home `~/.codex/` 放 marker 是否接受；不同意则退化为 Canary C，C-01 降 INCONCLUSIVE）。
+- **cristi 已拍板（2026-12-02 21:06，他回「好」）**：U-6 接受（自然触发委派门槛 ≥1）、U-7 接受（Canary A 在 host home `~/.codex/` 放 marker）。
 
 ## 15. Windows 安装在最新 head 重验 PASS（2026-12-02，eb0ed4c）
 
