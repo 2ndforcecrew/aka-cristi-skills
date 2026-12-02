@@ -41,7 +41,11 @@ class WriteProfileTests(unittest.TestCase):
             ws = Path(tmp) / "ws"
             ws.mkdir()
             target = write_minimal_profile(home, workspace=ws)
-            self.assertEqual(target, home / PROFILE_FILENAME)
+            # write_minimal_profile resolves the probe home; the
+            # expected path must be resolved too -- macOS symlinks
+            # /tmp to /private/tmp and Windows uses 8.3 short names
+            # (RUNNER~1 vs runneradmin), so unresolved paths differ.
+            self.assertEqual(target, (home / PROFILE_FILENAME).resolve())
             self.assertFalse((home / "config.toml").exists())
             text = target.read_text(encoding="utf-8")
             self.assertIn("[features]", text)

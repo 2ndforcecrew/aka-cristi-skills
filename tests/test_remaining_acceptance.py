@@ -6,6 +6,7 @@ distribution, exit codes 0/1/2, and the Linux-VM rule that live
 items are recorded NOT_RUN (NO_LIVE_CODEX_ON_VM) without dispatch.
 No real Codex call is made anywhere in this file.
 """
+import contextlib
 import inspect
 import json
 import os
@@ -13,7 +14,7 @@ import sys
 import tempfile
 import types
 import unittest
-from pathlib import Path
+from pathlib import Path, PosixPath, WindowsPath
 from unittest.mock import Mock, patch
 
 import tools.remaining_acceptance as mod
@@ -27,6 +28,62 @@ from tools.remaining_acceptance import (
     preflight_checks,
     version_meets_minimum,
 )
+
+
+@contextlib.contextmanager
+def _fake_platform(os_name, platform):
+    """Patch os.name/sys.platform for --all distribution tests.
+
+    Python 3.11 cannot instantiate a foreign pathlib flavour
+    (WindowsPath on a POSIX host, PosixPath on Windows:
+    NotImplementedError), and main()'s argparse uses type=Path --
+    so while faking a platform, pin the entry module's Path to the
+    host's native flavour. 3.12 allows foreign flavours; the pin
+    is harmless there. The pin is evaluated from the REAL host
+    before patching.
+    """
+    native = WindowsPath if os.name == "nt" else PosixPath
+    with contextlib.ExitStack() as stack:
+        stack.enter_context(patch.object(os, "name", os_name))
+        stack.enter_context(patch.object(sys, "platform", platform))
+        stack.enter_context(patch.object(mod, "Path", native))
+        yield
+
+
+_FAKE_CODEX_CMD = (
+    "@echo off\n"
+    'if "%~1"=="--version" (\n'
+    "  echo codex-cli 0.167.0\n"
+    "  exit /b 0\n"
+    ")\n"
+    'if "%~1"=="login" if "%~2"=="status" exit /b 0\n'
+    "exit /b 3\n"
+)
+
+
+def _write_fake_codex(tmp):
+    """Write a fake codex binary answering --version / login status.
+
+    On Windows it must be a .cmd file: a shebang script has no
+    PATHEXT extension, so shutil.which cannot find it and the
+    entry reports CODE_VERSION_UNKNOWN.
+    """
+    if os.name == "nt":
+        path = Path(tmp) / "codex.cmd"
+        path.write_text(_FAKE_CODEX_CMD, encoding="utf-8")
+        return path
+    path = Path(tmp) / "codex"
+    path.write_text(
+        "#!/usr/bin/env python3\n"
+        "import sys\n"
+        "if sys.argv[1:2] == ['--version']:\n"
+        "    print('codex-cli 0.167.0')\n"
+        "    raise SystemExit(0)\n"
+        "if sys.argv[1:3] == ['login', 'status']:\n"
+        "    raise SystemExit(0)\n"
+        "raise SystemExit(3)\n", encoding="utf-8")
+    path.chmod(0o755)
+    return path
 
 
 class VersionTests(unittest.TestCase):
@@ -112,7 +169,7 @@ class PreflightOrderTests(unittest.TestCase):
                                       codex_home_arg=None, args=None)
         self.assertEqual(result["status"], "READY")
         self.assertIsNone(result["failed_step"])
-        self.assertEqual(result["probe_home"], "/tmp/probe")
+        self.assertEqual(result["probe_home"], str(Path("/tmp/probe")))
         self.assertEqual(result["codex_version"], "codex-cli 0.167.0")
 
 
@@ -162,17 +219,19 @@ class AllDistributionTests(unittest.TestCase):
         return code, seen
 
     def test_windows_all_items(self):
-        with patch.object(os, "name", "nt"):
+        with _fake_platform("nt", "win32"):
             code, seen = self._run_all_with_mocked_items()
         self.assertEqual(code, 0)
         self.assertEqual(seen, list(ALL_ITEMS_WINDOWS))
 
     def test_macos_all_items(self):
-        with patch.object(sys, "platform", "darwin"):
+        with _fake_platform("posix", "darwin"):
             code, seen = self._run_all_with_mocked_items()
         self.assertEqual(code, 0)
         self.assertEqual(seen, list(ALL_ITEMS_MACOS))
 
+    @unittest.skipIf(os.name == "nt" or sys.platform == "darwin",
+                     "Linux-only: --all includes platform items elsewhere")
     def test_linux_all_items_are_live_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             code = main(["--all", "--out", tmp])
@@ -217,7 +276,7 @@ class ExitCodeTests(unittest.TestCase):
                     "verdict_file": os.path.join(str(out_dir), "x.json")}
 
         with tempfile.TemporaryDirectory() as tmp, \
-             patch.object(os, "name", "nt"), \
+             _fake_platform("nt", "win32"), \
              patch("tools.remaining_acceptance._run_item",
                    side_effect=fake_run_item):
             code = main(["--all", "--out", tmp])
@@ -273,17 +332,7 @@ class CanaryEventsHandoffTests(unittest.TestCase):
             home = Path(tmp) / "probe-home"
             home.mkdir(parents=True)
             write_minimal_profile(home, workspace=home)
-            fake = Path(tmp) / "codex"
-            fake.write_text(
-                "#!/usr/bin/env python3\n"
-                "import sys\n"
-                "if sys.argv[1:2] == ['--version']:\n"
-                "    print('codex-cli 0.167.0')\n"
-                "    raise SystemExit(0)\n"
-                "if sys.argv[1:3] == ['login', 'status']:\n"
-                "    raise SystemExit(0)\n"
-                "raise SystemExit(3)\n", encoding="utf-8")
-            fake.chmod(0o755)
+            fake = _write_fake_codex(tmp)
             seen = {}
 
             def stub_run(**kwargs):

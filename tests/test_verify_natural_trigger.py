@@ -111,6 +111,45 @@ if sys.argv[1:3] == ["login", "status"]:
 raise SystemExit(3)
 '''
 
+# Windows equivalents of the two fakes above. A shebang script has
+# no PATHEXT extension, so shutil.which cannot find it on Windows
+# and the tool reports CODE_VERSION_UNKNOWN; a .cmd file is found
+# and executed by CreateProcess.
+_FAKE_CODEX_CMD = '''@echo off
+if "%~1"=="--version" (
+  echo codex-cli 0.167.0
+  exit /b 0
+)
+if "%~1"=="-p" if "%~2"=="minimal" if "%~3"=="--version" (
+  echo codex-cli 0.167.0
+  exit /b 0
+)
+if "%~1"=="login" if "%~2"=="status" exit /b 0
+exit /b 3
+'''
+
+_FAKE_CODEX_REJECT_PROFILE_CMD = '''@echo off
+if "%~1"=="--version" (
+  echo codex-cli 0.167.0
+  exit /b 0
+)
+if "%~1"=="-p" if "%~2"=="minimal" if "%~3"=="--version" exit /b 3
+if "%~1"=="login" if "%~2"=="status" exit /b 0
+exit /b 3
+'''
+
+
+def _write_fake_codex(tmp, script=_FAKE_CODEX, cmd_script=_FAKE_CODEX_CMD):
+    """Write the fake codex binary; returns its path for --codex-bin."""
+    if os.name == "nt":
+        path = Path(tmp) / "codex.cmd"
+        path.write_text(cmd_script, encoding="utf-8")
+        return path
+    path = Path(tmp) / "codex"
+    path.write_text(script, encoding="utf-8")
+    path.chmod(0o755)
+    return path
+
 
 def _probe_home(tmp):
     home = Path(tmp) / "probe-home"
@@ -320,9 +359,7 @@ class BuildCommandTests(unittest.TestCase):
 class RunDryRunTests(unittest.TestCase):
     def _run_dry(self, tmp, stub_profile=True, gaps=()):
         home = _probe_home(tmp)
-        fake = Path(tmp) / "codex"
-        fake.write_text(_FAKE_CODEX, encoding="utf-8")
-        fake.chmod(0o755)
+        fake = _write_fake_codex(tmp)
         patches = [patch.dict(os.environ,
                               {"AKA_CODEX_PROBE_HOME": str(home)})]
         if stub_profile:
@@ -354,9 +391,9 @@ class RunDryRunTests(unittest.TestCase):
         # in preflight, not at exec time.
         with tempfile.TemporaryDirectory() as tmp:
             home = _probe_home(tmp)
-            fake = Path(tmp) / "codex"
-            fake.write_text(_FAKE_CODEX_REJECT_PROFILE, encoding="utf-8")
-            fake.chmod(0o755)
+            fake = _write_fake_codex(
+                tmp, _FAKE_CODEX_REJECT_PROFILE,
+                _FAKE_CODEX_REJECT_PROFILE_CMD)
             stub = types.ModuleType("tools.codex_permission_profiles")
             stub.validate_minimal_profile = (
                 lambda path, *, workspace: [])
@@ -384,9 +421,7 @@ class RunDryRunTests(unittest.TestCase):
     def test_main_dry_run_exits_zero(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = _probe_home(tmp)
-            fake = Path(tmp) / "codex"
-            fake.write_text(_FAKE_CODEX, encoding="utf-8")
-            fake.chmod(0o755)
+            fake = _write_fake_codex(tmp)
             stub = types.ModuleType("tools.codex_permission_profiles")
             stub.validate_minimal_profile = (
                 lambda path, *, workspace: [])
@@ -405,9 +440,7 @@ class RunDryRunTests(unittest.TestCase):
     def test_missing_profile_module_is_not_run(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = _probe_home(tmp)
-            fake = Path(tmp) / "codex"
-            fake.write_text(_FAKE_CODEX, encoding="utf-8")
-            fake.chmod(0o755)
+            fake = _write_fake_codex(tmp)
             dummy = types.ModuleType("tools.codex_permission_profiles")
             with patch.dict(os.environ,
                             {"AKA_CODEX_PROBE_HOME": str(home)}), \
