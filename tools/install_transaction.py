@@ -61,6 +61,16 @@ def _scopes(roots):
             *(roots["skills"] / x for x in names)]
 
 
+def _config_stage_parents(roots):
+    home = roots["home"]
+    return ((home, ".aka-chef-rule-stage-"), (home / "agents", ".aka-chef-role-stage-"))
+
+
+def _is_config_stage(path, roots):
+    return any(path.parent == parent and re.fullmatch(re.escape(prefix) + r"[a-z0-9_]{8}", path.name)
+               for parent, prefix in _config_stage_parents(roots))
+
+
 def _key(path, roots):
     for name in ("home", "skills"):
         root = roots[name]
@@ -90,7 +100,9 @@ def _snapshot_entry(path):
 def _snapshot(roots):
     files = {}
     total = 0
-    for scope in _scopes(roots):
+    stages = (path for parent, prefix in _config_stage_parents(roots)
+              for path in _safe(parent).glob(prefix + "*") if _is_config_stage(path, roots))
+    for scope in itertools.chain(_scopes(roots), stages):
         _safe(scope)
         if not scope.exists():
             continue
@@ -102,6 +114,8 @@ def _snapshot(roots):
                 raise TransactionError("Configuration backup exceeds safe size limits")
             if entry is None:
                 raise TransactionError("Configuration disappeared during snapshot")
+            if path == scope and _is_config_stage(path, roots) and entry.get("directory"):
+                raise TransactionError("Configuration staging path is not a file")
             files[_key(path, roots)] = entry
     return files
 
@@ -204,8 +218,11 @@ def _restore_steps(roots, before, after):
                 or any(part in ("", ".", "..") for part in relative.split("/"))):
             raise TransactionError("Invalid rollback path")
         path = _safe(roots[label] / relative)
-        if not any(path == scope or scope in path.parents for scope in allowed_scopes):
+        in_managed_scope = any(path == scope or scope in path.parents for scope in allowed_scopes)
+        if not in_managed_scope and not _is_config_stage(path, roots):
             raise TransactionError("Unexpected rollback path")
+        if not in_managed_scope and any(snapshot.get(key, {}).get("directory") for snapshot in (before, after)):
+            raise TransactionError("Configuration staging path is not a file")
         resolved[key] = (path, roots[label])
     for snapshot in (before, after):
         if any(not isinstance(entry, dict) or type(entry.get("mode")) is not int
@@ -352,6 +369,8 @@ def _guard_step(before, after, kind, name, result, source, plan, roots):
     expected = dict(before)
     if kind == "rules":
         _expect_file(expected, after, "home/AGENTS.md", plan["rules_after"].encode("utf-8"))
+        if "home/.aka-chef-backups" in after:
+            _expect_dir(expected, after, "home/.aka-chef-backups")
         if result.get("backup"):
             key = _key(Path(result["backup"]), roots)
             if not key.startswith("home/.aka-chef-backups/AGENTS-"):
@@ -495,22 +514,102 @@ def _skill_intent_states(checkpoint, intent):
     yield "committed", expected
 
 
-def _reconcile_skill_intent(roots, record, journal):
-    intent = record.get("skill_intent")
-    if intent is None:
+def _file_intent(roots, checkpoint, kind, name, source, plan, stage, backup, auxiliary):
+    """Bind a rules or role operation to its exact staging and target files."""
+    rules = kind == "rules"
+    folder = "home/.aka-chef-backups" if rules else "home/" + codex_subagents.STATE
+    staged = _key(stage, roots)
+    stage_prefix = "home/.aka-chef-rule-stage-" if rules else "home/agents/.aka-chef-role-stage-"
+    if not re.fullmatch(re.escape(stage_prefix) + r"[a-z0-9_]{8}", staged):
+        raise TransactionError("Unexpected configuration staging file")
+    extra = None if auxiliary is None else _key(auxiliary, roots)
+    extra_prefix = folder + ("/original-stage-" if rules else "/roles-stage-")
+    if extra is not None and not re.fullmatch(re.escape(extra_prefix) + r"[a-z0-9_]{8}", extra):
+        raise TransactionError("Unexpected auxiliary configuration staging file")
+    target = "home/AGENTS.md" if rules else "home/agents/" + name + ".toml"
+    backup_key = None if backup is None else _key(backup, roots)
+    if (backup_key is not None) != (target in checkpoint):
+        raise TransactionError("Configuration backup differs from checkpoint")
+    if (rules and (backup_key is None) != (extra is None)) or (not rules and extra is None):
+        raise TransactionError("Publication staging is incomplete")
+    pattern = (r"AGENTS-\d{8}T\d{6}-[a-f0-9]{8}\.md" if rules
+               else re.escape(name) + r"-[a-f0-9]{32}\.toml")
+    if backup_key is not None and (backup_key in checkpoint or not re.fullmatch(
+            re.escape(folder + "/") + pattern, backup_key)):
+        raise TransactionError("Unexpected configuration backup")
+    observed = _snapshot(roots)
+    added = {}
+    if folder not in checkpoint:
+        _expect_dir(added, observed, folder)
+    moves = []
+    if backup_key is not None:
+        backup_source = extra if rules else target
+        if rules:
+            _expect_file(added, observed, backup_source, _bytes(checkpoint[target]))
+            if added[backup_source] != checkpoint[target]:
+                raise TransactionError("Staged rules backup differs from the original")
+        moves.append((backup_source, backup_key))
+    moves.append((staged, target))
+    if rules:
+        _expect_file(added, observed, staged, plan["rules_after"].encode("utf-8"))
+    else:
+        raw = codex_subagents.source_for(name, source / "agents")
+        role_hash = codex_subagents.digest(raw)
+        planned = next(item for item in plan["additions"] if item.get("role") == name)
+        if role_hash != planned["expected_sha256"]:
+            raise TransactionError("Role source differs from the preview")
+        _expect_file(added, observed, staged, raw.replace("\n", os.linesep).encode("utf-8"))
+        state_key = folder + "/state.json"
+        state = (json.loads(_bytes(checkpoint[state_key])) if state_key in checkpoint
+                 else {"version": 1, "installed": {}})
+        state["installed"][name] = role_hash
+        state_bytes = json.dumps(state, sort_keys=True, indent=2).replace("\n", os.linesep)
+        _expect_file(added, observed, extra, state_bytes.encode("utf-8"))
+        moves.append((extra, state_key))
+    if checkpoint.keys() & added.keys() or {**checkpoint, **added} != observed:
+        raise TransactionError("Configuration changed while staging publication")
+    return {"checkpoint": _fingerprint(checkpoint), "added": added, "moves": moves}
+
+
+def _file_intent_states(checkpoint, intent):
+    if intent["checkpoint"] != _fingerprint(checkpoint) or checkpoint.keys() & intent["added"].keys():
+        raise TransactionError("Configuration intent does not match its checkpoint")
+    expected = {**checkpoint, **intent["added"]}
+    yield "initial", checkpoint
+    for index, (src, dest) in enumerate(intent["moves"]):
+        yield index, dict(expected)
+        expected[dest] = expected.pop(src)
+    yield "committed", expected
+
+
+def _pending_intent(record):
+    fields = [key for key in ("skill_intent", "file_intent") if key in record]
+    if len(fields) > 1:
+        raise TransactionError("Multiple pending publication intents")
+    return fields[0] if fields else None
+
+
+def _intent_states(field, checkpoint, intent):
+    states = _skill_intent_states if field == "skill_intent" else _file_intent_states
+    return dict(states(checkpoint, intent))
+
+
+def _reconcile_publish_intent(roots, record, journal):
+    field = _pending_intent(record)
+    if field is None:
         return
     observed = _snapshot(roots)
-    for _, expected in _skill_intent_states(record["after"], intent):
+    for expected in _intent_states(field, record["after"], record[field]).values():
         if observed == expected:
             # Use the journal's prediction, never adopt an arbitrary disk state.
             _restore_steps(roots, record["before"], expected)
             reconciled = {**record, "after": expected}
-            del reconciled["skill_intent"]
+            del reconciled[field]
             _save(journal, reconciled)
             record.update(reconciled)
-            del record["skill_intent"]
+            del record[field]
             return
-    raise TransactionError("Unrecognized interrupted skill state; recovery refused")
+    raise TransactionError("Unrecognized interrupted publication; recovery refused")
 
 
 def _install_locked(plan, consent=False, cancel=None, progress=None, release=None):
@@ -539,45 +638,58 @@ def _install_locked(plan, consent=False, cancel=None, progress=None, release=Non
     def commit_step(kind, name, result):
         nonlocal known_after
         observed = _snapshot(roots)
-        if "skill_intent" in record:
-            expected = dict(_skill_intent_states(known_after, record["skill_intent"]))
+        field = _pending_intent(record)
+        if field is not None:
+            expected = _intent_states(field, known_after, record[field])
             if observed != expected["committed"]:
-                raise TransactionError("Skill publish differs from the journal")
+                raise TransactionError("Publication differs from the journal")
         _guard_step(known_after, observed, kind, name, result, source, current, roots)
         updated = {**record, "after": observed}
-        updated.pop("skill_intent", None)
+        if field is not None:
+            del updated[field]
         _save(journal, updated)
         known_after = observed
         record.update(updated)
-        record.pop("skill_intent", None)
+        if field is not None:
+            del record[field]
     skill_hashes = {item["name"]: item["sha256"] for item in current["additions"] if "sha256" in item}
-    def prepare_skill(name, stage, backup):
-        intent = _skill_intent(roots, known_after, name, _skill_source(source, name),
-                               stage, backup, skill_hashes[name])
-        states = dict(_skill_intent_states(known_after, intent))
-        updated = {**record, "skill_intent": intent}
+    def prepare_publish(kind, name, stage, backup, auxiliary=None):
+        if kind == "skill":
+            field = "skill_intent"
+            intent = _skill_intent(roots, known_after, name, _skill_source(source, name),
+                                   stage, backup, skill_hashes[name])
+        else:
+            field = "file_intent"
+            intent = _file_intent(roots, known_after, kind, name, source, current,
+                                  stage, backup, auxiliary)
+        states = _intent_states(field, known_after, intent)
+        updated = {**record, field: intent}
         _save(journal, updated)
         record.update(updated)
         def validate(step):
             if _snapshot(roots) != states[step]:
-                raise TransactionError("Configuration changed before skill publication")
+                raise TransactionError("Configuration changed before publication")
         return validate
     try:
         checkpoint()
         result = chef_global_rules.apply("install", source / "templates" / "AGENTS.global.md",
-                                        roots["home"], confirmed=True)
+                                        roots["home"], confirmed=True,
+                                        prepare=lambda stage, backup, extra: prepare_publish(
+                                            "rules", "", stage, backup, extra))
         commit_step("rules", "", result)
         emit("rules_installed")
         for name in roots["names"]:
             checkpoint()
             result = skill_installer.install(_skill_source(source, name),
                                              "directory", roots["skills"], apply=True,
-                                             prepare=lambda stage, backup: prepare_skill(name, stage, backup))
+                                             prepare=lambda stage, backup: prepare_publish("skill", name, stage, backup))
             commit_step("skill", name, result)
             emit("skill_installed:" + name)
         for name in codex_subagents.ROLE_NAMES:
             checkpoint()
-            result = codex_subagents.install(name, roots["home"], source / "agents", apply=True)
+            result = codex_subagents.install(
+                name, roots["home"], source / "agents", apply=True,
+                prepare=lambda stage, backup, extra: prepare_publish("role", name, stage, backup, extra))
             commit_step("role", name, result)
             emit("role_installed:" + name)
         checkpoint()
@@ -603,7 +715,7 @@ def _install_locked(plan, consent=False, cancel=None, progress=None, release=Non
         record["status"] = "ROLLBACK_REQUIRED"
         _save(journal, record)
         try:
-            _reconcile_skill_intent(roots, record, journal)
+            _reconcile_publish_intent(roots, record, journal)
             _restore(roots, record, journal)
         except (ValueError, OSError):
             emit("blocked_rollback_required")
@@ -731,7 +843,7 @@ def _recover_locked(journal, consent=False):
     if journal.parent.parent != roots["home"] / ".aka-chef-gui" or journal.name != "journal.json":
         raise TransactionError("Unexpected journal location")
     try:
-        _reconcile_skill_intent(roots, record, journal)
+        _reconcile_publish_intent(roots, record, journal)
         if (_snapshot(roots) != record["before"] or
                 (record["status"] == "RECOVERING" and _safe(journal.with_name("restore.json")).exists())):
             _restore(roots, record, journal)
