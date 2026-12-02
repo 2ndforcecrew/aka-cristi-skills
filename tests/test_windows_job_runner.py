@@ -34,16 +34,18 @@ WAIT_TIMEOUT = 0x102
 CREATE_BREAKAWAY_FROM_JOB = 0x01000000
 
 
-def _wait_for_marker_text(path, deadline_s=4.0):
+def _wait_for_marker_text(path, deadline_s=4.0, *, sleep=time.sleep):
     """Poll *path* until it has text; return the text or None on timeout."""
     deadline = time.monotonic() + deadline_s
     while time.monotonic() < deadline:
         if path.is_file():
             try:
-                return path.read_text(encoding="ascii")
+                text = path.read_text(encoding="ascii")
+                if text.strip():
+                    return text
             except (OSError, UnicodeError):
                 pass
-        time.sleep(.025)
+        sleep(.025)
     return None
 
 
@@ -80,6 +82,26 @@ def _terminate_pid(pid):
 
 
 class JobObjectTests(unittest.TestCase):
+    def test_marker_reader_waits_for_nonempty_publication(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            marker = pathlib.Path(tmp) / "marker.txt"
+            marker.write_text("", encoding="ascii")
+            # Deterministically publish after the first poll observes an empty
+            # file; the old reader returned "" without reaching this callback.
+            polls = []
+
+            def publish_after_empty(_seconds):
+                polls.append(_seconds)
+                staged = marker.with_suffix(".tmp")
+                staged.write_text("denied:PermissionError", encoding="ascii")
+                os.replace(staged, marker)
+
+            self.assertEqual(_wait_for_marker_text(marker, sleep=publish_after_empty),
+                             "denied:PermissionError")
+            self.assertEqual(polls, [.025])
+            marker.write_text("", encoding="ascii")
+            self.assertIsNone(_wait_for_marker_text(marker, deadline_s=.05))
+
     def test_normal_exit(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = run_in_job([sys.executable, "-c", "print('NORMAL')"], tmp, 10)
@@ -101,7 +123,9 @@ class JobObjectTests(unittest.TestCase):
                     'import os,sys,time,subprocess,pathlib;'
                     'p=subprocess.Popen([sys.executable,"-c","import time;time.sleep(60)"],'
                     'stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);'
-                    'pathlib.Path(sys.argv[1]).write_text(str(os.getpid())+"\\n"+str(p.pid),encoding="ascii");'
+                    'marker=pathlib.Path(sys.argv[1]);stage=marker.with_suffix(".tmp");'
+                    'stage.write_text(str(os.getpid())+"\\n"+str(p.pid),encoding="ascii");'
+                    'os.replace(stage,marker);'
                     'time.sleep(60)'
                 )
                 state = {}
@@ -191,7 +215,9 @@ class JobObjectTests(unittest.TestCase):
                         'import os,sys,time,subprocess,pathlib;'
                         'p=subprocess.Popen([sys.executable,"-c","import time;time.sleep(60)"],'
                         'stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);'
-                        'pathlib.Path(sys.argv[1]).write_text(str(os.getpid())+"\\n"+str(p.pid),encoding="ascii");'
+                        'marker=pathlib.Path(sys.argv[1]);stage=marker.with_suffix(".tmp");'
+                    'stage.write_text(str(os.getpid())+"\\n"+str(p.pid),encoding="ascii");'
+                    'os.replace(stage,marker);'
                         'time.sleep(60)'
                     )
                     state = {}
@@ -242,14 +268,21 @@ class JobObjectTests(unittest.TestCase):
             root = pathlib.Path(tmp)
             marker = root / "breakaway.txt"
             code = "\n".join([
-                "import subprocess,sys,time,pathlib",
+                "import os,subprocess,sys,time,pathlib",
+                "marker=pathlib.Path(sys.argv[1])",
+                "staging=marker.with_suffix('.tmp')",
+                "def publish(text):",
+                "    staging.write_text(text,encoding='ascii')",
+                "    os.replace(staging,marker)",
                 "try:",
                 "    g=subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],"
                 "stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,"
                 "creationflags=0x01000000)",
-                "    pathlib.Path(sys.argv[1]).write_text('spawned:'+str(g.pid),encoding='ascii')",
-                "except Exception as e:",
-                "    pathlib.Path(sys.argv[1]).write_text('denied:'+type(e).__name__,encoding='ascii')",
+                "except OSError as e:",
+                "    outcome='denied:'+type(e).__name__+':'+str(e.winerror)",
+                "else:",
+                "    outcome='spawned:'+str(g.pid)",
+                "publish(outcome)",
                 "time.sleep(60)",
             ])
             state = {}
@@ -292,7 +325,9 @@ class JobObjectTests(unittest.TestCase):
                 'import os,sys,time,subprocess,pathlib;'
                 'p=subprocess.Popen([sys.executable,"-c","import time;time.sleep(60)"],'
                 'stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);'
-                'pathlib.Path(sys.argv[1]).write_text(str(os.getpid())+"\\n"+str(p.pid),encoding="ascii");'
+                'marker=pathlib.Path(sys.argv[1]);stage=marker.with_suffix(".tmp");'
+                    'stage.write_text(str(os.getpid())+"\\n"+str(p.pid),encoding="ascii");'
+                    'os.replace(stage,marker);'
                 'time.sleep(60)'
             )
             state = {}

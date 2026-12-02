@@ -113,7 +113,7 @@ def save_state(state_file, state):
             os.unlink(tmp)
 
 
-def install(name, home=None, root=None, apply=False):
+def install(name, home=None, root=None, apply=False, *, prepare=None):
     result = plan(name, home, root)
     if not apply or result["action"] == "ALREADY_INSTALLED":
         return result
@@ -123,9 +123,34 @@ def install(name, home=None, root=None, apply=False):
     agents, state_dir, state_file = locations(home)
     agents.mkdir(parents=True, exist_ok=True)
     state_dir.mkdir(parents=True, exist_ok=True)
+    target = agents / (name + ".toml")
+    if prepare is not None:
+        fd, name_on_disk = tempfile.mkstemp(prefix=".aka-chef-role-stage-", dir=agents)
+        staged_role = Path(name_on_disk)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(raw)
+            handle.flush()
+            os.fsync(handle.fileno())
+        state = read_state(state_file)
+        state["installed"][name] = digest(raw)
+        fd, name_on_disk = tempfile.mkstemp(prefix="roles-stage-", dir=state_dir)
+        staged_state = Path(name_on_disk)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(state, handle, sort_keys=True, indent=2)
+            handle.flush()
+            os.fsync(handle.fileno())
+        backup = (state_dir / (name + "-" + uuid.uuid4().hex + ".toml")
+                  if target.exists() else None)
+        moves = [] if backup is None else [(target, backup)]
+        moves.extend(((staged_role, target), (staged_state, state_file)))
+        validate = prepare(staged_role, backup, staged_state)
+        for index, (src, dest) in enumerate(moves):
+            validate(index)
+            os.replace(src, dest)
+        return {**result, "applied": True, "backup": str(backup) if backup else None,
+                "activation": "NOT_RUN"}
     fd, staged = tempfile.mkstemp(prefix="agent-", dir=agents)
     backup = None
-    target = agents / (name + ".toml")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(raw)
