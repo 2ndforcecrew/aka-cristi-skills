@@ -89,7 +89,14 @@ try {
             $current = $acl.GetSecurityDescriptorSddlForm($section)
             if ($current -ceq $to) { continue }
             if ($current -cne $from) { throw 'ACL changed' }
-            $acl.SetSecurityDescriptorSddlForm([string]$to, $section)
+            # On apply, mutate the live ACL directly. Re-importing its
+            # SDDL can reconstruct inherited ACEs and descriptor flags.
+            # Keep the reviewed plan as the exact verification target.
+            if ($req.mode -eq 'apply') {
+                if ((Proposed $acl $path) -cne [string]$to) { throw 'Invalid journal transition' }
+            } else {
+                $acl.SetSecurityDescriptorSddlForm([string]$to, $section)
+            }
             Set-Acl -LiteralPath $path -AclObject $acl -ErrorAction Stop
             if ((Get-SafeAcl $path).GetSecurityDescriptorSddlForm($section) -cne $to) { throw 'ACL verification failed' }
         }
