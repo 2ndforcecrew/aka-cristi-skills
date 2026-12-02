@@ -220,4 +220,4 @@ chef-orchestrator SKILL.md 引用的 3 個 skill 外文件＋全部被路由 ski
 
 - 分支：`release/chef-integration-candidate`（PR #103）
 - 本次改動文件（8 個）：`vendor/addy-agent-skills/skills/browser-testing-with-devtools/SKILL.md`、`vendor/addy-agent-skills/skills/shipping-and-launch/references/shared/performance-checklist.md`、`skills/visual-design/SKILL.md`、`docs/skill-index.json`、`skills/chef-orchestrator/references/skill-index.json`（bundled 副本，生成器同步）、`vendor/addy-agent-skills/IMPORT_STATUS.md`、`docs/host-adaptation.md`、本文件 `docs/command02-skill-remediation.md`。
-- Commit SHA：（提交後填入）
+- Commit SHA：`b2d50ff`（代碼改動與驗收記錄；本文件隨後以 docs-only commit 記錄該 SHA 後推送，分支 head 見 Issue #100 評論）。
