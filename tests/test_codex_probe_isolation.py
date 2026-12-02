@@ -269,7 +269,14 @@ class ProbeWindowsSandboxConfigTests(unittest.TestCase):
             home = Path(d) / "probe"
             home.mkdir()
             written = ensure_elevated_sandbox_config(home, platform="win32")
-            self.assertEqual(written, home / "config.toml")
+            # ensure_elevated_sandbox_config resolves the probe home; the
+            # expected path must be resolved too -- macOS symlinks /tmp
+            # to /private/tmp and Windows uses 8.3 short names
+            # (RUNNER~1 vs runneradmin), so unresolved paths differ
+            # (same fix as 5500a12; b4d62ca compared the resolved
+            # return value against the unresolved tmp path, which
+            # failed macOS/Windows CI).
+            self.assertEqual(written, (home / "config.toml").resolve())
             self.assertEqual(
                 (home / "config.toml").read_text(encoding="utf-8"),
                 ELEVATED_SANDBOX_CONFIG_TEXT)
@@ -327,7 +334,11 @@ class ProbeWindowsSandboxConfigTests(unittest.TestCase):
             (home / "config.toml").write_text(
                 '[model]\nname="gpt-test"\n', encoding="utf-8")
             written = ensure_elevated_sandbox_config(home, platform="win32")
-            self.assertEqual(written, home / "config.toml")
+            # Resolve the expected path too: ensure_elevated_sandbox_config
+            # resolves the probe home (macOS /tmp symlink, Windows 8.3
+            # short names) -- same fix as 5500a12, see
+            # test_missing_config_written_on_windows.
+            self.assertEqual(written, (home / "config.toml").resolve())
             obj = tomllib.loads(
                 (home / "config.toml").read_text(encoding="utf-8"))
             self.assertEqual(obj["model"]["name"], "gpt-test")
@@ -369,6 +380,29 @@ class ProbeWindowsSandboxConfigTests(unittest.TestCase):
             self.assertEqual(
                 (home / "config.toml").read_text(encoding="utf-8"),
                 ELEVATED_SANDBOX_CONFIG_TEXT)
+
+    def test_written_path_is_resolved_through_symlinked_home(self):
+        # Regression for the b4d62ca CI failures (macOS/Windows test,
+        # windows-job-object): ensure_elevated_sandbox_config() resolves
+        # the probe home, so its returned path is canonical; comparing
+        # it against the unresolved tmp path fails where the tmp dir is
+        # a symlink (macOS /tmp -> /private/tmp) or carries 8.3 short
+        # names (Windows). A symlinked home reproduces the macOS
+        # mechanism on Linux; skip where symlinks cannot be created.
+        with tempfile.TemporaryDirectory() as d:
+            real = Path(d) / "real"
+            real.mkdir()
+            link = Path(d) / "link"
+            try:
+                link.symlink_to(real, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("cannot create directory symlink on this host")
+            written = ensure_elevated_sandbox_config(link, platform="win32")
+            self.assertEqual(written, (link / "config.toml").resolve())
+            if link.resolve() != link:
+                # Pin the bug mechanism: the unresolved comparison that
+                # b4d62ca used fails here by construction.
+                self.assertNotEqual(written, link / "config.toml")
 
 
 if __name__ == "__main__":

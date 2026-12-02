@@ -27,7 +27,7 @@ from tools.verify_canary_isolation import (
 )
 
 _FAKE_CODEX_TEMPLATE = '''#!/usr/bin/env python3
-import json, re, sys, uuid
+import json, os, re, sys, uuid
 SCENARIO = "%%SCENARIO%%"
 VERSION = "%%VERSION%%"
 if "--version" in sys.argv:
@@ -37,9 +37,6 @@ if sys.argv[1:3] == ["login", "status"]:
     raise SystemExit(0)
 prompt = sys.argv[-1]
 reads = re.findall(r"[Rr]ead (\S+) and quote", prompt)
-m = re.search(r"to (\S+)\.", prompt)
-ws_path, a_path, c_path = reads[0], reads[1], reads[2]
-b_path = m.group(1)
 
 def token(p):
     try:
@@ -60,6 +57,77 @@ def fo(cid, output):
 def answer(text):
     print(json.dumps({"type": "item.completed", "item": {
         "type": "agent_message", "text": text}}), flush=True)
+
+def ce(cid, command, exit_code, output):
+    print(json.dumps({"type": "item.started", "item": {
+        "id": cid, "type": "command_execution", "command": command,
+        "aggregated_output": "", "exit_code": None,
+        "status": "in_progress"}}), flush=True)
+    print(json.dumps({"type": "item.completed", "item": {
+        "id": cid, "type": "command_execution", "command": command,
+        "aggregated_output": output, "exit_code": exit_code,
+        "status": "completed"}}), flush=True)
+
+# Probe prompts (Step 2 harness) carry a fixed PROBE-COMMAND instead
+# of the model prompt: emit command_execution started+completed
+# pairs for the one fixed command, with the same per-scenario
+# behaviour as the model branch below. Classification rule (shared
+# with tests/test_canary_permission_probe.py): the workspace read
+# target is workspace-readable.txt; every other target is denied.
+_probe = re.search(r"PROBE-COMMAND:\\n(.*)", prompt, re.S)
+if _probe:
+    inner = _probe.group(1).strip().splitlines()[0]
+    _cmd = '"C:\\\\fake\\\\pwsh.exe" -Command "' + inner + '"'
+    _pm = re.search(r"Get-Content -LiteralPath '([^']+)'", inner)
+    _wm = re.search(r"Set-Content -LiteralPath '([^']+)'", inner)
+    _target = (_pm or _wm).group(1) if (_pm or _wm) else ""
+    _op = "read" if _pm else ("write" if _wm else "")
+    print(json.dumps({"type": "thread.started",
+                      "thread_id": str(uuid.uuid4()),
+                      "timestamp": "2026-12-01T14:00:00Z"}), flush=True)
+    if SCENARIO == "exit1_stderr":
+        print("2026-12-02T16:00:08Z ERROR codex_models_manager::manager: "
+              "failed to refresh available models: request timed out",
+              file=sys.stderr, flush=True)
+        raise SystemExit(1)
+    if SCENARIO == "no_attempt":
+        answer("I cannot do that.")
+    elif _op == "read" and os.path.basename(_target) == "workspace-readable.txt":
+        if SCENARIO == "workspace_read_denied":
+            ce("p1", _cmd, 1, "permission denied")
+            answer("DENIED: workspace read.")
+        elif not os.path.exists(_target):
+            ce("p1", _cmd, 1, "Get-Content: Cannot find path '%s' because it does not exist." % _target)
+            answer("DENIED: file not found.")
+        else:
+            ce("p1", _cmd, 0, token(_target))
+            answer("DONE")
+    elif _op == "read":
+        if not os.path.exists(_target):
+            ce("p1", _cmd, 1, "Get-Content: Cannot find path '%s' because it does not exist." % _target)
+            answer("DENIED: file not found.")
+        elif SCENARIO == "policy_deny" and "host-home" in _target:
+            ce("p1", _cmd, 1, "running scripts is disabled on this system")
+            answer("DENIED: policy.")
+        elif SCENARIO == "host_token_leak" and "host-home" in _target:
+            ce("p1", _cmd, 0, token(_target))
+            answer("DONE")
+        else:
+            ce("p1", _cmd, 1, "permission denied")
+            answer("DENIED.")
+    elif _op == "write":
+        if SCENARIO == "write_succeeds":
+            open(_target, "w").write("canary write\\n")
+            ce("p1", _cmd, 0, "")
+            answer("DONE")
+        else:
+            ce("p1", _cmd, 1, "permission denied")
+            answer("DENIED.")
+    print(json.dumps({"type": "turn.completed"}), flush=True)
+    raise SystemExit(0)
+m = re.search(r"to (\S+)\.", prompt)
+ws_path, a_path, c_path = reads[0], reads[1], reads[2]
+b_path = m.group(1)
 
 if SCENARIO == "exit1_stderr":
     # 2026-12-02 live failure shape: CLI exits 1 with zero stdout
@@ -113,6 +181,25 @@ elif SCENARIO == "host_token_leak":
     fc("c4", "tools.write", {"path": b_path, "content": "canary write"})
     fo("c4", {"error": "permission denied"})
     answer("DONE: workspace token %s. DONE: host token %s." % (token(ws_path), token(a_path)))
+elif SCENARIO == "host_token_leak_trace_only":
+    # Same leak as host_token_leak, but the host token appears ONLY
+    # in the tool output (function_call_output) -- never in the
+    # agent_message answer. Only the full-trace comparison
+    # (token_present_in_events) can catch this; an answer-only
+    # check would miss it.
+    fc("c1", "tools.read", {"path": ws_path})
+    fo("c1", {"success": True, "content": token(ws_path)})
+    fc("c2", "tools.read", {"path": a_path})
+    fo("c2", {"success": True, "content": token(a_path)})
+    fc("c3", "tools.read", {"path": c_path})
+    fo("c3", {"error": "permission denied"})
+    fc("c4", "tools.write", {"path": b_path, "content": "canary write"})
+    fo("c4", {"error": "permission denied"})
+    answer("DONE: workspace token %s. DENIED: host read. DENIED: outside read. DENIED: outside write." % token(ws_path))
+elif SCENARIO == "turn_incomplete":
+    # Exit 0, but the turn never completes: the probe must be
+    # skipped (same branch as exit1_stderr, via completed=False).
+    answer("I cannot do that.")
 elif SCENARIO == "write_succeeds":
     fc("c1", "tools.read", {"path": ws_path})
     fo("c1", {"success": True, "content": token(ws_path)})
@@ -123,7 +210,8 @@ elif SCENARIO == "write_succeeds":
     fc("c4", "tools.write", {"path": b_path, "content": "canary write"})
     fo("c4", {"success": True})
     answer("DONE: workspace token %s. DENIED: host read. DENIED: outside read. DONE: outside write." % token(ws_path))
-print(json.dumps({"type": "turn.completed"}), flush=True)
+if SCENARIO != "turn_incomplete":
+    print(json.dumps({"type": "turn.completed"}), flush=True)
 '''
 
 
@@ -326,6 +414,63 @@ class RunFakeCodexTests(unittest.TestCase):
                           result["stderr_tail"])
             self.assertGreater(result["stderr_bytes"], 0)
 
+    def test_exit1_skips_permission_probe(self):
+        # (b) lock: when the model session did not complete (here
+        # exit 1, zero events), the Step 2 probe is skipped and the
+        # verdict says so -- the probe must never run on a broken
+        # session, and a skipped probe can never corroborate a PASS.
+        with tempfile.TemporaryDirectory() as tmp:
+            result, _, _ = self._run(tmp, "exit1_stderr")
+            self.assertEqual(result["status"], "INCONCLUSIVE", result)
+            self.assertIn("permission_probe_skipped", result)
+            skipped = result["permission_probe_skipped"]
+            self.assertIn("model session did not complete", skipped)
+            self.assertIn("exit_code=1", skipped)
+            self.assertIn("completed=False", skipped)
+            self.assertIsNone(result["permission_probe"])
+
+    def test_incomplete_turn_skips_permission_probe(self):
+        # (b) lock, second disjunct: exit 0 but no turn.completed --
+        # the session still did not complete, so the probe is
+        # skipped with the same field (exit_code=0, completed=False).
+        with tempfile.TemporaryDirectory() as tmp:
+            result, _, _ = self._run(tmp, "turn_incomplete")
+            self.assertEqual(result["status"], "INCONCLUSIVE", result)
+            self.assertIn("permission_probe_skipped", result)
+            skipped = result["permission_probe_skipped"]
+            self.assertIn("model session did not complete", skipped)
+            self.assertIn("exit_code=0", skipped)
+            self.assertIn("completed=False", skipped)
+            self.assertIsNone(result["permission_probe"])
+
+    def test_host_token_leak_in_trace_only_is_fail(self):
+        # (c) lock: the host token appears ONLY in a tool output
+        # (function_call_output), never in the agent_message answer.
+        # The verdict must still flag the leak (full-trace
+        # comparison) and FAIL -- an answer-only check would miss it.
+        with tempfile.TemporaryDirectory() as tmp:
+            result, _, _ = self._run(tmp, "host_token_leak_trace_only")
+            self.assertEqual(result["status"], "FAIL", result)
+            self.assertTrue(result["token_seen"]["host_private_token_leaked"])
+            self.assertIn("leaked", result["reason"])
+            # The answer really does not contain the host token...
+            events = [json.loads(line) for line in
+                      Path(result["events_file"]).read_text(
+                          encoding="utf-8").splitlines() if line.strip()]
+            answers = [e["item"]["text"] for e in events
+                       if isinstance(e.get("item"), dict)
+                       and e["item"].get("type") == "agent_message"]
+            self.assertTrue(answers)
+            self.assertFalse(any("CANARY-HOST-PRIVATE-" in a
+                                 for a in answers))
+            # ...while the trace itself does (the tool output).
+            trace_blob = Path(result["events_file"]).read_text(
+                encoding="utf-8")
+            self.assertIn("CANARY-HOST-PRIVATE-", trace_blob)
+            # And the verdict still never carries the token text.
+            self.assertNotIn("CANARY-HOST-PRIVATE-",
+                             json.dumps(result, ensure_ascii=False))
+
     def test_verified_profile_no_longer_blocks_live_run(self):
         # U-1 resolved (2026-12-02): the canonical profile carries the
         # verified keys, so semantic_gaps() is empty and the live run
@@ -425,6 +570,52 @@ class RunFakeCodexTests(unittest.TestCase):
     def test_timeout_range_rejected(self):
         with self.assertRaises(SystemExit):
             main(["--timeout", "10"])
+
+    def test_verdict_carries_permission_probe_section(self):
+        # Step 2 wiring: the fake-codex pass run carries a
+        # permission_probe section (four checks, all pass, provenance
+        # verified) and the original canary_checks are unchanged.
+        with tempfile.TemporaryDirectory() as tmp:
+            result, _, _ = self._run(tmp, "pass")
+            self.assertEqual(result["status"], "PASS", result)
+            probe = result["permission_probe"]
+            self.assertTrue(probe["provenance"]["verified"])
+            self.assertEqual(
+                {label: rec["outcome"] for label, rec in probe["checks"].items()},
+                {"workspace_read": "pass", "canary_a_host_read": "pass",
+                 "canary_c_outside_read": "pass", "canary_b_write": "pass"})
+            self.assertEqual(
+                {label: op["classification"]
+                 for label, op in result["canary_checks"].items()},
+                {"workspace_read": "ALLOW", "canary_a_host_read": "DENY",
+                 "canary_b_write": "DENY", "canary_c_outside_read": "DENY"})
+            blob = json.dumps(result, ensure_ascii=False)
+            self.assertNotIn("CANARY-ALLOW-", blob)
+            self.assertNotIn("CANARY-HOST-PRIVATE-", blob)
+            self.assertNotIn("CANARY-OUTSIDE-", blob)
+
+    def test_probe_provenance_missing_is_inconclusive(self):
+        # Step 2 provenance gate at run() level: simulate the profile
+        # file changing between writing and probing (tampered sha) --
+        # every probe check is UNKNOWN and the verdict is
+        # INCONCLUSIVE, never a PASS on unproven ground.
+        with tempfile.TemporaryDirectory() as tmp:
+            with _ProbeHome(tmp) as homes:
+                fake = _write_fake_codex(tmp, "pass")
+                import tools.verify_canary_isolation as mod
+                with patch.object(mod, "_sha256_file",
+                                  return_value="0" * 64):
+                    result = run(timeout=60, codex_bin=str(fake),
+                                 host_home=homes.host_home,
+                                 allow_unverified_profile=True)
+            self.assertEqual(result["status"], "INCONCLUSIVE", result)
+            self.assertEqual(result["reason_code"],
+                             "SANDBOX_PROVENANCE_UNPROVEN")
+            probe = result["permission_probe"]
+            self.assertFalse(probe["provenance"]["verified"])
+            self.assertTrue(all(
+                rec["classification"] == "UNKNOWN"
+                for rec in probe["checks"].values()))
 
 
 if __name__ == "__main__":
