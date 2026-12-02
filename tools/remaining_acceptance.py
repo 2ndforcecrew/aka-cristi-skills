@@ -33,6 +33,16 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+# Script-form bootstrap (same pattern as tools/verify_mac_final_sha.py):
+# when run as ``py tools/remaining_acceptance.py`` the repo root is not
+# on sys.path, so ``tools.*`` imports fail with ModuleNotFoundError --
+# the import chain here reaches four_role_preflight ->
+# codex_subagents -> tools.fs_safety, which has no script-form
+# fallback (2026-12-02 Windows crash on ``--all``). Insert the repo
+# root first; harmless under ``python -m tools.remaining_acceptance``
+# or package import, where the root is already on the path.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MIN_CODEX_VERSION = (0, 138, 0)
 LIVE_ITEMS = ("canary", "timeout", "natural-trigger")
