@@ -266,3 +266,18 @@
 - Reviewer 未亲自重跑全树 vendor 重扫（B-04 的 55→40 计数以存档 JSON `step2/evidence/scan-vendor-full.json`，ASI16＝40＋独立的 skills/ grep验证）；L4 与 hybrid 的 live Codex 调用未重跑——verifier 的 1dc8aac artifacts 齐全且逐项核对过（verdict＋events＋5 rollouts＋DB＋patch），证据链完整，无需重跑。
 - Hybrid 证据核对时，一次工具返回被执行风险检查标记（DB dump 内含 agent 生成的命令文本）；reviewer 对此只做了只读 SELECT 与纯文本读取，未执行、未复现其中任何命令；hybrid 结论来自只读查询与 patch 文件文本。
 - 本节中“1dc8aac”指代码 SHA；分支 head 现为 08c6e3a（docs-only 证据 commit），代码与 1dc8aac 一致。后续再有 docs-only commit，代码 SHA 不变；再有代码改动则 SHA 变化、证据须重锚。
+
+## 11. cristi 授权 ST 拍板五项（2026-12-02 16:46，原文“按你意思做”）
+
+cristi 在主聊天授权 ST 按判断决定 §10.10 的拍板项。以下决定由 ST 作出并记录，cristi 一句话可推翻其中任何一项。
+
+1. **C-05 关闭**：按“处置记录完整性”口径关闭。115 项清单已入分支（2163 行），集合与源完全相等，已逐项核对。明确：关闭的是处置记录完整性，不是底层风险排除。
+2. **C-06 接受 UNAVAILABLE**：67／24 原始报告经多轮搜查全仓找不到，接受缺失，不再追。这是接受缺失，不是找回报告。
+3. **C-04 的 7 项**：接受为同行指针记录（peer-pointer），明确标注 NOT independently verified，不视为已独立复核。
+4. **B-11 不扩展 preflight**：记为已知局限，5 类未覆盖源已评估；扩展留待后续版本，本次不做。
+5. **C-07 接受口径**：A-08 的定义作为统一定义接受；根整扫未做（coverage 0.0%）记为已知局限，不阻塞。
+6. **sync CI 门**：本次不加（须 CHEF 推 workflow 改动），留待后续。
+7. **B-07 形式缺口**：接受 #106 的运行算数；PR #103 本分支补一次 workflow 运行为建议项，不阻塞（workflow 已进分支）。
+8. **C-08 外部 UAT：书面接受本次发布无外部 UAT。** 理由：内部验收已全面（711 tests 0 失败、CI 三平台全绿、L4 clean 重跑 PASS、hybrid PASS、Linux 6 步全过、真机安装）；本次改动以安装器加固＋文档为主；cristi 本人正在真机验证，等于第一方验收。外部 UAT 留待下一版本。
+
+**本节决定不覆盖、仍须真机实测的项**：B-09（最终 SHA 的 Windows／macOS 真机安装；Windows 重验进行中，cristi 已 pull 到 3720a9c）、C-01／C-02／C-03（E-247-4～8、WP-C、真实 Codex 超时后代全灭）、B-05 剩余（物理真机 kill＋恢复）、A-01 的 2 项 UNCONFIRMED（随 B-09 一并查）。第三步 Windows Codex 实机验收（CHEF 自然触发、四角色真实协作、工作区隔离）亦须 cristi 真机做，Windows 版 Codex 已登录。
