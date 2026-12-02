@@ -281,3 +281,10 @@ cristi 在主聊天授权 ST 按判断决定 §10.10 的拍板项。以下决定
 8. **C-08 外部 UAT：书面接受本次发布无外部 UAT。** 理由：内部验收已全面（711 tests 0 失败、CI 三平台全绿、L4 clean 重跑 PASS、hybrid PASS、Linux 6 步全过、真机安装）；本次改动以安装器加固＋文档为主；cristi 本人正在真机验证，等于第一方验收。外部 UAT 留待下一版本。
 
 **本节决定不覆盖、仍须真机实测的项**：B-09（最终 SHA 的 Windows／macOS 真机安装；Windows 重验进行中，cristi 已 pull 到 3720a9c）、C-01／C-02／C-03（E-247-4～8、WP-C、真实 Codex 超时后代全灭）、B-05 剩余（物理真机 kill＋恢复）、A-01 的 2 项 UNCONFIRMED（随 B-09 一并查）。第三步 Windows Codex 实机验收（CHEF 自然触发、四角色真实协作、工作区隔离）亦须 cristi 真机做，Windows 版 Codex 已登录。
+
+## 12. Windows 真机重验（最终 SHA）PASS（2026-12-02 16:56，cristi 本人）
+
+- 仓库：C:\chef-candidate，`git rev-parse HEAD` ＝ 3720a9c87b6e2bd34999b99c7ffc6a87cf3cae43（代码 1dc8aac）。
+- 命令：`py -m tools.quick_install --apply --codex-home C:\chef-clean\codex --skills-root C:\chef-clean\skills`（在 6d589ae 已装的同一隔离目录上升级验证）。
+- 结果：**status FILES_VERIFIED，applied true，rules PASS，四角色全 PASS，34/34 skills 全 PASS，agent_activation NOT_RUN**（设计如此）。
+- 结论：**B-09 的 Windows 一半在最终 SHA 上闭环**（升级路径）。macOS 一半仍为 NOT_RUN（1686407 的 PASS 不转移），待 cristi 在 Mac 上重验。A-01 的 2 项 UNCONFIRMED 仍未查（须另跑同步备份查生成文件实际 ACL，不阻塞，随后续真机步骤一并查）。
