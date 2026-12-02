@@ -34,7 +34,7 @@ WAIT_TIMEOUT = 0x102
 CREATE_BREAKAWAY_FROM_JOB = 0x01000000
 
 
-def _wait_for_marker_text(path, deadline_s=4.0):
+def _wait_for_marker_text(path, deadline_s=4.0, *, sleep=time.sleep):
     """Poll *path* until it has text; return the text or None on timeout."""
     deadline = time.monotonic() + deadline_s
     while time.monotonic() < deadline:
@@ -45,7 +45,7 @@ def _wait_for_marker_text(path, deadline_s=4.0):
                     return text
             except (OSError, UnicodeError):
                 pass
-        time.sleep(.025)
+        sleep(.025)
     return None
 
 
@@ -88,15 +88,17 @@ class JobObjectTests(unittest.TestCase):
             marker.write_text("", encoding="ascii")
             # Deterministically publish after the first poll observes an empty
             # file; the old reader returned "" without reaching this callback.
-            from unittest.mock import patch
+            polls = []
+
             def publish_after_empty(_seconds):
+                polls.append(_seconds)
                 staged = marker.with_suffix(".tmp")
                 staged.write_text("denied:PermissionError", encoding="ascii")
                 os.replace(staged, marker)
-            with patch.object(time, "sleep", side_effect=publish_after_empty) as wait:
-                self.assertEqual(_wait_for_marker_text(marker),
-                                 "denied:PermissionError")
-                wait.assert_called_once()
+
+            self.assertEqual(_wait_for_marker_text(marker, sleep=publish_after_empty),
+                             "denied:PermissionError")
+            self.assertEqual(polls, [.025])
             marker.write_text("", encoding="ascii")
             self.assertIsNone(_wait_for_marker_text(marker, deadline_s=.05))
 
