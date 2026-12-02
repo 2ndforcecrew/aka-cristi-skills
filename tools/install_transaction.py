@@ -411,6 +411,108 @@ def _guard_step(before, after, kind, name, result, source, plan, roots):
         raise TransactionError("Unrecognized concurrent change; rollback requires manual review")
 
 
+def _skill_intent(roots, checkpoint, name, source, stage, backup, sha256):
+    """Capture only installer-owned staging paths, before any publication."""
+    state = "skills/" + skill_installer.STATE
+    stage_key = _key(stage, roots)
+    if not re.fullmatch(re.escape(state) + r"/stage-[a-z0-9_]{8}", stage_key):
+        raise TransactionError("Unexpected skill staging directory")
+    target = "skills/" + name
+    backup_key = None if backup is None else _key(backup, roots)
+    if (backup_key is not None) != (target in checkpoint):
+        raise TransactionError("Skill backup differs from the checkpoint")
+    if backup_key is not None and not re.fullmatch(
+            re.escape(state + "/backups/" + name) + r"-[a-f0-9]{32}", backup_key):
+        raise TransactionError("Unexpected skill backup")
+
+    staged_key = stage_key + "/" + name
+    staged_state = stage_key + "/prepared-state.json"
+    state_key = state + "/state.json"
+    observed = _snapshot(roots)
+    if backup_key is not None and backup_key in observed:
+        raise TransactionError("Skill backup already exists")
+    layout = {}
+    for path in itertools.chain((source,), source.rglob("*")):
+        relative = path.relative_to(source).as_posix()
+        key = staged_key if relative == "." else staged_key + "/" + relative
+        entry, _ = _snapshot_entry(path)
+        if entry is None or observed.get(key) != entry:
+            raise TransactionError("Staged skill differs from the source")
+        layout[key] = entry
+    digest = hashlib.sha256()
+    files = [(key[len(staged_key) + 1:], entry) for key, entry in layout.items()
+             if not entry.get("directory")]
+    # Match the installer's sorted, top-down walk (files before subdirectories).
+    for relative, entry in sorted(files, key=lambda item: (
+            item[0].split("/")[:-1], item[0].split("/")[-1])):
+        digest.update(relative.encode() + b"\0" + hashlib.sha256(_bytes(entry)).digest())
+    if digest.hexdigest() != sha256:
+        raise TransactionError("Staged skill differs from the preview")
+    expected_state = (json.loads(_bytes(checkpoint[state_key])) if state_key in checkpoint
+                      else {"version": 1, "installed": {}})
+    expected_state["installed"][name] = {
+        "sha256": sha256, "backup": backup.name if backup is not None else None,
+    }
+    state_bytes = (json.dumps(expected_state, indent=2, sort_keys=True) + "\n")
+    if _bytes(observed[staged_state]) != state_bytes.replace("\n", os.linesep).encode("utf-8"):
+        raise TransactionError("Staged installer state differs from the preview")
+
+    added = {}
+    for key in (state, state + "/backups", stage_key):
+        _expect_dir(added, observed, key)
+        if key in checkpoint:
+            del added[key]
+    added.update(layout)
+    added[staged_state] = observed[staged_state]
+    if checkpoint.keys() & added.keys() or {**checkpoint, **added} != observed:
+        raise TransactionError("Configuration changed while staging a skill")
+    return {"checkpoint": _fingerprint(checkpoint), "added": added, "stage": stage_key,
+            "target": target, "staged": staged_key, "staged_state": staged_state,
+            "state": state_key, "backup": backup_key}
+
+
+def _skill_intent_states(checkpoint, intent):
+    """Yield exact snapshots for the sequence of atomic moves and cleanup."""
+    if intent["checkpoint"] != _fingerprint(checkpoint) or checkpoint.keys() & intent["added"].keys():
+        raise TransactionError("Skill intent does not match its checkpoint")
+    expected = {**checkpoint, **intent["added"]}
+    yield "initial", checkpoint
+
+    def move_tree(source, destination):
+        for key in tuple(expected):
+            if key == source or key.startswith(source + "/"):
+                expected[destination + key[len(source):]] = expected.pop(key)
+
+    if intent["backup"] is not None:
+        yield "backup", dict(expected)
+        move_tree(intent["target"], intent["backup"])
+    yield "publish", dict(expected)
+    move_tree(intent["staged"], intent["target"])
+    yield "state", dict(expected)
+    expected[intent["state"]] = expected.pop(intent["staged_state"])
+    yield "cleanup", dict(expected)
+    expected.pop(intent["stage"])
+    yield "committed", expected
+
+
+def _reconcile_skill_intent(roots, record, journal):
+    intent = record.get("skill_intent")
+    if intent is None:
+        return
+    observed = _snapshot(roots)
+    for _, expected in _skill_intent_states(record["after"], intent):
+        if observed == expected:
+            # Use the journal's prediction, never adopt an arbitrary disk state.
+            _restore_steps(roots, record["before"], expected)
+            reconciled = {**record, "after": expected}
+            del reconciled["skill_intent"]
+            _save(journal, reconciled)
+            record.update(reconciled)
+            del record["skill_intent"]
+            return
+    raise TransactionError("Unrecognized interrupted skill state; recovery refused")
+
+
 def _install_locked(plan, consent=False, cancel=None, progress=None, release=None):
     if not consent:
         raise TransactionError("Explicit consent is required")
@@ -437,10 +539,29 @@ def _install_locked(plan, consent=False, cancel=None, progress=None, release=Non
     def commit_step(kind, name, result):
         nonlocal known_after
         observed = _snapshot(roots)
+        if "skill_intent" in record:
+            expected = dict(_skill_intent_states(known_after, record["skill_intent"]))
+            if observed != expected["committed"]:
+                raise TransactionError("Skill publish differs from the journal")
         _guard_step(known_after, observed, kind, name, result, source, current, roots)
+        updated = {**record, "after": observed}
+        updated.pop("skill_intent", None)
+        _save(journal, updated)
         known_after = observed
-        record["after"] = known_after
-        _save(journal, record)
+        record.update(updated)
+        record.pop("skill_intent", None)
+    skill_hashes = {item["name"]: item["sha256"] for item in current["additions"] if "sha256" in item}
+    def prepare_skill(name, stage, backup):
+        intent = _skill_intent(roots, known_after, name, _skill_source(source, name),
+                               stage, backup, skill_hashes[name])
+        states = dict(_skill_intent_states(known_after, intent))
+        updated = {**record, "skill_intent": intent}
+        _save(journal, updated)
+        record.update(updated)
+        def validate(step):
+            if _snapshot(roots) != states[step]:
+                raise TransactionError("Configuration changed before skill publication")
+        return validate
     try:
         checkpoint()
         result = chef_global_rules.apply("install", source / "templates" / "AGENTS.global.md",
@@ -450,7 +571,8 @@ def _install_locked(plan, consent=False, cancel=None, progress=None, release=Non
         for name in roots["names"]:
             checkpoint()
             result = skill_installer.install(_skill_source(source, name),
-                                             "directory", roots["skills"], apply=True)
+                                             "directory", roots["skills"], apply=True,
+                                             prepare=lambda stage, backup: prepare_skill(name, stage, backup))
             commit_step("skill", name, result)
             emit("skill_installed:" + name)
         for name in codex_subagents.ROLE_NAMES:
@@ -481,6 +603,7 @@ def _install_locked(plan, consent=False, cancel=None, progress=None, release=Non
         record["status"] = "ROLLBACK_REQUIRED"
         _save(journal, record)
         try:
+            _reconcile_skill_intent(roots, record, journal)
             _restore(roots, record, journal)
         except (ValueError, OSError):
             emit("blocked_rollback_required")
@@ -593,9 +716,9 @@ def pending(home):
 
 
 def _recover_locked(journal, consent=False):
-    """Recover a checkpointed interruption, only when no installer is running.
+    """Recover a known interrupted state while no installer is running.
 
-    Never infer ownership of uncheckpointed edits or partially restored files.
+    Unknown or externally modified state still requires manual review.
     """
     if not consent:
         raise TransactionError("Close other installers and explicitly authorize recovery")
@@ -607,12 +730,13 @@ def _recover_locked(journal, consent=False):
     roots["names"] = _names(record.get("names", SKILLS))
     if journal.parent.parent != roots["home"] / ".aka-chef-gui" or journal.name != "journal.json":
         raise TransactionError("Unexpected journal location")
-    if (_snapshot(roots) != record["before"] or
-            (record["status"] == "RECOVERING" and _safe(journal.with_name("restore.json")).exists())):
-        try:
+    try:
+        _reconcile_skill_intent(roots, record, journal)
+        if (_snapshot(roots) != record["before"] or
+                (record["status"] == "RECOVERING" and _safe(journal.with_name("restore.json")).exists())):
             _restore(roots, record, journal)
-        except (OSError, ValueError, KeyError, TypeError):
-            return {"status": "BLOCKED_ROLLBACK_REQUIRED", "journal": str(journal), "activation": "NOT_RUN"}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {"status": "BLOCKED_ROLLBACK_REQUIRED", "journal": str(journal), "activation": "NOT_RUN"}
     record["status"] = "RECOVERED_ROLLED_BACK"
     _save(journal, record)
     return {"status": record["status"], "journal": str(journal), "activation": "NOT_RUN"}

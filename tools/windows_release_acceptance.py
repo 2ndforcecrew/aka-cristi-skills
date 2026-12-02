@@ -170,10 +170,8 @@ def run(previous):
         require([hashlib.sha256(p.read_bytes()).hexdigest() for p in (foreign, marker_file)] ==
                 user_before, "unrelated user files changed")
         results["rollback_and_unrelated_file_preservation"] = "PASS"
-        # Phase 3: actual process termination after a managed skill mutation
-        # but before the transaction can persist its next checkpoint.
-        # Current recovery deliberately refuses unknown edits. Preserve that
-        # fail-closed contract; do not mislabel it as successful auto-recovery.
+        # Phase 3: terminate after a managed Skill mutation and before the
+        # transaction checkpoint. The pre-publish intent must be sufficient.
         kill_at_checkpoint(source, home, skills, root / "uncheckpointed.txt",
                            event, uncheckpointed=True)
         pending = txn.pending(home)
@@ -182,14 +180,29 @@ def run(previous):
         interrupted = txn._snapshot(roots)
         require(journal["status"] == "INSTALLING", "wrong interrupted status")
         require(interrupted != journal["after"], "did not reach uncheckpointed mutation")
+        require("skill_intent" in journal, "pre-publish intent missing")
         recovery = txn.recover_pending(home, skills, consent=True)
-        require(recovery["status"] == "BLOCKED_ROLLBACK_REQUIRED",
-                "unexpected uncheckpointed recovery result; review contract")
-        require(txn._snapshot(roots) == interrupted, "blocked recovery changed managed files")
+        require(recovery["status"] == "RECOVERED_ROLLED_BACK",
+                "uncheckpointed automatic rollback failed")
+        require(txn._snapshot(roots) == before and not txn.pending(home),
+                "uncheckpointed rollback did not restore the previous snapshot")
         require([hashlib.sha256(p.read_bytes()).hexdigest() for p in (foreign, marker_file)] ==
                 user_before, "uncheckpointed recovery modified unrelated files")
+        results["uncheckpointed_automatic_recovery"] = "PASS"
+
+        # The same crash must still fail closed if an external writer intervenes.
+        kill_at_checkpoint(source, home, skills, root / "uncheckpointed-conflict.txt",
+                           event, uncheckpointed=True)
+        personal.write_bytes(personal.read_bytes() + b"Concurrent user fixture\r\n")
+        edited = txn._snapshot(roots)
+        recovery = txn.recover_pending(home, skills, consent=True)
+        require(recovery["status"] == "BLOCKED_ROLLBACK_REQUIRED",
+                "unrecognized concurrent changes should require manual recovery")
+        require(txn._snapshot(roots) == edited and len(txn.pending(home)) == 1,
+                "blocked recovery modified or lost the pending managed snapshot")
+        require([hashlib.sha256(p.read_bytes()).hexdigest() for p in (foreign, marker_file)] ==
+                user_before, "blocked recovery modified unrelated files")
         results["uncheckpointed_interruption_fail_closed"] = "PASS"
-        results["uncheckpointed_automatic_recovery"] = "BLOCKED_ROLLBACK_REQUIRED"
     return results
 
 
