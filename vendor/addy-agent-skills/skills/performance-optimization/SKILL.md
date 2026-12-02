@@ -203,10 +203,10 @@ Lighthouse Performance score: ≥ 90
 **Enforce in CI:**
 ```bash
 # Bundle size check
-npx bundlesize --config bundlesize.config.json
+npx bundlesize@0.18.2 --config bundlesize.config.json
 
 # Lighthouse CI. The CLI package is @lhci/cli; unscoped `lhci` on npm is not it.
-npx --package=@lhci/cli lhci autorun
+npx --package=@lhci/cli@0.16.1 lhci autorun
 ```
 
 ## See Also

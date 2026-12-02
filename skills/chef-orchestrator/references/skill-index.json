@@ -139,7 +139,7 @@
       "name": "ci-cd-and-automation",
       "phase": "Ship",
       "route_note": "",
-      "sha256": "db0d56d0c442442cc63bf7bc746ec71229535537e1c836309dfe5ece7c273b36",
+      "sha256": "73e855140338c44c208a0077acc62e9c41dbdb65135f50d4a025e1414ab68100",
       "source": "vendor",
       "triggers": "Use when setting up or modifying build and deployment pipelines. Use when you need to automate quality gates, configure test runners in CI, or establish deployment strategies."
     },
@@ -179,7 +179,7 @@
       "name": "context-engineering",
       "phase": "Build",
       "route_note": "",
-      "sha256": "5ee2929d3aded01587aa24fc9907693c8820f87f807ea0c52a263af718b62d0b",
+      "sha256": "837ee76a83f85cd88e3d5ec90cf4b141c917b03800ae9be7d5e6acdf32bd7280",
       "source": "vendor",
       "triggers": "Use when starting a new session, when agent output quality degrades, when switching between tasks, or when you need to configure rules files and context for a project."
     },
@@ -239,7 +239,7 @@
       "name": "git-workflow-and-versioning",
       "phase": "Ship",
       "route_note": "",
-      "sha256": "d77c955f57cfafde73efb7641ed9a478ffaa0f61c0f31bd9fe87317702f1b60d",
+      "sha256": "b03a9c40b35c1c35b4abfa53e39552673c089672d8dd496d27ddb9126b551a3a",
       "source": "vendor",
       "triggers": "Use when making any code change. Use when committing, branching, resolving conflicts, splitting uncommitted work in a messy working tree into clean atomic commits, opening or reviewing a pull request (PR), pushing to a remote, or when you need to organize work across multiple parallel streams. Use …"
     },
@@ -259,7 +259,7 @@
       "name": "incremental-implementation",
       "phase": "Build",
       "route_note": "",
-      "sha256": "91364c5768309c0787a17f017de877cab40d199f1c2f320b007fc1f05188da72",
+      "sha256": "fc318ab9e0819e4f128b3a888963b3c41052e9de624cb823ae89322d5a4ec17a",
       "source": "vendor",
       "triggers": "Use when implementing any feature or change that touches more than one file, or when picking up the next task from a plan. Use when rolling a change out behind a feature flag, when you're about to write a large amount of code at once, or when a task feels too big to land in one step."
     },
@@ -289,7 +289,7 @@
       "name": "performance-optimization",
       "phase": "Review",
       "route_note": "",
-      "sha256": "5f1e070d962230de8bab53768da2a72300a4ea2f11a7a81bbdf5b0e3c297d0e0",
+      "sha256": "e14bb195d98fa6836525d779b1096ca0f56ec4c1da40172dca7ed6abb05041ed",
       "source": "vendor",
       "triggers": "Use when performance requirements exist, when you suspect performance regressions, when Core Web Vitals or load times need improvement, when N+1 query patterns need fixing, or when profiling reveals bottlenecks."
     },
