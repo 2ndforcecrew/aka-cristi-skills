@@ -226,7 +226,7 @@ npm test
 npm run lint
 
 # 5. Run type checking
-npx tsc --noEmit
+npx --package=typescript@5.9.3 tsc --noEmit
 ```
 
 Automate this with git hooks:

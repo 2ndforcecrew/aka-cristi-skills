@@ -85,7 +85,7 @@ jobs:
         run: npm run lint
 
       - name: Type check
-        run: npx tsc --noEmit
+        run: npx --package=typescript@5.9.3 tsc --noEmit
 
       - name: Test
         run: npm test -- --coverage
@@ -125,7 +125,7 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - name: Run migrations
-        run: npx prisma migrate deploy
+        run: npx prisma@7.10.1 migrate deploy
         env:
           DATABASE_URL: postgresql://ci_user:${{ secrets.CI_DB_PASSWORD }}@localhost:5432/testdb
       - name: Integration tests
@@ -149,11 +149,11 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - name: Install Playwright
-        run: npx playwright install --with-deps chromium
+        run: npx playwright@1.65.2 install --with-deps chromium
       - name: Build
         run: npm run build
       - name: Run E2E tests
-        run: npx playwright test
+        run: npx playwright@1.65.2 test
       - uses: actions/upload-artifact@v6
         if: failure()
         with:
@@ -204,7 +204,7 @@ deploy-preview:
   steps:
     - uses: actions/checkout@v6
     - name: Deploy preview
-      run: npx vercel --token=${{ secrets.VERCEL_TOKEN }}
+      run: npx vercel@68.2.0 --token=${{ secrets.VERCEL_TOKEN }}
 ```
 
 ### Feature Flags
@@ -270,7 +270,7 @@ jobs:
           # Deploy the specified previous version. Pass the input through env,
           # never interpolate it into the script (shell injection). The runner
           # has no Vercel login, so the CLI needs the token explicitly.
-          npx vercel rollback "$VERSION" --token "$VERCEL_TOKEN" --yes
+          npx vercel@68.2.0 rollback "$VERSION" --token "$VERCEL_TOKEN" --yes
 ```
 
 ## Environment Management
@@ -350,7 +350,7 @@ jobs:
       - uses: actions/setup-node@v6
         with: { node-version: '22', cache: 'npm' }
       - run: npm ci
-      - run: npx tsc --noEmit
+      - run: npx --package=typescript@5.9.3 tsc --noEmit
 
   test:
     runs-on: ubuntu-latest
