@@ -41,6 +41,38 @@ symlinks.
 - The vendor evals anchor the 34 `SKILL.md` files by sha256 in
   `docs/skill-index.json` (`tools/generate_skill_index.py --check`).
 
+## Local security patches (Command 02, 2026-12-02, Issue #100)
+
+Exception to the byte-identical rule above, ordered by cristi's
+MUSE 執行命令 02 (root-cause fix for the 2 REAL findings in the 5
+priority skills). The pinned versions are exactly the ones this repo
+already verified and documented in `docs/host-adaptation.md`
+§已知限制 (2026-11-29, `registry.npmjs.org/<pkg>/latest`); re-verified
+against the npm registry on 2026-12-02 (all 5 exist, HTTP 200).
+
+| File | Before (upstream) | After (this repo) |
+| --- | --- | --- |
+| `skills/browser-testing-with-devtools/SKILL.md:35` | `npx -y chrome-devtools-mcp@latest` | `npx -y chrome-devtools-mcp@1.14.0` |
+| `skills/shipping-and-launch/references/shared/performance-checklist.md:195` | `npx lighthouse http://localhost:3000 …` | `npx lighthouse@13.6.0 http://localhost:3000 …` |
+| `skills/shipping-and-launch/references/shared/performance-checklist.md:198` | `npx webpack-bundle-analyzer stats.json` | `npx webpack-bundle-analyzer@5.4.3 stats.json` |
+| `skills/shipping-and-launch/references/shared/performance-checklist.md:200` | `npx vite-bundle-visualizer` | `npx vite-bundle-visualizer@1.2.1` |
+| `skills/shipping-and-launch/references/shared/performance-checklist.md:203` | `npx bundlesize` | `npx bundlesize@0.18.2` |
+
+Consequences: a future full-tree `diff -r` upstream vs vendor must
+expect exactly these 2 files to differ (5 changed lines total); any
+other difference is still a drift signal. `docs/skill-index.json` was
+regenerated (`generate_skill_index.py --check` passes); of its hashes,
+only the `browser-testing-with-devtools` vendor SKILL.md hash changed
+(the `visual-design` native hash changed too, from its one-line doc
+note in the same commit). If upstream
+later pins the same versions, drop these patches and restore
+byte-identical state. The remaining unpinned `npx` instances
+elsewhere in vendor/ stay documentation-only per WP4 (out of scope
+for Command 02) — WP4 counted 55 items in 22 files; this round fixed
+5 commands in 2 files; the remainder was not re-counted on the WP4
+basis (a fresh grep finds 58 `npx`-without-`@` lines in 28 files, a
+different counting unit) — see `docs/host-adaptation.md` §已知限制.
+
 ## Excluded files (6)
 
 | File | Reason (one line) |
