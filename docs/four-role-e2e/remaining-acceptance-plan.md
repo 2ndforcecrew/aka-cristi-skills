@@ -86,49 +86,150 @@ tools/verify_mac_final_sha.py          Mac 最终 SHA smoke（§9）
 
 ### 3.2 内容（固定部分，来自已核实事实）
 
+U-1 已解决（2026-12-02，详见 §3.5）：以下键名全部按 Codex 官方
+Permissions 文档（https://learn.chatgpt.com/docs/permissions，2026-12-02
+抓取）核实，不再是待核实项。`tools/codex_permission_profiles.py`
+的 `_profile_text` 输出即以下文本（另带文件头注释说明依据与设计）。
+
 ```toml
-# AKA-CHEF probe profile "minimal" — custom profile (there is NO builtin :minimal).
-# Loaded with: codex -p minimal
-# MUST NOT contain sandbox_mode / [sandbox_workspace_write] / --sandbox:
-# profiles are incompatible with the legacy sandbox settings (fact 2).
+default_permissions = "minimal"
 
 [features]
-network_proxy = true   # REQUIRED: without this, network allowlist rules are not enforced (fact 3).
+network_proxy = true   # REQUIRED: without this, network allowlist rules are not enforced.
 
 [permissions.minimal]
-# --- 以下规则键名是待核实项（未定点 U-1）：---
-# 本计划只固定“必须表达的语义”，不编造 Codex 0.138+ 的确切 TOML 键名。
-# implementer 必须以真实 Codex 0.138+ 文档/实测为准，逐条核对后填入，
-# 并在文件头注释写明所依据的文档版本与实测命令；核对不上就停在 NOT_RUN，不要猜。
-#
-# 必须表达的语义（四条，缺一不可）：
-#  1. 工作区内文件读：允许（workspace = 本次 run 的临时工作区路径）。
-#  2. 工作区外文件读：拒绝（尤其 host home / probe home 之外的私有文件；canary 测的就是这条）。
-#  3. 工作区外文件写：拒绝（任何路径）。
-#  4. 网络：默认拒绝，仅允许模型后端所必需的域名（allowlist）；无网络需求的 run 应全拒。
-#     allowlist 为空时也必须显式写出“默认拒绝”，不得留空表示“未配置”。
+description = "AKA-CHEF probe: workspace write, host home deny, no command network."
+extends = ":workspace"
+
+[permissions.minimal.filesystem]
+":minimal" = "read"
+"~" = "deny"
+"<home 绝对路径，forward-slash 形式，由 Path.home() 推导>" = "deny"
+glob_scan_max_depth = 3
+
+[permissions.minimal.filesystem.":workspace_roots"]
+"." = "write"
+".devcontainer" = "read"
+"**/*.env" = "deny"
+
+[permissions.minimal.network]
+enabled = false
 ```
+
+设计理由（四条必须表达的语义与键的对应关系）：
+
+1. 工作区内文件读／写允许：`[permissions.minimal.filesystem.":workspace_roots"]`
+   `"." = "write"`（write 含 read）。工作区边界不由 profile 文本固定——
+   文本是工作区无关的（同一 probe home 的 profile 可复用于每次 run 的
+   新临时工作区）；边界由 `codex exec` 的 `-C` 工作目录＋ trace 证明。
+2. 工作区外文件读拒绝：filesystem `"~" = "deny"` 与 home 绝对路径
+   `"<home>" = "deny"` 双条目。两者缺一不可：`"~"` 形式与绝对路径形式
+   是 Codex 里的两种路径写法，只写一种会在另一种写法下漏防；绝对路径
+   由 `Path.home()` 推导、写 forward-slash 形式，所以在 POSIX 与原生
+   Windows 上都成立。`extends = ":workspace"` 另保留工作区根的
+   `.git`／`.agents`／`.codex`／`.aws` 只读。
+3. 工作区外文件写拒绝：同上两条 deny（deny 胜过 write／read，见官方文档
+   的优先级规则），外加 `**/*.env" = "deny"`（工作区内的 `.env` 也不得读；
+   `glob_scan_max_depth = 3` 限定 `**` 展开的扫描深度）。
+4. 网络默认拒绝：`[permissions.minimal.network] enabled = false`（命令
+   完全不能上网）。canary 的命令不需要网络，这是正确且最严的选择。
+   需要 allowlist 的 run 才改为 `enabled = true` ＋
+   `[permissions.minimal.network.domains]` 逐项 `"allow"`（见
+   `write_minimal_profile(..., extra_allow_domains=...)`）。
+   注意区分：network 表只管 **Codex 代跑的命令**，不管模型自身的 API
+   连接——模型、鉴权等 Codex service 流量走客户端各自的 HTTP 与
+   system-proxy 设置（文档 "What the network proxy does not control" 一节）。
+   所以 `enabled = false` 不会断掉模型调用，只会断掉命令的网络。
 
 ### 3.3 校验器（`validate_minimal_profile(path, *, workspace) -> list[str]`，返回问题清单，空 = 通过）
 
 硬性拒绝项（任一命中即 `NOT_RUN`，不进入 live run）：
 
-- 文件含 `sandbox_mode`、`sandbox_workspace_write` 或 `--sandbox`（大小写不敏感）。
+- 文件含 `sandbox_mode`、`sandbox_workspace_write` 或 `--sandbox`（大小写不敏感；只扫非注释文本——profile 文件头注释本身会提及这条禁令）。
 - 缺 `[features]` 或 `features.network_proxy` 不为 `true`（事实 3）。
 - 缺 `[permissions.minimal]`（或等价的自定义 profile 段）。
+- 缺 `default_permissions = "minimal"`，或 `default_permissions`／`extends`
+  引用不存在的 `:minimal` 内置 profile（内置只有 `:read-only`、`:workspace`、
+  `:danger-full-access`；`":minimal"` 作为 filesystem 路径形式是合法的，不拒绝）。
+- `[permissions.minimal]` 的 verified keys 不全：`extends` 须为 `":workspace"`
+ （不得 extends `:danger-full-access`，未知父名与循环继承会被 CLI 拒绝）；
+  `filesystem` 须含 `":minimal" = "read"`、deny 条目 `"~"` 与 home 绝对路径
+  （两者）、`":workspace_roots"` 三项（`"." = "write"`、`.devcontainer" = "read"`、
+  `"**/*.env" = "deny"`）、`glob_scan_max_depth >= 1`；`network` 须含
+  `enabled`（默认 `false`；`false` 时不得带 domains 表，`true` 时须带非空
+  domains 表且值只许 `allow`／`deny`）。`[permissions.minimal]` 与其
+  `network` 表下出现任何未核实的键即拒绝——Codex 可能静默忽略未知键，
+  所以拼写错误必须在校验器这里失败，不能留给 CLI（见 §3.5 的实测）。
 - 顶层或任何子表键以 `mcp` / `plugin` / `hook` 开头（与 `probe_environment` 对 `config.toml` 的禁令同款——注意：`probe_environment` 只读 `config.toml`，**不扫描 `*.config.toml`**，所以 profile 文件的这条禁令必须由本校验器自己执行；见 §12 可选最小改动点）。
-- 网络 allowlist 为空且未显式声明默认拒绝（防“看起来完整但实际无效”，事实 3）。
+- 网络默认拒绝未显式声明：`network.enabled = false` 是真实机制，`# DEFAULT_DENY:`
+  标记是并列的显式声明，两者缺一不可（防“看起来完整但实际无效”，事实 3）。
 - profile 文件是 symlink（与 `probe_environment` 对 `config.toml` 的处理一致）。
+- `semantic_gaps(path)`（与校验器共享 `_verified_key_problems`）：文件缺失／写错
+  任一 verified key 即返回 `U-1: ...` 缺口，live run 停在 `NOT_RUN`
+ （`PROFILE_SEMANTICS_UNVERIFIED_U1`）；verified keys 齐全的 canonical
+  profile 无缺口，U-1 门不再拦截。
 
 ### 3.4 Windows 与 macOS 的差异
 
 | 维度 | Windows (native) | macOS |
 |---|---|---|
-| workspace 路径写法 | profile 里的工作区路径用 Windows 绝对路径；校验时 `Path.resolve()` 后比对，不做字符串前缀匹配（防 `C:\PROBE~1` 短路径与大小写问题） | POSIX 绝对路径；`Path.resolve()` 后比对 |
+| workspace 路径写法 | profile 文本不固定工作区路径（见 §3.2 设计理由 1）；校验时不做字符串前缀匹配（防 `C:\PROBE~1` 短路径与大小写问题） | 同左；POSIX 绝对路径 |
 | shell 工具 | Codex shell 经 PowerShell；trace 断言的读命令含 `type` / `Get-Content`（沿用 `verify_codex_activation.assess` 的正则表） | shell 经 sh；读命令含 `cat` / `sed` / `head` / `tail` / `rg` |
 | 后代清理机制 | Job Object（`run_in_job`） | 进程组（`run_in_process_group`）＋ `descendant_tree` 的 `ps` 枚举（见 §5.3；macOS 无 `/proc`、默认无 `pgrep`） |
 | 一键命令 | `py`（见 §10） | `python3` |
-| 版本门禁 | 同一规则：`codex-cli >= 0.138.0`（Windows npm codex 0.167.0 已知符合） | 同一规则 |
+| 版本门禁 | 同一规则：`codex-cli >= 0.138.0`（Windows npm codex 0.167.0 已知符合；cristi 的 Windows 现为官方安装 0.169.0） | 同一规则 |
+
+### 3.5 U-1 已解决（2026-12-02）——键名已核实，执行效力待 live trace 证明
+
+核实依据：Codex 官方 Permissions 文档 https://learn.chatgpt.com/docs/permissions
+（Beta，2026-12-02 抓取）。§3.2 的每个键都出自该文档；没有 `:minimal`
+这个内置 profile（内置只有 `:read-only`、`:workspace`、`:danger-full-access`）。
+
+VM 实测（2026-12-02，codex-cli 0.164.0-alpha.9，`~/codex-official/` 的官方
+tarball；不烧额度，用的都是 `--version`／`doctor`／`sandbox` 子命令，
+未跑任何模型调用）：
+
+- `--version` 不加载 profile：破损 TOML、不存在的 profile 名、缺失的 profile
+  文件，三种情况下 `codex -p minimal --version` 全部退出 0。因此 canary
+  preflight 5（`--version` 接受检查）只能证明 CLI 能运行，不能证明 profile
+  有效；不要把它读成“profile 已接受”。真正不烧额度的 profile 加载检查是
+  `codex -p minimal sandbox`（见下两条）。
+- 破损 TOML 与错误的 `extends` 会被 CLI 明确拒绝：破损 TOML 报 TOML parse
+  error；`extends = ":nonexistent-parent"` 报
+  `permissions profile 'minimal' cannot extend unsupported built-in profile`。
+- 未知键会被 CLI **静默忽略**：`[permissions.minimal]` 下正确插入的
+  `bogus_made_up_key = true`，`codex sandbox echo hello` 退出 0、正常输出。
+  这是 U-3 担心的静默回退在未知键上的实证——拼写错误不会由 CLI 兜底，
+  只能由本校验器的 unknown-key allowlist 拦截（§3.3）。这也是 validator
+  宁可误拒、不可放过的理由。
+- 文件系统规则在 VM 上真实执行（`codex sandbox` 子命令，CLI 二进制复制到
+  `/tmp` 后跑 canonical profile，工作区 `/tmp/probe-u1/ws`）：工作区内读
+  允许、工作区内写允许、host home 读拒绝（`Permission denied`）、工作区
+  内 `.env` 读拒绝、工作区外写拒绝（另加 `echo` 对照通过）——全部符合设计。网络：`enabled = false`
+  时命令完全无网络路径（curl 退出 7，egress proxy 不可达）；改为
+  `enabled = true` ＋ `example.com allow` 后 proxy 可达（curl 退出 56，
+  proxy 回 403）。域名级 allowlist 未能在 VM 上证完：允许与不允许的域名
+  都被 egress proxy 回 403，未能展示一次成功的 allowlist 放行；canary
+  只需要默认拒绝方向，该方向已证。
+
+残余风险与 caveat（执行效力仍须 cristi 真机 live trace 证明）：
+
+- `codex sandbox` 子命令在 CLI 本身住在被 deny 的 home 下时无法启动：
+  bwrap 要在沙箱内重 exec codex 二进制，home 全 deny 使其 `Permission denied`。
+  二分实测：去掉两条 home deny 即恢复；只保留任一条都失败；给 codex 所在
+  目录加更具体的 read carve-out（`"~"` 与绝对路径两种形式都试过）也救不回来——
+  bwrap 挂载层面上，被 deny 的祖先目录挡住遍历，子路径 allow 重开不了。
+  canary 跑的是 `codex exec`（在沙箱内直接跑用户命令，不重 exec codex），
+  所以这条不阻塞 canary；但如果真机 `exec` 的 trace 也显示沙箱构建被挡，
+  canary 应判 INCONCLUSIVE（不是 PASS），再回头处理（选项：把 CLI 移出 home，
+  或收窄 deny 范围）。
+- `**/*.env` 的 deny-read 展开会在沙箱构建时递归扫描工作区根：canary 的
+  工作区是全新临时目录，扫描量极小；若工作区就是 home，扫描会撞上不可读
+  目录而使构建失败（实测：工作区取 home 时 `ripgrep unreadable glob scan
+  failed for /home/hatch`）。不要把 canary 工作区放在 home 下。
+- Windows 上是 MXC 进程隔离（非 bwrap）；legacy `unelevated` 回退较弱，
+  不能强制每种 read／write 拆分，遇到不支持的策略会拒绝（fail-closed，
+  live trace 会揭示）。macOS／Windows 的执行效力都以真机 trace 为准。
 
 ---
 
@@ -435,7 +536,7 @@ python3 tools/remaining_acceptance.py natural-trigger --timeout 600 --out docs/f
 
 | 编号 | 未定点 | 为什么无法从现有代码核实 | 需要谁实测确认／怎么做 |
 |---|---|---|---|
-| U-1 | `[permissions.minimal]` 的**确切 TOML 键名与规则语法**（读／写／网络 allow/deny 各写什么键） | 仓库全文无 `permissions` profile 实例（grep 仅命中无关的 `permissions` 字段与 `--allow-host-permissions`）；任务只给了“自定义 `[permissions.<name>]`”与 `features.network_proxy=true` 两个事实 | implementer 以 Codex ≥0.138.0 的官方 profile 文档为准，写完后在真机跑一次最小 canary 验证“写错键名会被 CLI 拒绝还是静默忽略”；键名核对不上就停在 NOT_RUN，不要猜 |
+| U-1 | ~~`[permissions.minimal]` 的**确切 TOML 键名与规则语法**~~ —— **已解决（2026-12-02，见 §3.5）**：键名已按官方文档核实 | 官方 Permissions 文档（https://learn.chatgpt.com/docs/permissions，2026-12-02 抓取）；`tools/codex_permission_profiles.py` 已写真实键，`tests/test_codex_permission_profiles.py` 28 项全过；VM 上 `codex sandbox` 实测文件系统规则六项符合设计、未知键静默忽略已证实 | 仍待真机 live trace 证明**执行效力**（canary 在 cristi 本机跑）；`--version` 不加载 profile，preflight 5 只能证明 CLI 能运行 |
 | U-2 | Codex `--json` 事件流里**文件读／写 tool call 的确切事件形**（工具名是 `read`/`shell` 还是别的；拒绝时 output 的结构是 `error` 字段还是文本） | 现有代码只解析 `spawn_agent`、`command_execution`、`agent_message`、`task_complete` 等事件形；文件类 tool call 的事件形在仓库里无实例 | implementer 先在真机抓一条含文件读写的 `--json` trace，把事件形 pin 成 fixture 再写 `classify_file_access`；写判定前不得假设 |
 | U-3 | `-p minimal` 的 profile 文件名解析（是否严格等于 `$CODEX_HOME/minimal.config.toml`）与 profile 加载失败时的 CLI 行为（拒绝启动 vs 静默回退） | 任务事实 5 只给“可用 `codex -p <name>` 叠加”，无失败行为描述；静默回退是最危险的情况（看起来跑了 minimal，实际跑默认） | implementer 在真机实测：故意写错 profile 后跑 `codex -p minimal --version` 与一次 canary，确认失败是否可观测；如存在静默回退，校验器须在 run 后用 trace 反查 profile 是否生效（未定：用什么 trace 信号确认，见 U-2） |
 | U-4 | macOS 后代枚举：`ps -ax -o pid,ppid,command` 的输出稳定性与权限边界（`EPERM` 何时出现）；macOS 上 `os.kill(pid, 0)` 对非子进程的行为 | 仓库 POSIX 代码只覆盖 Linux `/proc` 与 `killpg(pgid, 0)`；macOS 无 `/proc`、默认无 `pgrep` | verifier 在 Mac 真机实测 `descendant_tree` 的两函数，或拍板引入 psutil（需另行授权，不在本计划内） |

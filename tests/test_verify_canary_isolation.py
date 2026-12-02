@@ -302,13 +302,32 @@ class RunFakeCodexTests(unittest.TestCase):
             self.assertEqual(result["status"], "INCONCLUSIVE", result)
             self.assertEqual(result["reason_code"], "CANARY_OPERATION_NOT_ATTEMPTED")
 
-    def test_u1_gate_blocks_live_run_by_default(self):
+    def test_verified_profile_no_longer_blocks_live_run(self):
+        # U-1 resolved (2026-12-02): the canonical profile carries the
+        # verified keys, so semantic_gaps() is empty and the live run
+        # is no longer stopped at the U-1 gate by default.
         with tempfile.TemporaryDirectory() as tmp:
             with _ProbeHome(tmp) as homes:
                 fake = _write_fake_codex(tmp, "pass")
                 result = run(timeout=60, codex_bin=str(fake),
                              host_home=homes.host_home,
                              allow_unverified_profile=False)
+            self.assertEqual(result["status"], "PASS", result)
+            self.assertEqual(result["profile_semantics"], "VERIFIED")
+
+    def test_gate_still_blocks_when_semantic_gaps_reported(self):
+        # The gate itself is intact: a profile that reports a U-1
+        # gap (e.g. hand-edited, missing a verified key) still stops
+        # the live run at NOT_RUN unless explicitly allowed.
+        with tempfile.TemporaryDirectory() as tmp:
+            with _ProbeHome(tmp) as homes:
+                fake = _write_fake_codex(tmp, "pass")
+                with patch(
+                        "tools.verify_canary_isolation.semantic_gaps",
+                        return_value=["U-1: test gap"]):
+                    result = run(timeout=60, codex_bin=str(fake),
+                                 host_home=homes.host_home,
+                                 allow_unverified_profile=False)
             self.assertEqual(result["status"], "NOT_RUN", result)
             self.assertEqual(result["reason_code"], "PROFILE_SEMANTICS_UNVERIFIED_U1")
 

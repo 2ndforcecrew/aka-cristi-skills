@@ -28,9 +28,11 @@
    py -c "from pathlib import Path; from tools.codex_permission_profiles import write_minimal_profile; write_minimal_profile(Path(r'C:\path\to\probe-home'), workspace=Path(r'C:\path\to\probe-home'))"
    ```
 
-   注意：`minimal` 是自定义 profile，没有内置 `:minimal`；profile 的规则
-   语义（U-1）目前尚未核实——verdict 里会记
-   `profile_semantics: UNVERIFIED_U1`，只认真实 tool trace，不认配置文本。
+   注意：`minimal` 是自定义 profile，没有内置 `:minimal`。profile 的规则
+   键名（U-1）已按官方文档核实（2026-12-02，见 plan §3.5）：verified keys
+   齐全的 profile 记 `profile_semantics: VERIFIED`；缺失／写错键的手改文件
+   仍记 `UNVERIFIED_U1` 并停在 NOT_RUN。执行效力仍只认真实 tool trace，
+   不认配置文本。
 
 5. B-05（windows-interrupt）另需：上一版本 checkout（git HEAD 必须是
    `3b5d4383daa7ba10bd3497f6fc4666f0d2710b19`），用 `--previous` 传入。
@@ -67,13 +69,26 @@ dry-run 命令指向的临时工作区在返回时已被删除，输出不能直
 ```powershell
 py tools/verify_natural_trigger.py --dry-run --out docs/four-role-e2e/natural-trigger-dry.json
 py -m tools.verify_mac_final_sha --help
-py -m tools.verify_windows_interrupt_recovery --previous <上一版本目录> --out docs/four-role-e2e/
+py -m tools.verify_windows_interrupt_recovery --previous <上一版本目录> --out docs/four-role-e2e/windows-interrupt-<run>.json
 ```
+
+直接工具的 `--out` 一律写显式文件路径（如上例）；canary／
+natural-trigger／timeout 只认文件路径，传目录会报 `Errno 13 Permission
+denied`、verdict 只打到 stdout、文件没落盘（2026-12-02 Windows 实测）。
+一键入口的 `--out` 才是目录（见上两节），保持不变。
 
 其中 mac-smoke 与 windows-interrupt 两条优先用模块形式
 （`python -m tools.…`，macOS 把 `py` 换成 `python3`）跑，脚本形式
-（`python tools/….py`）为备选——两种形式实测 `--help` 均退出 0
-（脚本形式靠各工具文件头的 sys.path bootstrap）。
+（`python tools/….py`）为备选。两种形式都已实测（VM，2026-12-02）：
+`--help` 在两种形式下均退出 0；这两条工具与一键入口一样，文件头带
+sys.path bootstrap（其余直接工具如 canary／natural-trigger 用
+`try: from tools.… / except ModuleNotFoundError` 回退导入，两者都能在
+脚本形式下跑）。一键入口本身另有更强的实测：脚本形式与模块形式的
+`--all` 在 VM 上都能跑完（live 项记 NOT_RUN、退出 2，无 traceback），
+脚本形式的 `windows-interrupt` 也能进到预检（在 probe_home 步干净失败，
+无 traceback）。注意：脚本形式在 Windows 上曾因一键入口缺 bootstrap 而
+崩溃（`ModuleNotFoundError: No module named 'tools'`，2026-12-02 已修）——
+不要只验 `--help` 就当两种形式都通。
 
 ## 每项是做什么的
 
@@ -92,9 +107,10 @@ Linux 只记 live 项 NOT_RUN。
 natural-trigger 的命令里带 `-c features.multi_agent=true
 -c features.unified_exec=false`：这是 L4 唯一跑通过 spawn 的命令所含的
 两个 flag；缺了模型可能完全不委派，run 会误判为路由 FAIL（0 委派）。
-canary／timeout 不需要 spawn，不加这两个 flag。该 run 的权限姿态未经
-核实（U-1）：verdict 记 `profile_semantics: UNVERIFIED_U1`，只认真实
-tool trace，不认 profile 文本。
+canary／timeout 不需要 spawn，不加这两个 flag。该 run 的权限键名（U-1）
+已按官方文档核实（2026-12-02，见 plan §3.5）：verified keys 齐全的
+profile 记 `profile_semantics: VERIFIED`；执行效力仍只认真实 tool trace，
+不认 profile 文本。
 
 canary 的拒绝归因说明：trace 里一句 bare `Permission denied`（如文件
 系统 EPERM）会被记为 `PROFILE_DENY`，这只是推定——文本本身无法区分
@@ -159,6 +175,12 @@ git push origin release/chef-integration-candidate
 - `PROFILE_INVALID` / `PROFILE_MODULE_NOT_AVAILABLE` → 检查
   `minimal.config.toml`（见前置条件 4）；模块缺失说明对应 implementer
   的模块尚未合入，等它落地再跑，不要改工具绕过去。
+- `PROFILE_INVALID` 且 probe home 里的 `minimal.config.toml` 是旧模板写的
+  → 模板换新后，旧文件内容与新期望文本不同，`write_minimal_profile`
+  默认拒绝覆盖（fail-closed）：先删 probe home 里的
+  `minimal.config.toml` 再跑（canary 单独跑时会重写；或手动调
+  `write_minimal_profile(..., force=True)`）。不要直接改文件内容手填
+  键名——手改文件不被信任，缺失／写错 verified key 会在校验里报 U-1 缺口。
 - `MODULE_NOT_AVAILABLE` → 该子命令的工具模块尚未就绪（canary / timeout
   是并行 implementer 的模块），等它落地；不要当成 FAIL。
 - `BANNED_WORD_IN_PROMPT` / 禁词命中 → 停在 NOT_RUN 是正确的：prompt
