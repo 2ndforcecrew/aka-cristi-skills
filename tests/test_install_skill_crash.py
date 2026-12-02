@@ -1,0 +1,244 @@
+"""Terminate a real transaction between a skill write and its checkpoint."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+from tools import install_transaction as txn
+
+REPO = Path(__file__).resolve().parents[1]
+NAME = "interview-me"
+DRIVER = """
+import os, sys, time
+from pathlib import Path
+from tools import install_transaction as txn
+source, home, skills, marker, window = sys.argv[1:]
+
+def park():
+    path = Path(marker)
+    stage = path.with_suffix(".tmp")
+    stage.write_text("ready", encoding="ascii")
+    os.replace(stage, path)
+    while True:
+        time.sleep(1)
+
+install = txn.skill_installer.install
+def interrupted(*args, **kwargs):
+    result = install(*args, **kwargs)
+    if window == "complete" and result["applied"]:
+        park()
+    return result
+
+replace = os.replace
+def interrupted_replace(src, dest):
+    replace(src, dest)
+    dest = Path(dest)
+    if window == "backup" and dest.parent.name == "backups" and dest.name.startswith("interview-me-"):
+        park()
+    if window == "publish" and dest == Path(skills) / "interview-me":
+        park()
+    if window == "state" and dest == Path(skills) / txn.skill_installer.STATE / "state.json":
+        park()
+
+txn.skill_installer.install = interrupted
+os.replace = interrupted_replace
+save = txn._save
+def interrupted_save(path, record):
+    save(path, record)
+    if window == "prepared" and "skill_intent" in record:
+        park()
+txn._save = interrupted_save
+txn.install(txn.preview(source, home, skills, names=("interview-me",)), consent=True)
+"""
+RECOVERY_DRIVER = """
+import os, sys, time
+from pathlib import Path
+from tools import install_transaction as txn
+journal, marker = sys.argv[1:]
+save = txn._save
+def interrupted_save(path, record):
+    if path.name == "restore.json" and record["next"] == 2:
+        ready = Path(marker)
+        stage = ready.with_suffix(".tmp")
+        stage.write_text("ready", encoding="ascii")
+        os.replace(stage, ready)
+        while True:
+            time.sleep(1)
+    save(path, record)
+txn._save = interrupted_save
+txn.recover(journal, consent=True)
+"""
+
+
+class SkillCrashTests(unittest.TestCase):
+    def fixture(self, root, *, upgrade=True):
+        source = root / "candidate"
+        (source / "templates").mkdir(parents=True)
+        (source / "templates" / "AGENTS.global.md").write_text("test policy\n", encoding="utf-8")
+        (source / "agents").mkdir()
+        for role in txn.codex_subagents.ROLE_NAMES:
+            (source / "agents" / (role + ".toml")).write_text(
+                f'name = "aka_{role}"\ndescription = "test"\ndeveloper_instructions = "test"\n',
+                encoding="utf-8",
+            )
+        old = root / "v1" / NAME
+        new = source / "skills" / NAME
+        for directory, version in ((old, "old"), (new, "new")):
+            directory.mkdir(parents=True)
+            (directory / "SKILL.md").write_text(
+                f"---\nname: {NAME}\ndescription: test\n---\n{version}\n", encoding="utf-8"
+            )
+        home = root / "home"
+        skills = root / "skills"
+        home.mkdir()
+        (home / "AGENTS.md").write_bytes(b"personal policy\r\n")
+        (home / "unrelated.txt").write_bytes(b"preserve\r\n")
+        if upgrade:
+            txn.skill_installer.install(old, "directory", skills, apply=True)
+        roots = {**txn._roots(home, skills), "names": (NAME,)}
+        return source, home, skills, roots
+
+    def kill_child(self, source, home, skills, marker, window):
+        self.kill_at_marker(DRIVER, marker, source, home, skills, marker, window)
+
+    def kill_at_marker(self, script, marker, *params):
+        args = [sys.executable, "-B", "-c", script, *map(str, params)]
+        with subprocess.Popen(args, cwd=REPO, stdin=subprocess.DEVNULL) as child:
+            try:
+                limit = time.monotonic() + 20
+                while not marker.is_file():
+                    self.assertIsNone(child.poll(), "child exited before the crash window")
+                    self.assertLess(time.monotonic(), limit, "crash window was not reached")
+                    time.sleep(.02)
+                self.assertEqual(marker.read_text(encoding="ascii"), "ready")
+                self.assertIsNone(child.poll())
+                child.kill()
+                self.assertNotEqual(child.wait(timeout=10), 0)
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                    child.wait(timeout=10)
+
+    def test_hard_kill_restores_known_skill_mutations(self):
+        for window in ("prepared", "complete", "backup", "publish", "state"):
+            with self.subTest(window=window), tempfile.TemporaryDirectory() as folder:
+                source, home, skills, roots = self.fixture(Path(folder).resolve())
+                before = txn._snapshot(roots)
+                self.kill_child(source, home, skills, home.parent / "marker", window)
+                journal, = txn.pending(home)
+                persisted = json.loads(Path(journal).read_text(encoding="utf-8"))
+                self.assertNotEqual(txn._snapshot(roots), persisted["after"])
+                recovery = txn.recover_pending(home, skills, consent=True)
+                self.assertEqual(recovery["status"], "RECOVERED_ROLLED_BACK")
+                self.assertEqual(txn._snapshot(roots), before)
+                self.assertEqual((home / "unrelated.txt").read_bytes(), b"preserve\r\n")
+                self.assertEqual(txn.pending(home), [])
+
+    def test_hard_kill_during_first_install_leaves_no_managed_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, home, skills, roots = self.fixture(Path(folder).resolve(), upgrade=False)
+            before = txn._snapshot(roots)
+            self.kill_child(source, home, skills, home.parent / "marker", "publish")
+            self.assertTrue((skills / NAME / "SKILL.md").is_file())
+            result = txn.recover_pending(home, skills, consent=True)
+            self.assertEqual(result["status"], "RECOVERED_ROLLED_BACK")
+            self.assertEqual(txn._snapshot(roots), before)
+
+    def test_second_hard_kill_during_rollback_resumes_safely(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, home, skills, roots = self.fixture(Path(folder).resolve())
+            before = txn._snapshot(roots)
+            self.kill_child(source, home, skills, home.parent / "marker", "publish")
+            journal, = txn.pending(home)
+            marker = home.parent / "recovery-marker"
+            self.kill_at_marker(RECOVERY_DRIVER, marker, journal, marker)
+            progress = Path(journal).with_name("restore.json")
+            self.assertEqual(json.loads(progress.read_text(encoding="utf8")), {"next": 1})
+            result = txn.recover_pending(home, skills, consent=True)
+            self.assertEqual(result["status"], "RECOVERED_ROLLED_BACK")
+            self.assertEqual(txn._snapshot(roots), before)
+            self.assertEqual(txn.pending(home), [])
+
+    def test_concurrent_edit_keeps_recovery_blocked(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, home, skills, roots = self.fixture(Path(folder).resolve())
+            self.kill_child(source, home, skills, home.parent / "marker", "complete")
+            rules = home / "AGENTS.md"
+            rules.write_bytes(b"external edit\r\n")
+            interrupted = txn._snapshot(roots)
+            result = txn.recover_pending(home, skills, consent=True)
+            self.assertEqual(result["status"], "BLOCKED_ROLLBACK_REQUIRED")
+            self.assertEqual(txn._snapshot(roots), interrupted)
+            self.assertEqual(rules.read_bytes(), b"external edit\r\n")
+
+    def test_shared_state_edit_after_skill_publish_is_not_overwritten(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, home, skills, _ = self.fixture(Path(folder).resolve())
+            state = skills / txn.skill_installer.STATE / "state.json"
+            target = skills / NAME
+            external = b'{"version": 1, "installed": {}, "external": true}\n'
+            replace = os.replace
+
+            def change_state(src, dest):
+                replace(src, dest)
+                if Path(dest) == target:
+                    state.write_bytes(external)
+
+            plan = txn.preview(source, home, skills, names=(NAME,))
+            with patch.object(os, "replace", side_effect=change_state):
+                result = txn.install(plan, consent=True)
+            self.assertEqual(result["status"], "BLOCKED_ROLLBACK_REQUIRED")
+            self.assertEqual(state.read_bytes(), external)
+
+    def test_external_target_between_backup_and_publish_is_not_deleted(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, home, skills, _ = self.fixture(Path(folder).resolve())
+            target = skills / NAME
+            external = target / "user-file.txt"
+            backup_dir = skills / txn.skill_installer.STATE / "backups"
+            replace = os.replace
+
+            def create_target(src, dest):
+                replace(src, dest)
+                if Path(src) == target and Path(dest).parent == backup_dir:
+                    target.mkdir()
+                    external.write_bytes(b"external file")
+
+            plan = txn.preview(source, home, skills, names=(NAME,))
+            with patch.object(os, "replace", side_effect=create_target):
+                result = txn.install(plan, consent=True)
+            self.assertEqual(result["status"], "BLOCKED_ROLLBACK_REQUIRED")
+            self.assertEqual(external.read_bytes(), b"external file")
+
+    def test_unknown_staging_file_is_preserved_if_preparation_refuses(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, home, skills, _ = self.fixture(Path(folder).resolve())
+            original = (skills / NAME / "SKILL.md").read_bytes()
+            copytree = shutil.copytree
+            injected = []
+
+            def add_unknown_file(src, dst, *args, **kwargs):
+                result = copytree(src, dst, *args, **kwargs)
+                if Path(src) == source / "skills" / NAME:
+                    external = Path(dst).parent / "external.txt"
+                    external.write_bytes(b"external staging file")
+                    injected.append(external)
+                return result
+
+            plan = txn.preview(source, home, skills, names=(NAME,))
+            with patch.object(shutil, "copytree", side_effect=add_unknown_file):
+                result = txn.install(plan, consent=True)
+            self.assertEqual(result["status"], "BLOCKED_ROLLBACK_REQUIRED")
+            external, = injected
+            self.assertEqual(external.read_bytes(), b"external staging file")
+            self.assertEqual((skills / NAME / "SKILL.md").read_bytes(), original)
+
+
+if __name__ == "__main__":
+    unittest.main()
