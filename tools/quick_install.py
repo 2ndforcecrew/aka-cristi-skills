@@ -142,7 +142,31 @@ def main(argv=None):
     mode.add_argument("--interactive", action="store_true", help="先预览所有变更，再询问是否安装")
     p.add_argument("--codex-home", type=Path, help="可选：独立 Codex 测试目录")
     p.add_argument("--skills-root", type=Path, help="可选：独立 Skills 测试目录")
+    p.add_argument("--windows-acl", choices=("preview", "apply", "rollback"),
+                   help="repair verified Skills read permissions; separate from installation")
+    p.add_argument("--acl-skill", action="append", choices=SKILLS,
+                   help="explicit Skill to inspect/repair; repeat for additional Skills")
+    p.add_argument("--acl-journal", type=Path, help="new journal for apply, original for rollback")
     args = p.parse_args(argv)
+    if args.windows_acl:
+        if args.interactive or args.codex_home or not args.skills_root:
+            p.error("ACL mode requires --skills-root and no interactive or codex-home option")
+        if args.windows_acl != "preview" and (not args.apply or not args.acl_skill or not args.acl_journal):
+            p.error("ACL apply/rollback requires --apply, explicit --acl-skill and --acl-journal")
+        if args.windows_acl == "preview" and (args.apply or args.acl_journal):
+            p.error("ACL preview is read-only and does not use a journal")
+        from tools import windows_skill_acl
+        try:
+            result = windows_skill_acl.execute(
+                args.skills_root, args.acl_skill or SKILLS,
+                mode=args.windows_acl, journal=args.acl_journal)
+        except (OSError, ValueError, KeyError, RuntimeError) as exc:
+            result = {"status": "ACL_BLOCKED", "reason": type(exc).__name__,
+                      "activation": "NOT_RUN", "effective_sandbox_read": "NOT_RUN"}
+        print(json.dumps(result, indent=2, ensure_ascii=True))
+        return 0 if result["status"] in ("PREVIEW", "ACL_VERIFIED", "ACL_ROLLED_BACK") else 1
+    if args.acl_skill or args.acl_journal:
+        p.error("ACL options require --windows-acl")
     try:
         if args.interactive:
             preview = execute(codex_home=args.codex_home, skills_root=args.skills_root)
