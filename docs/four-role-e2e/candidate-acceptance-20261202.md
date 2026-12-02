@@ -335,3 +335,12 @@ cristi 在主聊天授权 ST 按判断决定 §10.10 的拍板项。以下决定
 - 旧代码的 natural-trigger FAIL 与 timeout INCONCLUSIVE 同一特征：Codex CLI 在 PRE_SPAWN 以 exit 1 退出、events 0 条——natural-trigger 为 CLI_NONZERO_UNCLASSIFIED、无任何委派、skill_read false；timeout 为 ENDED_BEFORE_TIMEOUT、后代清理从未被行使。最可能原因是旧空模板 profile 导致 CLI 启动失败；新代码重跑是判别测试，结论待重跑结果，不作定论。
 - PR #103 在新 head 81d9faf 上 CI 三平台全红（run 46895274787）：原因全是 U-1 修复引入测试的可移植性缺陷（Python 3.11 下 patch os.name 后 Path 无法实例化 WindowsPath、tmp 路径 resolve 前后比较、平台测试缺 skip、fake codex 无扩展名 shebang 脚本 Windows 无法执行），无生产代码问题；本地 920 全过。合并须先修测试、CI 变绿；已派修复（只改测试）。cristi 的 live 重跑不受影响（跑的是本地 b9b11ad）。
 - **CI 已绿（2026-12-02 23:09）**：修复 commit 5500a12，只改 3 个测试文件（+115/−29），本地 920 全过；CI run 46907696713 三平台＋两项质量检查全部 success。PR #103 现可合（仍等 cristi 说「合」）。
+
+## 18. stderr 探针结论＋verdict 补记 stderr 尾段（2026-12-03）
+
+- 81d9faf 批证据已推上分支（commit 7abbdc0，10 个文件：canary／timeout／natural-trigger 的 verdict＋events、windows-interrupt verdict、canary-live.json＋两个 canary-live events 文件；远端 head 7abbdc0，cristi 2026-12-03 01:23 核实）。
+- **stderr 探针（2026-12-03 01:22，cristi 本人跑）**：两条直接探针都 exit 0——有 `-p minimal` 与无 profile，CLI 都通，`Say OK` 正常返回。**profile 排查线已放低。**探针 A 跑咗成粒鐘：stderr 成版 `failed to refresh available models: request timed out`（16:00–17:21 UTC 多次）＋一次 `failed to connect to Responses WebSocket`；同期 GitHub 亦连唔上（push 两次失败：`Failed to connect to github.com:443`、`Empty reply from server`），支持当时网络不稳。探针 B 乾淨、無 stderr。
+- **canary 在 7abbdc0 上再跑兩次，同樣失敗**：01:34（run 12579eb4）與 01:41（run ed063588），均 exit 1、0 事件、INCONCLUSIVE（CANARY_OPERATION_NOT_ATTEMPTED）。**01:41 嗰次 cristi 親口話係佢手動關咗 Codex——手動中斷，C-01 未完成，唔算 CLI 故障。**之前三次係咪都係佢關嘅未確認，待問——網絡慢嗰陣模型要幾分鐘先出第一個事件，睇落似 hang 咗，殺咗佢正好錄到 exit 1、0 事件。
+- **診斷盲點（ST 查代碼確認）**：三個驗證器經 `run_in_job`／`run_in_process_group` 攞到 CLI 的 stderr，但 verdict 一律唔記錄——快速 exit 1＋零事件嘅失敗喺 verdict 入面完全無原因。`failure_category` 只有固定分類，唔足以分辨。
+- **修正（本 commit）**：`tools/verify_four_agents.py` 加 `stderr_tail()`（限 2,000 字元，記 `stderr_bytes` 全長；codex stderr 係 log 行，唔係憑證，verdict 本來已含完整命令列同本地路徑）；canary、natural-trigger、timeout 三個驗證器＋`partial_timeout_verdict` 在 verdict 記 `stderr_tail`／`stderr_bytes`。只改 verdict 內容，唔改行為。6 個新測試（`stderr_tail` 單元、canary exit-1-stderr 場景、timeout assess、partial timeout verdict）；**全量套件親自重跑：926 tests OK（skipped=34），exit 0**。
+- 下一步：cristi 在 Windows pull 新 SHA、對 SHA、單跑一次 canary，跑嗰陣唔好掂任何視窗，等佢自己完（上限 10 分鐘），貼 repo_sha／status／exit_code／events_observed／stderr 尾段。該次 verdict＋01:34／01:41 兩次舊版 verdict 之後一齊提交入分支。

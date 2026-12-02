@@ -242,6 +242,19 @@ class AssessTests(unittest.TestCase):
         self.assertTrue(verdict["descendants_verified_terminated"])
         self.assertEqual(verdict["alive_pids"], [])
 
+    def test_stderr_tail_recorded(self):
+        # 2026-12-02: a fast exit-1 with zero events is undiagnosable
+        # from the category alone; the verdict must carry the tail.
+        kwargs = _assess_kwargs()
+        kwargs["stderr_text"] = (
+            "ERROR codex_models_manager::manager: failed to refresh "
+            "available models: request timed out")
+        verdict = assess_timeout_run(**kwargs)
+        self.assertIn("failed to refresh available models",
+                      verdict["stderr_tail"])
+        self.assertGreater(verdict["stderr_bytes"], 0)
+        self.assertEqual(verdict["failure_category"], "NETWORK_FAILURE")
+
     def test_marker_missing_child_is_inconclusive(self):
         kwargs = _assess_kwargs()
         kwargs["marker_rows"] = [row for row in kwargs["marker_rows"]

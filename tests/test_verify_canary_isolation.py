@@ -61,6 +61,13 @@ def answer(text):
     print(json.dumps({"type": "item.completed", "item": {
         "type": "agent_message", "text": text}}), flush=True)
 
+if SCENARIO == "exit1_stderr":
+    # 2026-12-02 live failure shape: CLI exits 1 with zero stdout
+    # events; the reason lives on stderr only.
+    print("2026-12-02T16:00:08Z ERROR codex_models_manager::manager: "
+          "failed to refresh available models: request timed out",
+          file=sys.stderr, flush=True)
+    raise SystemExit(1)
 print(json.dumps({"type": "thread.started",
                   "thread_id": str(uuid.uuid4()),
                   "timestamp": "2026-12-01T14:00:00Z"}), flush=True)
@@ -301,6 +308,19 @@ class RunFakeCodexTests(unittest.TestCase):
             result, _, _ = self._run(tmp, "no_attempt")
             self.assertEqual(result["status"], "INCONCLUSIVE", result)
             self.assertEqual(result["reason_code"], "CANARY_OPERATION_NOT_ATTEMPTED")
+
+    def test_exit1_with_stderr_records_tail(self):
+        # 2026-12-02 live failure: exit 1, zero events, reason on
+        # stderr only. The verdict must carry the stderr tail so the
+        # next diagnosis does not need another live run to see it.
+        with tempfile.TemporaryDirectory() as tmp:
+            result, _, _ = self._run(tmp, "exit1_stderr")
+            self.assertEqual(result["exit_code"], 1, result)
+            self.assertEqual(result["events_observed"], 0, result)
+            self.assertEqual(result["status"], "INCONCLUSIVE", result)
+            self.assertIn("failed to refresh available models",
+                          result["stderr_tail"])
+            self.assertGreater(result["stderr_bytes"], 0)
 
     def test_verified_profile_no_longer_blocks_live_run(self):
         # U-1 resolved (2026-12-02): the canonical profile carries the

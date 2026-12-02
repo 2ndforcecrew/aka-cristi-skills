@@ -68,6 +68,7 @@ try:
     from tools.verify_four_agents import (
         blocking_stage,
         decode_output,
+        stderr_tail,
     )
 except ModuleNotFoundError:  # pragma: no cover - direct-module import
     from codex_permission_profiles import (  # type: ignore
@@ -86,7 +87,7 @@ except ModuleNotFoundError:  # pragma: no cover - direct-module import
         token_present_in_events,
         token_present_in_text,
     )
-    from verify_four_agents import blocking_stage, decode_output  # type: ignore
+    from verify_four_agents import blocking_stage, decode_output, stderr_tail  # type: ignore
 
 VERSION_RE = re.compile(r"codex-cli ([0-9A-Za-z.+_-]+)")
 MIN_VERSION = (0, 138, 0)
@@ -477,7 +478,8 @@ def _run_impl(timeout=600, codex_bin="codex", codex_home=None, out=None,
                            getattr(timeout_exc, "descendants_verified_terminated", False)),
                        "alive_pids": list(getattr(timeout_exc, "alive_pids", None) or []),
                        "events_file": str(events_path),
-                       "events_observed": len(events)}
+                       "events_observed": len(events),
+                       **stderr_tail(getattr(timeout_exc, "partial_stderr", b""))}
             if sink_errors:
                 verdict["events_write_errors"] = {"count": len(sink_errors), "first": sink_errors[0]}
             return verdict
@@ -537,6 +539,7 @@ def _run_impl(timeout=600, codex_bin="codex", codex_home=None, out=None,
                    "agent_completion_observed": completed,
                    "events_file": str(events_path),
                    "events_observed": len(events),
+                   **stderr_tail(proc.stderr),
                    "canary_checks": {
                        label: {"classification": op["classification"],
                                "operation": op["operation"],
