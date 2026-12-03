@@ -24,7 +24,7 @@ EXPECTED = (
 
 def codex_home() -> Path:
     configured = os.environ.get("CODEX_HOME")
-    return Path(configured).expanduser() if configured else Path.home() / ".codex"
+    return (Path(configured).expanduser() if configured else Path.home() / ".codex").resolve()
 
 
 def parse_events(output: str) -> list[dict]:
@@ -105,7 +105,7 @@ def _run_process(args, cwd: Path, timeout: int, env: dict):
 
 
 def run(codex_bin: str = "codex", timeout: int = 150, home: Path | None = None) -> dict:
-    home = Path(home).expanduser() if home is not None else codex_home()
+    home = Path(home).expanduser().resolve() if home is not None else codex_home()
     process_env = os.environ.copy()
     if home is not None:
         process_env["CODEX_HOME"] = str(home)
