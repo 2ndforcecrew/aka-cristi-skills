@@ -180,9 +180,9 @@ def main(argv=None):
         print(json.dumps(result, indent=2, ensure_ascii=True))
         if result["status"] == "FAIL":
             return 1
-        if (args.interactive or args.verify_runtime) and result.get("global_rules_autoload") == "NOT_RUN":
+        if args.verify_runtime and result.get("global_rules_autoload") == "NOT_RUN":
             return 2
-        if (args.interactive or args.verify_runtime) and result.get("global_rules_autoload") == "FAIL":
+        if args.verify_runtime and result.get("global_rules_autoload") == "FAIL":
             return 1
         return 0
     except (OSError, ValueError, UnicodeError, KeyError) as exc:
