@@ -142,12 +142,25 @@ def main(argv=None):
     mode.add_argument("--interactive", action="store_true", help="先预览所有变更，再询问是否安装")
     p.add_argument("--codex-home", type=Path, help="可选：独立 Codex 测试目录")
     p.add_argument("--skills-root", type=Path, help="可选：独立 Skills 测试目录")
+    p.add_argument("--verify-runtime", action="store_true",
+                   help="安装后用已登录的 Codex CLI 实际验证全局 AGENTS.md 自动加载（会使用账户额度）")
+    p.add_argument("--runtime-timeout", type=int, default=150,
+                   help="全局规则运行时验证超时秒数（10..900）")
     args = p.parse_args(argv)
+    if not 10 <= args.runtime_timeout <= 900:
+        p.error("--runtime-timeout must be 10..900")
+    if args.verify_runtime and not args.apply and not args.interactive:
+        p.error("--verify-runtime requires --apply or --interactive")
     try:
         if args.interactive:
             preview = execute(codex_home=args.codex_home, skills_root=args.skills_root)
             print(json.dumps(preview, indent=2, ensure_ascii=True))
-            print("Review the full preview. Enter INSTALL to apply; other input cancels.", flush=True)
+            print(
+                "Review the full preview. Enter INSTALL to apply and run a read-only "
+                "Codex global-rule loading check using your signed-in account (may use quota); "
+                "other input cancels.",
+                flush=True,
+            )
             try:
                 consent = input("Confirm installation [type INSTALL]: ").strip()
             except (EOFError, KeyboardInterrupt):
@@ -159,8 +172,19 @@ def main(argv=None):
         else:
             result = execute(apply=args.apply, codex_home=args.codex_home,
                              skills_root=args.skills_root)
+        if args.interactive or args.verify_runtime:
+            from tools.verify_codex_global_rules import run as verify_global_autoload
+            runtime = verify_global_autoload(timeout=args.runtime_timeout, home=args.codex_home)
+            result["global_rules_runtime"] = runtime
+            result["global_rules_autoload"] = runtime["status"]
         print(json.dumps(result, indent=2, ensure_ascii=True))
-        return 0 if result["status"] != "FAIL" else 1
+        if result["status"] == "FAIL":
+            return 1
+        if (args.interactive or args.verify_runtime) and result.get("global_rules_autoload") == "NOT_RUN":
+            return 2
+        if (args.interactive or args.verify_runtime) and result.get("global_rules_autoload") == "FAIL":
+            return 1
+        return 0
     except (OSError, ValueError, UnicodeError, KeyError) as exc:
         print(json.dumps({"status": "FAIL", "error_type": type(exc).__name__,
                           "message": "安装中止，请检查配置与文件冲突；不会强制覆盖。"},

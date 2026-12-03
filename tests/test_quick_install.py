@@ -96,5 +96,24 @@ class QuickInstallTests(unittest.TestCase):
             self.assertEqual(links, [])
 
 
+    def test_interactive_install_runs_live_global_autoload_probe(self):
+        preview = {"status": "PREVIEW", "applied": False, "plan": {}}
+        installed = {"status": "FILES_VERIFIED", "applied": True}
+        with patch("tools.quick_install.execute", side_effect=[preview, installed]), \
+             patch("builtins.input", return_value="INSTALL"), \
+             patch("tools.verify_codex_global_rules.run", return_value={"status": "PASS"}) as probe:
+            code = main(["--interactive"])
+        self.assertEqual(code, 0)
+        probe.assert_called_once()
+
+    def test_direct_apply_does_not_spend_runtime_quota_without_opt_in(self):
+        with tempfile.TemporaryDirectory() as d:
+            home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
+            with patch("tools.verify_codex_global_rules.run") as probe:
+                result = execute(apply=True, codex_home=home, skills_root=skills)
+                self.assertEqual(result["status"], "FILES_VERIFIED")
+                probe.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

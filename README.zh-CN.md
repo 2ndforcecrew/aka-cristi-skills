@@ -65,11 +65,11 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd 
 git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && python3 -m tools.quick_install --interactive
 ~~~
 
-预览完成后，按提示输入 `INSTALL` 才会写入文件。若已审查安装计划并明确希望直接安装，将上面对应命令中的 `--interactive` 改为 `--apply`。不要把 Bash 的 `&&` 命令直接粘贴到 Windows PowerShell 5.1；该版本不支持此语法。
+预览完成后，按提示输入 `INSTALL` 才会写入文件；交互安装随后会调用已登录的 Codex CLI，执行只读运行时探针，验证 Codex 是否自动注入全局 `~/.codex/AGENTS.md`。该探针会使用当前 Codex 账户额度；输入 `INSTALL` 即同意安装及这次探针。只有真实 Codex 回合逐字复述三条仅存在于全局规则中的句子、且执行轨迹没有读取文件或调用工具，才报告 `PASS`。没有 CLI／未登录报告 `NOT_RUN`，证据不足报告 `FAIL`，不会把文件完整性检查冒充加载成功。若已审查安装计划并明确希望直接安装，将 `--interactive` 改为 `--apply`；如同时明确同意运行时探针，追加 `--verify-runtime`。不要把 Bash 的 `&&` 命令直接粘贴到 Windows PowerShell 5.1；该版本不支持此语法。
 
 > **Codex 用户注意 — `--skills-root`：** 上述命令默认把 skill 装进 Codex 的共享目录 `~/.agents/skills`（与该用户其他 Codex 配置共用一处；卸载／升级会影响同一目录下的其他内容）。要把本次安装隔离到单独目录，请给安装命令加 `--skills-root <目录>`，例如 `python3 -m tools.quick_install --interactive --skills-root ~/.agents/skills-aka-cristi`；`aka-skills install` / `verify` / `status` / `update` 同样接受 `--skills-root`，传了它就改用 directory 安装目标、不再走共享 Codex 目标。只想用共享目录时不用传。
 
-上述命令启动预览式核心安装器，审查计划后输入 `INSTALL`。其他宿主及可选个人 Workspace、真实 Agent 验收请使用 [跨宿主安装与完整向导](#quick-start)，不默认执行付费模型调用或云端写入。
+上述命令启动预览式核心安装器；Codex 全局规则加载探针会在 `INSTALL` 后自动执行。其他宿主及可选个人 Workspace、四角色真实调用验收请使用 [跨宿主安装与完整向导](#quick-start)，相应运行时测试会单独说明授权及额度要求。
 
 **更新 / Update（仓有新内容后，同步已装的宿主）**
 
