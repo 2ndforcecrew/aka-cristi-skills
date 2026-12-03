@@ -156,9 +156,9 @@ def main(argv=None):
             preview = execute(codex_home=args.codex_home, skills_root=args.skills_root)
             print(json.dumps(preview, indent=2, ensure_ascii=True))
             print(
-                "Review the full preview. Enter INSTALL to apply and run a read-only "
-                "Codex global-rule loading check using your signed-in account (may use quota); "
-                "other input cancels.",
+                "Review the full preview. Enter INSTALL to install the local files; "
+                "no model call or quota-consuming runtime probe will run. "
+                "Other input cancels.",
                 flush=True,
             )
             try:
@@ -172,7 +172,7 @@ def main(argv=None):
         else:
             result = execute(apply=args.apply, codex_home=args.codex_home,
                              skills_root=args.skills_root)
-        if args.interactive or args.verify_runtime:
+        if args.verify_runtime:
             from tools.verify_codex_global_rules import run as verify_global_autoload
             runtime = verify_global_autoload(timeout=args.runtime_timeout, home=args.codex_home)
             result["global_rules_runtime"] = runtime
@@ -180,9 +180,9 @@ def main(argv=None):
         print(json.dumps(result, indent=2, ensure_ascii=True))
         if result["status"] == "FAIL":
             return 1
-        if (args.interactive or args.verify_runtime) and result.get("global_rules_autoload") == "NOT_RUN":
+        if args.verify_runtime and result.get("global_rules_autoload") == "NOT_RUN":
             return 2
-        if (args.interactive or args.verify_runtime) and result.get("global_rules_autoload") == "FAIL":
+        if args.verify_runtime and result.get("global_rules_autoload") == "FAIL":
             return 1
         return 0
     except (OSError, ValueError, UnicodeError, KeyError) as exc:

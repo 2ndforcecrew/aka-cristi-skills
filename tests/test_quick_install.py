@@ -96,13 +96,22 @@ class QuickInstallTests(unittest.TestCase):
             self.assertEqual(links, [])
 
 
-    def test_interactive_install_runs_live_global_autoload_probe(self):
+    def test_interactive_install_does_not_run_live_model_probe(self):
         preview = {"status": "PREVIEW", "applied": False, "plan": {}}
         installed = {"status": "FILES_VERIFIED", "applied": True}
         with patch("tools.quick_install.execute", side_effect=[preview, installed]), \
              patch("builtins.input", return_value="INSTALL"), \
-             patch("tools.verify_codex_global_rules.run", return_value={"status": "PASS"}) as probe:
+             patch("tools.verify_codex_global_rules.run") as probe:
             code = main(["--interactive"])
+        self.assertEqual(code, 0)
+        probe.assert_not_called()
+
+    def test_live_probe_requires_explicit_opt_in(self):
+        installed = {"status": "FILES_VERIFIED", "applied": True}
+        with patch("tools.quick_install.execute", return_value=installed), \
+             patch("tools.verify_codex_global_rules.run",
+                   return_value={"status": "PASS"}) as probe:
+            code = main(["--apply", "--verify-runtime"])
         self.assertEqual(code, 0)
         probe.assert_called_once()
 

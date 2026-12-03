@@ -50,26 +50,26 @@
 **Windows · PowerShell 5.1 / PowerShell 7+（一行可直接复制）：**
 
 ~~~powershell
-& { $ErrorActionPreference = 'Stop'; git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($LASTEXITCODE -ne 0) { throw "Git clone failed; installation stopped." }; Set-Location aka-cristi-skills; if (Get-Command py -ErrorAction SilentlyContinue) { py -3 -m tools.quick_install --interactive } else { python -m tools.quick_install --interactive }; if ($LASTEXITCODE -ne 0) { throw "CHEF installer failed." } }
+& { $ErrorActionPreference = 'Stop'; git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($LASTEXITCODE -ne 0) { throw "Git clone failed; installation stopped." }; Set-Location aka-cristi-skills; if (Get-Command py -ErrorAction SilentlyContinue) { py -3 -m tools.full_setup --interactive } else { python -m tools.full_setup --interactive }; if ($LASTEXITCODE -ne 0) { throw "CHEF installer failed." } }
 ~~~
 
 **Windows · CMD（命令提示符）：**
 
 ~~~cmd
-git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && (py -3 -m tools.quick_install --interactive || python -m tools.quick_install --interactive)
+git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && py -3 -m tools.full_setup --interactive
 ~~~
 
 **macOS / Linux · Terminal（Bash / Zsh）：**
 
 ~~~bash
-git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && python3 -m tools.quick_install --interactive
+git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && python3 -m tools.full_setup --interactive
 ~~~
 
-预览完成后，按提示输入 `INSTALL` 才会写入文件；交互安装随后会调用已登录的 Codex CLI，执行只读运行时探针，验证 Codex 是否自动注入全局 `~/.codex/AGENTS.md`。该探针会使用当前 Codex 账户额度；输入 `INSTALL` 即同意安装及这次探针。只有真实 Codex 回合逐字复述三条仅存在于全局规则中的句子、且执行轨迹没有读取文件或调用工具，才报告 `PASS`。没有 CLI／未登录报告 `NOT_RUN`，证据不足报告 `FAIL`，不会把文件哈希验证冒充加载成功。若已审查安装计划并明确希望直接安装，将 `--interactive` 改为 `--apply`；如同时明确同意运行时探针，追加 `--verify-runtime`。不要把 Bash 的 `&&` 命令直接粘贴到 Windows PowerShell 5.1；该版本不支持此语法。
+预览完成后，按提示输入 `YES`，安装器会一次完成当前 Codex 支持的本地核心配置：全局规则、4 个角色定义及全部 34 个可安装 Skills，并自动执行文件完整性检查。安装过程不会调用模型、不消耗 Codex 额度，也不要求你再手动运行本地验证命令。完成后会报告文件安装状态及 Codex CLI 登录状态；首次使用请重新打开 Codex 会话，让宿主加载新规则与 Skills。**MCP Server、私人 Workspace 和真实多角色模型调用属于独立可选能力**，涉及额外依赖、宿主配置或云端／模型授权，不会偷偷改动或冒充已启用。若已审查安装计划并明确希望直接安装，可将 `--interactive` 改为 `--apply`。不要把 Bash 的 `&&` 命令直接粘贴到 Windows PowerShell 5.1；该版本不支持此语法。
 
-> **Codex 用户注意 — `--skills-root`：** 上述命令默认把 skill 装进 Codex 的共享目录 `~/.agents/skills`（与该用户其他 Codex 配置共用一处；卸载／升级会影响同一目录下的其他内容）。要把本次安装隔离到单独目录，请给安装命令加 `--skills-root <目录>`，例如 `python3 -m tools.quick_install --interactive --skills-root ~/.agents/skills-aka-cristi`；`aka-skills install` / `verify` / `status` / `update` 同样接受 `--skills-root`，传了它就改用 directory 安装目标、不再走共享 Codex 目标。只想用共享目录时不用传。
+> **Codex 用户注意 — `--skills-root`：** 上述命令默认把 skill 装进 Codex 的共享目录 `~/.agents/skills`（与该用户其他 Codex 配置共用一处；卸载／升级会影响同一目录下的其他内容）。要把本次安装隔离到单独目录，请给安装命令加 `--skills-root <目录>`，例如 `python3 -m tools.full_setup --interactive --skills-root ~/.agents/skills-aka-cristi`；`aka-skills install` / `verify` / `status` / `update` 同样接受 `--skills-root`，传了它就改用 directory 安装目标、不再走共享 Codex 目标。只想用共享目录时不用传。
 
-上述命令启动预览式核心安装器；Codex 全局规则加载探针会在 `INSTALL` 后自动执行。其他宿主及可选个人 Workspace、四角色真实调用验收请使用 [跨宿主安装与完整向导](#quick-start)，相应运行时测试会单独说明授权及额度要求。
+上述命令启动统一完整安装向导，默认完成 Codex 本地核心功能安装与文件完整性检查，不会自动调用模型。其他宿主及可选个人 Workspace、MCP Server、四角色真实调用验收请使用 [跨宿主安装与完整向导](#quick-start)，这些扩展能力按需启用并遵循独立授权。
 
 **更新 / Update（仓有新内容后，同步已装的宿主）**
 

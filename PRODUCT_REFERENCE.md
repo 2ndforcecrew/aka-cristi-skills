@@ -126,13 +126,13 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd 
 | 阶段 | 自动处理的内容 | 授权与验收 |
 | --- | --- | --- |
 | **01 · Inspect** | 检查 Python、Git、Codex 和现有本地配置 | 默认无写入 |
-| **02 · Preview** | 展示 CHEF 规则、四个 Skills、四个角色的变更计划 | 冲突则停止 |
-| **03 · Install** | 安装并验证受管理的配置与 Skill 文件 | 本地写入前输入 `YES` |
+| **02 · Preview** | 展示 CHEF 全局规则、34 个可安装 Skills、四个 Codex 角色的变更计划 | 冲突则停止 |
+| **03 · Install** | 安装全局规则、4 个角色定义及 34 个 Skills，并自动检查文件完整性 | 本地写入前输入 `YES` |
 | **04 · Connect** | 检查 Codex CLI 登录状态 | 未登录则提示用户 |
 | **05 · Workspace** | 可选进入 GitHub 私人工作空间向导 | OAuth、依赖和云端操作需另行授权 |
 | **06 · Agent Verify** | 可选执行四个真实 Codex 角色验收测试 | 单独同意使用 Codex 额度 |
 
-**重要：** 安装验证状态 `FILES_VERIFIED` = 文件已正确放置；不表示已自动完成 GitHub OAuth、跨电脑同步或真实多 Agent 调用。
+**重要：** 基础安装只做本地文件完整性检查，不调用模型、不消耗 Codex 额度，也不要求用户再手动运行本地验证命令。`FILES_VERIFIED` = 受管理文件已正确安装；不表示已完成 GitHub OAuth、跨电脑同步、MCP 客户端配置或真实多 Agent 调用。MCP Server、私人 Workspace 与真实 Agent 测试仍是独立可选步骤。
 
 ### 给 Codex Agent 的安装指令
 
