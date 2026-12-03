@@ -45,25 +45,27 @@
 
 新用户先确认：Git、Python 3.11+ 已装好，目标 Agent（Codex）已安装并登录。审查源码后，在空闲目录复制对应系统的一行命令；若同名目录已经存在，clone 会失败而不是覆盖。
 
-**一行装完（默认预览，`--apply` 直接装）：**
+**一行安装（按终端选择对应命令；首次建议先预览）：**
 
-~~~bash
-git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && python3 -m tools.quick_install --apply
-~~~
-
-**先预览、再确认装（推荐第一次用）：**
-
-**Codex · Windows PowerShell**
+**Windows · PowerShell 5.1 / PowerShell 7+（一行可直接复制）：**
 
 ~~~powershell
-git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($LASTEXITCODE -ne 0) { throw "Git clone failed" }; Set-Location aka-cristi-skills; py -3 -m tools.quick_install --interactive
+& { $ErrorActionPreference = 'Stop'; git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($LASTEXITCODE -ne 0) { throw "Git clone failed; installation stopped." }; Set-Location aka-cristi-skills; if (Get-Command py -ErrorAction SilentlyContinue) { py -3 -m tools.quick_install --interactive } else { python -m tools.quick_install --interactive }; if ($LASTEXITCODE -ne 0) { throw "CHEF installer failed." } }
 ~~~
 
-**Codex · macOS / Linux**
+**Windows · CMD（命令提示符）：**
+
+~~~cmd
+git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && (py -3 -m tools.quick_install --interactive || python -m tools.quick_install --interactive)
+~~~
+
+**macOS / Linux · Terminal（Bash / Zsh）：**
 
 ~~~bash
 git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && python3 -m tools.quick_install --interactive
 ~~~
+
+预览完成后，按提示输入 `INSTALL` 才会写入文件。若已审查安装计划并明确希望直接安装，将上面对应命令中的 `--interactive` 改为 `--apply`。不要把 Bash 的 `&&` 命令直接粘贴到 Windows PowerShell 5.1；该版本不支持此语法。
 
 > **Codex 用户注意 — `--skills-root`：** 上述命令默认把 skill 装进 Codex 的共享目录 `~/.agents/skills`（与该用户其他 Codex 配置共用一处；卸载／升级会影响同一目录下的其他内容）。要把本次安装隔离到单独目录，请给安装命令加 `--skills-root <目录>`，例如 `python3 -m tools.quick_install --interactive --skills-root ~/.agents/skills-aka-cristi`；`aka-skills install` / `verify` / `status` / `update` 同样接受 `--skills-root`，传了它就改用 directory 安装目标、不再走共享 Codex 目标。只想用共享目录时不用传。
 
