@@ -69,7 +69,7 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd 
 
 > **Codex 用户注意 — `--skills-root`：** 上述命令默认把 skill 装进 Codex 的共享目录 `~/.agents/skills`（与该用户其他 Codex 配置共用一处；卸载／升级会影响同一目录下的其他内容）。要把本次安装隔离到单独目录，请给安装命令加 `--skills-root <目录>`，例如 `python3 -m tools.quick_install --interactive --skills-root ~/.agents/skills-aka-cristi`；`aka-skills install` / `verify` / `status` / `update` 同样接受 `--skills-root`，传了它就改用 directory 安装目标、不再走共享 Codex 目标。只想用共享目录时不用传。
 
-上述命令启动预览式核心安装器，审查计划后输入 `INSTALL`。其他宿主及可选个人 Workspace、真实 Agent 验收请使用 [跨宿主安装与完整向导](#quick-start)，不默认执行付费模型调用或云端写入。
+上述命令启动预览式核心安装器；Codex 全局规则加载探针会在 `INSTALL` 后自动执行。其他宿主及可选个人 Workspace、四角色真实调用验收请使用 [跨宿主安装与完整向导](#quick-start)，相应运行时测试会单独说明授权及额度要求。
 
 **更新 / Update（仓有新内容后，同步已装的宿主）**
 
