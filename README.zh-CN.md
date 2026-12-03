@@ -56,7 +56,7 @@
 **Windows · CMD（命令提示符）：**
 
 ~~~cmd
-git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && (py -3 -m tools.full_setup --interactive)
+git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && py -3 -m tools.full_setup --interactive
 ~~~
 
 **macOS / Linux · Terminal（Bash / Zsh）：**
