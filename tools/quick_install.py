@@ -174,7 +174,7 @@ def main(argv=None):
                              skills_root=args.skills_root)
         if args.interactive or args.verify_runtime:
             from tools.verify_codex_global_rules import run as verify_global_autoload
-            runtime = verify_global_autoload(timeout=args.runtime_timeout)
+            runtime = verify_global_autoload(timeout=args.runtime_timeout, home=args.codex_home)
             result["global_rules_runtime"] = runtime
             result["global_rules_autoload"] = runtime["status"]
         print(json.dumps(result, indent=2, ensure_ascii=True))
