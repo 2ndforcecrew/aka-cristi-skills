@@ -156,9 +156,9 @@ def main(argv=None):
             preview = execute(codex_home=args.codex_home, skills_root=args.skills_root)
             print(json.dumps(preview, indent=2, ensure_ascii=True))
             print(
-                "Review the full preview. Enter INSTALL to apply and run a read-only "
-                "Codex global-rule loading check using your signed-in account (may use quota); "
-                "other input cancels.",
+                "Review the full preview. Enter INSTALL to install the local files; "
+                "no model call or quota-consuming runtime probe will run. "
+                "Other input cancels.",
                 flush=True,
             )
             try:
