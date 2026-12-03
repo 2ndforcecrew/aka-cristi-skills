@@ -172,7 +172,7 @@ def main(argv=None):
         else:
             result = execute(apply=args.apply, codex_home=args.codex_home,
                              skills_root=args.skills_root)
-        if args.interactive or args.verify_runtime:
+        if args.verify_runtime:
             from tools.verify_codex_global_rules import run as verify_global_autoload
             runtime = verify_global_autoload(timeout=args.runtime_timeout, home=args.codex_home)
             result["global_rules_runtime"] = runtime
