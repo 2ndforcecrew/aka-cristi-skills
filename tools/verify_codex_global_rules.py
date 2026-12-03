@@ -104,8 +104,11 @@ def _run_process(args, cwd: Path, timeout: int, env: dict):
     return (proc.returncode, proc.stdout), None
 
 
-def run(codex_bin: str = "codex", timeout: int = 150) -> dict:
-    home = codex_home()
+def run(codex_bin: str = "codex", timeout: int = 150, home: Path | None = None) -> dict:
+    home = Path(home).expanduser() if home is not None else codex_home()
+    process_env = os.environ.copy()
+    if home is not None:
+        process_env["CODEX_HOME"] = str(home)
     agents_file = home / "AGENTS.md"
     result = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -132,7 +135,7 @@ def run(codex_bin: str = "codex", timeout: int = 150) -> dict:
     try:
         login = subprocess.run(
             [executable, "login", "status"], capture_output=True, text=True,
-            timeout=15, check=False, env=os.environ.copy(),
+            timeout=15, check=False, env=process_env,
         )
     except (OSError, subprocess.TimeoutExpired):
         return {**result, "reason": "Could not check Codex CLI authentication"}
@@ -155,7 +158,7 @@ def run(codex_bin: str = "codex", timeout: int = 150) -> dict:
             executable, "exec", "--json", "--ephemeral", "--sandbox", "read-only",
             "--skip-git-repo-check", "--cd", str(workspace), prompt,
         ]
-        completed, error = _run_process(args, workspace, timeout, os.environ.copy())
+        completed, error = _run_process(args, workspace, timeout, process_env)
         if error:
             return {**result, "status": "FAIL", "invoked": True, "reason": error}
         exit_code, output = completed
