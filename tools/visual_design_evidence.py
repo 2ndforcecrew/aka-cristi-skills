@@ -63,9 +63,9 @@ def validate(data):
         if not isinstance(method, str) or not method.strip():
             errors.append(f"checks[{i}].method missing")
 
-        if status_valid and status == "VERIFIED":
+        if status_valid and status in {"VERIFIED", "SUBJECTIVE_REVIEW"}:
             if not isinstance(evidence, str) or not evidence.strip():
-                errors.append(f"checks[{i}] VERIFIED requires evidence")
+                errors.append(f"checks[{i}] {status} requires evidence")
 
         if status_valid and status in {"NOT_RUN", "FAILED"}:
             if not isinstance(limitation, str) or not limitation.strip():
@@ -92,7 +92,7 @@ def main():
         for error in errors:
             print(f"FAIL: {error}")
         return 1
-    print("PASS: evidence ledger contract valid; this does NOT prove visual quality or live Agent execution")
+    print("PASS: evidence ledger contract valid; this does NOT prove referenced artifact existence, visual quality, or live Agent execution")
     return 0
 
 
