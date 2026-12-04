@@ -129,7 +129,7 @@
       "name": "browser-testing-with-devtools",
       "phase": "Verify",
       "route_note": "",
-      "sha256": "e28dd45416e6df93f0db6fffeb3aa2477a0e48a22f8e05fd5bb1892484115bb6",
+      "sha256": "234bc066029eef1b25f18deb4240e916fe077a087791d6b76c6f5d5d41ffe65a",
       "source": "vendor",
       "triggers": "Use when building or debugging anything that runs in a browser. Use when you need to inspect the DOM, capture console errors, analyze network requests, profile performance, or verify visual output with real runtime data. Requires the chrome-devtools MCP server to be configured."
     },
