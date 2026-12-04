@@ -66,6 +66,25 @@ class EvidenceLedgerTests(unittest.TestCase):
             check["name"] = check["name"].upper()
         self.assertEqual(validate(data), [])
 
+    def test_subjective_review_requires_evidence(self):
+        data = self.base()
+        data["checks"][0] = {
+            "name": "responsive",
+            "status": "SUBJECTIVE_REVIEW",
+            "method": "Independent reviewer",
+        }
+        self.assertTrue(any("SUBJECTIVE_REVIEW requires evidence" in e for e in validate(data)))
+
+    def test_subjective_review_accepts_evidence_reference(self):
+        data = self.base()
+        data["checks"][0] = {
+            "name": "responsive",
+            "status": "SUBJECTIVE_REVIEW",
+            "method": "Independent reviewer",
+            "evidence": "review.md#L12",
+        }
+        self.assertEqual(validate(data), [])
+
     def test_verified_requires_nonempty_evidence(self):
         data = self.base()
         data["checks"][0] = {
