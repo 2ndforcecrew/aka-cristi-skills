@@ -1,4 +1,5 @@
 """Offline tests; mocked adapters do not count as live agent acceptance."""
+import io
 import json
 import tempfile
 import unittest
@@ -25,7 +26,13 @@ class DualEngineTests(unittest.TestCase):
                  patch.object(chef_dual_engine.subprocess, "Popen") as popen:
                 events = [{"type": "item.completed", "item": {"type": "command_execution", "exit_code": 1,
                            "aggregated_output": command_output}}, {"type": "turn.completed"}]
-                popen.return_value.communicate.return_value = ("\n".join(map(json.dumps, events)), "")
+                # run_codex drains via _start_pipe_readers (readline on
+                # real binary streams), never via communicate(): feed the
+                # mock process real BytesIO pipes.
+                popen.return_value.stdout = io.BytesIO(
+                    "\n".join(map(json.dumps, events)).encode())
+                popen.return_value.stderr = io.BytesIO(b"")
+                popen.return_value.wait.return_value = 0
                 popen.return_value.returncode = 0
                 result = chef_dual_engine.run_codex("factory", "inspect fixture", Path.cwd())
                 self.assertEqual((result["status"], result["failure_class"], result["exit_code"]), (status, failure, 0))

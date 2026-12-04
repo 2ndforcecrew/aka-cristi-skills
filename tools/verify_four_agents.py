@@ -592,9 +592,18 @@ def partial_timeout_verdict(result, events, codex_home, started, *,
                                 claimed_spawns(events))
         merged = dict(disk)
         for role, info in proof.items():
-            if role in merged and merged[role]["child_thread_id"] != info["child_thread_id"]:
-                del merged[role]
-                continue
+            if role in merged:
+                call_child = info.get("child_thread_id")
+                if call_child is not None and call_child != merged[role]["child_thread_id"]:
+                    # Events and disk evidence name different children:
+                    # fail closed.
+                    del merged[role]
+                    continue
+                if call_child is None:
+                    # Unresolved task_name claim: disk evidence resolves
+                    # it -- keep the disk entry, do not overwrite it
+                    # with None (same rule as evaluate()).
+                    continue
             merged[role] = info
         proof = merged
     stamps = [x.get("timestamp") for x in events
