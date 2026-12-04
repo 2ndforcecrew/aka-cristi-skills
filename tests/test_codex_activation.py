@@ -131,7 +131,8 @@ class CodexAgentEvidenceTests(unittest.TestCase):
         # env keys, with CODEX_HOME equal to the dedicated probe home.
         allowed = {"CODEX_HOME", "PATH", "Path", "SystemRoot", "SYSTEMROOT",
                    "WINDIR", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE",
-                   "APPDATA", "LOCALAPPDATA", "COMSPEC", "PATHEXT"}
+                   "APPDATA", "LOCALAPPDATA", "COMSPEC", "PATHEXT",
+                   "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"}
         def fake_run(args, **kwargs):
             env = kwargs.get("env") or {}
             self.assertTrue(set(env) <= allowed,

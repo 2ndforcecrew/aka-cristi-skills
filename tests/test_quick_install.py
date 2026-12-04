@@ -1,4 +1,6 @@
 """统一安装器的真实临时文件系统测试，不运行 Codex 或模型。"""
+import contextlib
+import io
 import json
 import tempfile
 import unittest
@@ -15,6 +17,39 @@ from tools.quick_install import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+# Mock 点：tools.quick_install.run_runtime_verification（B 的包装层，内部再调
+# implementer A 的 tools.verify_runtime_install.run）。按计划 §7.1，mock 只在
+# main() 层，绝不 mock 掉 execute() 的文件校验；所有安装断言都走真实临时目录。
+VERIFY_PATCH = "tools.quick_install.run_runtime_verification"
+
+
+def _parse_json_objects(text):
+    """从 main() 的 stdout 里逐个抠出 JSON 对象（跳过交互确认等纯文本行）。"""
+    decoder = json.JSONDecoder()
+    objs, idx = [], 0
+    while idx < len(text):
+        while idx < len(text) and text[idx].isspace():
+            idx += 1
+        if idx >= len(text):
+            break
+        try:
+            obj, end = decoder.raw_decode(text, idx)
+        except json.JSONDecodeError:
+            nl = text.find("\n", idx)
+            idx = len(text) if nl == -1 else nl + 1
+            continue
+        objs.append(obj)
+        idx = end
+    return objs
+
+
+def _run_main(argv):
+    """跑 main()，返回 (退出码, stdout 里所有 JSON 对象按打印顺序)。"""
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        code = main(argv)
+    return code, _parse_json_objects(buf.getvalue())
 
 
 class QuickInstallTests(unittest.TestCase):
@@ -50,6 +85,27 @@ class QuickInstallTests(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertFalse(home.exists())
             self.assertFalse(skills.exists())
+
+    def test_interactive_cancel_prints_chinese_on_non_utf8_stdout(self):
+        """回归：Windows 控制台默认非 UTF-8（如 cp1252）时，交互中文提示
+        不能抛 UnicodeEncodeError（PR #114 曾因此红 Windows CI）。
+        用 cp1252 的 TextIOWrapper 模拟该控制台：取消仍返回 0、不写文件，
+        且输出为合法 UTF-8 中文（提示完整保留，不是 ? 或转义）。"""
+        with tempfile.TemporaryDirectory() as d:
+            home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
+            raw = io.BytesIO()
+            non_utf8 = io.TextIOWrapper(raw, encoding="cp1252", errors="strict")
+            with contextlib.redirect_stdout(non_utf8), \
+                 patch("builtins.input", return_value="no"):
+                code = main(["--interactive", "--codex-home", str(home),
+                             "--skills-root", str(skills)])
+            non_utf8.flush()
+            self.assertEqual(code, 0)
+            self.assertFalse(home.exists())
+            self.assertFalse(skills.exists())
+            text = raw.getvalue().decode("utf-8")
+            self.assertIn("安装完成后将自动运行运行时验证", text)
+            self.assertIn("输入 INSTALL 表示同意安装并验证", text)
 
     def test_conflict_rejects_all_writes(self):
         with tempfile.TemporaryDirectory() as d:
@@ -95,33 +151,155 @@ class QuickInstallTests(unittest.TestCase):
             links = [p for p in skills.rglob("*") if p.is_symlink()]
             self.assertEqual(links, [])
 
-
-    def test_interactive_install_does_not_run_live_model_probe(self):
-        preview = {"status": "PREVIEW", "applied": False, "plan": {}}
-        installed = {"status": "FILES_VERIFIED", "applied": True}
-        with patch("tools.quick_install.execute", side_effect=[preview, installed]), \
-             patch("builtins.input", return_value="INSTALL"), \
-             patch("tools.verify_codex_global_rules.run") as probe:
-            code = main(["--interactive"])
-        self.assertEqual(code, 0)
-        probe.assert_not_called()
-
-    def test_live_probe_requires_explicit_opt_in(self):
-        installed = {"status": "FILES_VERIFIED", "applied": True}
-        with patch("tools.quick_install.execute", return_value=installed), \
-             patch("tools.verify_codex_global_rules.run",
-                   return_value={"status": "PASS"}) as probe:
-            code = main(["--apply", "--verify-runtime"])
-        self.assertEqual(code, 0)
-        probe.assert_called_once()
-
-    def test_direct_apply_does_not_spend_runtime_quota_without_opt_in(self):
+    def test_apply_runs_runtime_verification_by_default(self):
+        """默认 --apply 就调验证（新语义，替代旧 opt-in 测试）。"""
         with tempfile.TemporaryDirectory() as d:
             home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
-            with patch("tools.verify_codex_global_rules.run") as probe:
+            with patch(VERIFY_PATCH,
+                       return_value={"status": "PASS", "invoked": True}) as probe:
+                code, objs = _run_main(["--apply", "--codex-home", str(home),
+                                        "--skills-root", str(skills)])
+            self.assertEqual(code, 0)
+            probe.assert_called_once_with(codex_home=home, skills_root=skills,
+                                          timeout=900)
+            result = objs[-1]
+            self.assertEqual(result["status"], "FILES_VERIFIED")
+            self.assertEqual(result["runtime_status"], "PASS")
+            self.assertEqual(result["runtime_verification"]["status"], "PASS")
+            self.assertTrue((home / "AGENTS.md").is_file())
+
+    def test_execute_does_not_run_runtime_verification(self):
+        """execute() 本身是纯文件安装 + 文件校验，绝不调验证（不花额度）。"""
+        with tempfile.TemporaryDirectory() as d:
+            home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
+            with patch(VERIFY_PATCH) as probe:
                 result = execute(apply=True, codex_home=home, skills_root=skills)
-                self.assertEqual(result["status"], "FILES_VERIFIED")
-                probe.assert_not_called()
+            self.assertEqual(result["status"], "FILES_VERIFIED")
+            probe.assert_not_called()
+
+    def test_interactive_install_runs_runtime_probe_by_default(self):
+        """交互确认后同样默认调验证（一次确认覆盖安装 + 验证）。"""
+        with tempfile.TemporaryDirectory() as d:
+            home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
+            with patch(VERIFY_PATCH,
+                       return_value={"status": "PASS", "invoked": True}) as probe, \
+                 patch("builtins.input", return_value="INSTALL"):
+                code, objs = _run_main(["--interactive", "--codex-home", str(home),
+                                        "--skills-root", str(skills)])
+            self.assertEqual(code, 0)
+            probe.assert_called_once_with(codex_home=home, skills_root=skills,
+                                          timeout=900)
+            result = objs[-1]
+            self.assertEqual(result["status"], "FILES_VERIFIED")
+            self.assertEqual(result["runtime_status"], "PASS")
+            self.assertTrue((home / "AGENTS.md").is_file())
+            installed = {p.name for p in skills.iterdir() if p.is_dir()}
+            self.assertEqual(installed & set(SKILLS), set(SKILLS))
+
+    def test_verify_fail_keeps_files_verified_status_but_exits_1(self):
+        """验证 FAIL：status 仍为 FILES_VERIFIED（文件已装好），退出码 1。"""
+        with tempfile.TemporaryDirectory() as d:
+            home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
+            with patch(VERIFY_PATCH, return_value={
+                    "status": "FAIL", "invoked": True,
+                    "reason": "探针 A：全局规则复述缺一句"}) as probe:
+                code, objs = _run_main(["--apply", "--codex-home", str(home),
+                                        "--skills-root", str(skills)])
+            self.assertEqual(code, 1)
+            probe.assert_called_once()
+            result = objs[-1]
+            self.assertEqual(result["status"], "FILES_VERIFIED")
+            self.assertEqual(result["runtime_status"], "FAIL")
+            self.assertEqual(result["runtime_verification"]["status"], "FAIL")
+            self.assertTrue((home / "AGENTS.md").is_file())
+
+    def test_verify_fail_prints_human_retry_command(self):
+        """验证 FAIL：stdout 人类文案置顶，给单独重跑验证的命令，写明不要重装。"""
+        with tempfile.TemporaryDirectory() as d:
+            home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
+            with patch(VERIFY_PATCH, return_value={
+                    "status": "FAIL", "invoked": True,
+                    "probe_statuses": {"global_rules": "PASS", "skills": "PASS",
+                                       "agents": "FAIL"},
+                    "probes": {"agents": {"status": "FAIL",
+                                          "reason": "子 thread 证据不完整"}},
+                    "reason": "Runtime verification failed"}):
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    code = main(["--apply", "--codex-home", str(home),
+                                 "--skills-root", str(skills)])
+            self.assertEqual(code, 1)
+            text = buf.getvalue()
+            self.assertIn("不要重装", text)
+            self.assertIn("python3 -m tools.verify_runtime_install", text)
+            self.assertIn(str(home), text)
+            self.assertIn(str(skills), text)
+            self.assertIn("agents", text)
+            # JSON 结果仍在 stdout 里，可解析。
+            self.assertEqual(_parse_json_objects(text)[-1]["runtime_status"], "FAIL")
+
+    def test_verify_not_run_prints_human_retry_command(self):
+        """验证 NOT_RUN：同样给人类文案 + 重跑命令，不提示重装。"""
+        with tempfile.TemporaryDirectory() as d:
+            home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
+            with patch(VERIFY_PATCH, return_value={
+                    "status": "NOT_RUN", "invoked": False,
+                    "reason": "Codex CLI 未登录"}):
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    code = main(["--apply", "--codex-home", str(home),
+                                 "--skills-root", str(skills)])
+            self.assertEqual(code, 2)
+            text = buf.getvalue()
+            self.assertIn("不要重装", text)
+            self.assertIn("python3 -m tools.verify_runtime_install", text)
+            self.assertIn("Codex CLI 未登录", text)
+            self.assertEqual(_parse_json_objects(text)[-1]["runtime_status"], "NOT_RUN")
+
+    def test_verify_not_run_exits_2(self):
+        """验证 NOT_RUN（CLI 未装 / 未登录 / 超时无法判定）：退出码 2。"""
+        with tempfile.TemporaryDirectory() as d:
+            home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
+            with patch(VERIFY_PATCH, return_value={
+                    "status": "NOT_RUN", "invoked": False,
+                    "reason": "Codex CLI 未登录"}) as probe:
+                code, objs = _run_main(["--apply", "--codex-home", str(home),
+                                        "--skills-root", str(skills)])
+            self.assertEqual(code, 2)
+            probe.assert_called_once()
+            result = objs[-1]
+            self.assertEqual(result["status"], "FILES_VERIFIED")
+            self.assertEqual(result["runtime_status"], "NOT_RUN")
+
+    def test_no_verify_runtime_exits_0_and_marks_not_run(self):
+        """显式 --no-verify-runtime：不调验证，退出码 0，标记 NOT_RUN。"""
+        with tempfile.TemporaryDirectory() as d:
+            home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
+            with patch(VERIFY_PATCH) as probe:
+                code, objs = _run_main(["--apply", "--no-verify-runtime",
+                                        "--codex-home", str(home),
+                                        "--skills-root", str(skills)])
+            self.assertEqual(code, 0)
+            probe.assert_not_called()
+            result = objs[-1]
+            self.assertEqual(result["status"], "FILES_VERIFIED")
+            self.assertEqual(result["runtime_status"], "NOT_RUN")
+            self.assertEqual(result["runtime_verification"]["status"], "NOT_RUN")
+
+    def test_preview_never_runs_runtime_probe(self):
+        """预览模式（无 --apply/--interactive）：不调验证，也不写文件。"""
+        with tempfile.TemporaryDirectory() as d:
+            home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
+            with patch(VERIFY_PATCH) as probe:
+                code, objs = _run_main(["--codex-home", str(home),
+                                        "--skills-root", str(skills)])
+            self.assertEqual(code, 0)
+            probe.assert_not_called()
+            result = objs[-1]
+            self.assertEqual(result["status"], "PREVIEW")
+            self.assertEqual(result["runtime_status"], "NOT_RUN")
+            self.assertFalse(home.exists())
+            self.assertFalse(skills.exists())
 
 
 if __name__ == "__main__":

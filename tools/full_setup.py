@@ -1,7 +1,9 @@
 """One documented setup entry point for the actual shipped Codex-first features.
 
-Local config requires confirmation. Cloud workspace and quota-consuming runtime
-checks each require distinct explicit consent. Unavailable features remain NOT_RUN.
+Local config requires confirmation. Runtime verification runs automatically
+after a Codex core install (opt out with --no-verify-runtime); cloud
+workspace and --test-agents each require distinct explicit consent.
+Unavailable features remain NOT_RUN.
 """
 from __future__ import annotations
 
@@ -61,6 +63,9 @@ def _run_portable_host(*, host, project, apply, interactive, workspace,
         "workspace": "NOT_RUN",
         "live_agents": "NOT_RUN",
         "dual_engine": "CODEX_CLI_BACKEND_ONLY",
+        "runtime_verification": {"status": "NOT_RUN",
+                                 "reason": "host 不是 codex，无 Codex CLI 运行时可验证"},
+        "runtime_status": "NOT_RUN",
     }
     if plan["status"] == "CONFLICT":
         report["core_install"] = "CONFLICT"
@@ -114,7 +119,7 @@ def _run_portable_host(*, host, project, apply, interactive, workspace,
 def run(*, apply=False, interactive=False, workspace=False, test_agents=False,
         codex_home=None, skills_root=None, input_fn=input, host="codex",
         project=None, hermes_skills_root=None, scope="project",
-        workbuddy_skills_root=None):
+        workbuddy_skills_root=None, verify_runtime=True, runtime_timeout=900):
     if apply and interactive:
         raise ValueError("Choose --interactive or --apply, not both")
     if host != "codex":
@@ -133,11 +138,15 @@ def run(*, apply=False, interactive=False, workspace=False, test_agents=False,
         "core_install": "PREVIEW_ONLY",
         "workspace": "NOT_RUN",
         "live_agents": "NOT_RUN",
+        "runtime_verification": {"status": "NOT_RUN", "reason": "预览模式，未安装"},
+        "runtime_status": "NOT_RUN",
     }
     if not (apply or interactive):
         return report
     if interactive and not _approve("Install managed CHEF rules, 34 Skills (9 native + 25 vendored) and 4 Codex role files?", input_fn):
         report["core_install"] = "CANCELLED"
+        report["runtime_verification"] = {"status": "NOT_RUN", "reason": "交互取消，未安装"}
+        report["runtime_status"] = "NOT_RUN"
         return report
     core = quick_install.execute(apply=True, codex_home=codex_home, skills_root=skills_root)
     report["core_install"] = core["status"]
@@ -145,7 +154,23 @@ def run(*, apply=False, interactive=False, workspace=False, test_agents=False,
         "rules": core["rules"], "roles": core["roles"], "skills": core["skills"]
     }
     if core["status"] != "FILES_VERIFIED":
+        report["runtime_verification"] = {"status": "NOT_RUN",
+                                          "reason": "核心安装未通过文件校验，运行时验证未运行"}
+        report["runtime_status"] = "NOT_RUN"
         return report
+    # 核心装好后默认自动跑运行时验证（thin wrapper：只调同一个编排器入口，
+    # 不复制探针逻辑）。验证 FAIL 不改写 core_install。
+    if verify_runtime:
+        runtime = quick_install.run_runtime_verification(
+            codex_home=codex_home, skills_root=skills_root, timeout=runtime_timeout)
+        report["runtime_verification"] = runtime
+        report["runtime_status"] = runtime["status"]
+    else:
+        report["runtime_verification"] = {
+            "status": "NOT_RUN",
+            "reason": "用户显式跳过运行时验证（--no-verify-runtime），未调用模型",
+        }
+        report["runtime_status"] = "NOT_RUN"
     # Basic CLI/login probes do not spend model quota or change config.
     if before["codex_cli"] == "AVAILABLE":
         report["codex_login"] = (
@@ -245,16 +270,35 @@ def main(argv=None):
                         help="explicit user WorkBuddy Skills directory (default: ~/.workbuddy/skills)")
     parser.add_argument("--codex-home", type=Path)
     parser.add_argument("--skills-root", type=Path)
+    parser.add_argument("--no-verify-runtime", action="store_true",
+                        help="跳过安装后运行时验证；仅用于 CI 或不想消耗模型额度的场景；"
+                             "跳过时结果里 runtime_verification.status == 'NOT_RUN'")
+    parser.add_argument("--runtime-timeout", type=int, default=900,
+                        help="三支运行时探针的总超时秒数（默认 900；全局规则约 150s、"
+                             "skill 发现约 150s、四角色约 600s）")
     args = parser.parse_args(argv)
+    if not 10 <= args.runtime_timeout <= 900:
+        parser.error("--runtime-timeout must be 10..900")
     try:
         result = run(apply=args.apply, interactive=args.interactive,
                      workspace=args.workspace, test_agents=args.test_agents,
                      codex_home=args.codex_home, skills_root=args.skills_root,
                      host=args.host, project=args.project,
                      hermes_skills_root=args.hermes_skills_root, scope=args.scope,
-                     workbuddy_skills_root=args.workbuddy_skills_root)
+                     workbuddy_skills_root=args.workbuddy_skills_root,
+                     verify_runtime=not args.no_verify_runtime,
+                     runtime_timeout=args.runtime_timeout)
         print(json.dumps(result, ensure_ascii=True, indent=2))
-        return 1 if result.get("core_install") not in (
+        core_install = result.get("core_install")
+        runtime_status = result.get("runtime_status")
+        if core_install == "FILES_VERIFIED" and runtime_status == "FAIL":
+            return 1
+        if (core_install == "FILES_VERIFIED" and runtime_status == "NOT_RUN"
+                and args.host == "codex" and not args.no_verify_runtime):
+            # Codex 分支本应跑验证却没跑成（CLI 未装/未登录/超时无法判定）。
+            # 非 Codex host 的 NOT_RUN 是设计如此（无 Codex CLI 可验证），不算失败。
+            return 2
+        return 1 if core_install not in (
             "PREVIEW_ONLY", "CANCELLED", "FILES_VERIFIED",
         ) else 0
     except (OSError, ValueError, UnicodeError, KeyError) as exc:

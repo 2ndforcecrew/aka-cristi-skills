@@ -11,7 +11,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from tools.verify_four_agents import (
-    ROLES, decode_output, evaluate, find_role_tomls, json_lines, parse_spawn_calls, run,
+    ROLES, ROLE_FILES, child_assessment, decode_output, evaluate,
+    find_role_tomls, json_lines, parse_spawn_calls, run,
 )
 
 
@@ -32,6 +33,7 @@ _ALLOWED_PROBE_ENV_KEYS = frozenset({
     "CODEX_HOME", "PATH", "Path", "SystemRoot", "SYSTEMROOT", "WINDIR",
     "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "APPDATA",
     "LOCALAPPDATA", "COMSPEC", "PATHEXT",
+    "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
 })
 
 
@@ -355,6 +357,94 @@ class StrictCorrelationTests(unittest.TestCase):
         # mtime is fresh, but the recorded child creation predates this run.
         result = evaluate([], self.home, time.time(), self.root, 0, True)
         self.assertNotEqual(result['status'], 'PASS')
+
+
+class CliAlpha9ShapeTests(unittest.TestCase):
+    """CLI 0.164.0-alpha.9 output shapes (measured 2026-12-04, round 2).
+
+    Spawn outputs carry no agent_id (only {"task_name": "/root/<role>"}),
+    and a child rollout holds two session_meta entries (its own, then a
+    duplicate of the root's). All fixtures are synthetic; UUIDs are random.
+    """
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.home = Path(self.temp.name)
+        (self.home / "sessions").mkdir()
+        self.root = str(uuid.uuid4())
+        self.children = {role: str(uuid.uuid4()) for role in ROLES}
+
+    def write(self, tid, records):
+        p = self.home / "sessions" / ("rollout-" + tid + ".jsonl")
+        p.write_text("\n".join(json.dumps(x) for x in records), encoding="utf-8")
+
+    def root_records_task_name(self):
+        result = [{"type": "session_meta", "payload": {"id": self.root}}]
+        for i, (role, filename) in enumerate(zip(ROLES, ROLE_FILES)):
+            result += [
+                {"type": "response_item", "payload": {"type": "function_call",
+                 "name": "spawn_agent", "call_id": str(i),
+                 "arguments": json.dumps({"agent_type": role, "task_name": filename})}},
+                {"type": "response_item", "payload": {"type": "function_call_output",
+                 "call_id": str(i),
+                 "output": json.dumps({"task_name": "/root/" + filename})}}]
+        return result
+
+    def child_records_new_shape(self, role, filename):
+        return [
+            {"type": "session_meta", "payload": {
+                "id": self.children[role], "parent_thread_id": self.root,
+                "agent_role": role, "timestamp": "2026-11-15T12:00:00Z",
+                "source": {"subagent": {"thread_spawn": {
+                    "parent_thread_id": self.root, "agent_role": role,
+                    "agent_path": "/root/" + filename, "depth": 1}}}}},
+            {"type": "session_meta", "payload": {
+                "id": self.root, "timestamp": "2026-11-15T12:00:00Z",
+                "source": "exec"}},
+            {"type": "event_msg", "payload": {"type": "task_complete",
+             "turn_id": "synthetic-turn", "last_agent_message": "Synthetic reply"}}]
+
+    def assess_new_shape(self):
+        self.write(self.root, self.root_records_task_name())
+        for role, filename in zip(ROLES, ROLE_FILES):
+            self.write(self.children[role], self.child_records_new_shape(role, filename))
+        return evaluate([], self.home, 0, self.root, 0, True)
+
+    def test_task_name_outputs_claim_children_and_pass(self):
+        result = self.assess_new_shape()
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["confirmed_child_threads"],
+                         {role: self.children[role] for role in ROLES})
+
+    def test_two_session_meta_picks_child_own_entry(self):
+        self.write(self.root, self.root_records_task_name())
+        for role, filename in zip(ROLES, ROLE_FILES):
+            self.write(self.children[role], self.child_records_new_shape(role, filename))
+        stages = child_assessment(self.home, ROLES[0], self.children[ROLES[0]], 0, self.root)
+        self.assertTrue(stages["ROLE_SELECTED"])
+        self.assertTrue(stages["CHILD_COMPLETED"])
+
+    def test_task_name_mismatch_never_claims(self):
+        records = self.root_records_task_name()
+        records[2]["payload"]["output"] = json.dumps({"task_name": "/root/wrong"})
+        self.assertNotIn(ROLES[0], parse_spawn_calls(records))
+
+    def test_malformed_agent_id_blocks_task_name_fallback(self):
+        records = self.root_records_task_name()
+        records[2]["payload"]["output"] = json.dumps(
+            {"agent_id": "not-a-uuid", "task_name": "/root/research"})
+        self.assertNotIn(ROLES[0], parse_spawn_calls(records))
+
+    def test_duplicate_task_name_claims_never_pass(self):
+        records = self.root_records_task_name()
+        records += [
+            {"type": "response_item", "payload": {"type": "function_call",
+             "name": "spawn_agent", "call_id": "dup",
+             "arguments": json.dumps({"agent_type": ROLES[0], "task_name": "research"})}},
+            {"type": "response_item", "payload": {"type": "function_call_output",
+             "call_id": "dup",
+             "output": json.dumps({"task_name": "/root/research"})}}]
+        self.assertNotIn(ROLES[0], parse_spawn_calls(records))
 
 
 class IsolatedRoleSourceTests(unittest.TestCase):
