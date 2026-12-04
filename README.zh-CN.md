@@ -303,11 +303,11 @@ Codex 核心安装现在默认走 `quick_install`（见上）；`full_setup --ap
 
 另外有 [Phase 1 视觉研究](skills/visual-design/references/phase-1-visual-research.md) 和 [视觉语言批次 01–02](skills/visual-design/references/visual-language-batches-01-02.md)。
 
-### 诚实状态：V0.1，还没过实战验收
+### 诚实状态：V0.1，严格实战验收未完成（0 / 3）
 
-本地 Skill 校验只证明文件结构对。真正的验收要三个不同的 brief（网站、海报 / 编辑、品牌系统）＋ 有没有这个 Skill 的 side-by-side 对比 ＋ 可复现的证据 ＋ 独立审查员。**在那之前，V0.1 是已实现、未实战验证。**
+本地 Skill 校验只证明文件结构；CI 只证明自动化检查。Issue #93 的严格实战验收要求三个不同 brief（网站、海报／编辑、品牌系统）分别具备真实可复现成品、同一 brief 的有／无 Skill 配对对照、独立审查与完整证据。当前严格通过为 **0 / 3**；已有两份部分证据（海报概念图、网站／README 证据包），不计为通过。详见 [2026-12-02 证据审计](docs/visual-design-skill/reviews/2026-12-02-field-validation-evidence-audit.md)。**文件存在、结构预检或 CI PASS 均不代表真实 Agent 已加载、调用或完成设计任务。**
 
-目前进度 **1 / 3**：海报 brief 已做（AKA.CRISTI Skills 海报，硬检查过了，绿色细字对比度低于 WCAG AA，已记录为已知限制）。网站 brief 就是本次首页重写，正在进行中，证据包见 [field-validation 证据包](docs/visual-design-field-validation-website-20261201.md)，reviewer verdict 待出；品牌系统 brief 待做。
+目前状态：海报 `ARTIFACT_FOUND / NOT_FIELD_VALIDATED`；网站 `PARTIAL_EVIDENCE / NOT_FIELD_VALIDATED`；品牌系统 `BLOCKED`（等待原始 A-mark 矢量源文件）。网站证据包的 reviewer PASS 只适用于 README 文档改版，不能替代同 brief 对照、运行网站或真实 Agent 验收。详细限制见 [网站证据包](docs/visual-design-field-validation-website-20261201.md) 与 [证据审计](docs/visual-design-skill/reviews/2026-12-02-field-validation-evidence-audit.md)。
 
 **Creative Web Toolkit 是候选计划，还没建成**：滚动动画、爆炸视图、电影转场、Shader、动态字体；按需选用 GSAP、Three.js 等。不要把它当成已经交付的工具箱。
 
@@ -327,7 +327,7 @@ Codex 核心安装现在默认走 `quick_install`（见上）；`full_setup --ap
 | **[Verified Change Loop](skills/verified-change-loop/SKILL.md)** | 复现 → 修复 → 回归 → 复核，改完一定要验 | 已有本地安装实现 |
 | **[Feature Journey Map](skills/feature-journey-map/SKILL.md)** | 从用户入口验证完整实际路径 | 已有本地安装实现 |
 | **[Skill Evaluation Gate](skills/skill-evaluation-gate/SKILL.md)** | 评估风险、质量、兼容性及发布证据 | 已有本地安装实现 |
-| **[Visual Design](skills/visual-design/SKILL.md)** | 视觉设计全流程 + QA + 设计参考案例 | V0.1 已实现，未实战验证，见 [第 01 节](#visual-design) |
+| **[Visual Design](skills/visual-design/SKILL.md)** | 视觉设计全流程 + QA + 设计参考案例 | V0.1 已实现；严格实战验收 0 / 3（两份部分证据，品牌系统阻塞），见 [第 01 节](#visual-design) |
 | **[Awwwards Web Design](skills/awwwards-web-design/SKILL.md)** | Awwwards 风格网页方向 + 模式库 + 24 个 SOTD 案例 | V0.1 已实现，未实战验证 |
 | **[interview-me](skills/interview-me/SKILL.md)** | 一次一问、每问附推荐答案，榨需求到 ~95% 信心再开工 | 已实现（PR #63 新增） |
 | **[Vendored skills × 25](vendor/addy-agent-skills/)** | Addy Osmani agent-skills 全树引入（上游 pinned revision `e997ac5`，MIT）：spec、TDD、code-review、ship 等 25 个工程 skill，补齐原生 9 个之外的生命周期覆盖 | 已合併（PR #66，2026-11-26）；同一安装器、CHEF 路由 + 渐进式载入；真机加载 NOT_RUN，见下 |
@@ -480,7 +480,7 @@ Vendored skills（25 个）与原生 9 个走同一安装器，落盘路径与�
 
 | 项目 | 状态 |
 | :--- | :--- |
-| Visual Design Skill | V0.1 已实现；实战验收 1 / 3（海报已做，网站进行中、品牌系统待做） |
+| Visual Design Skill | V0.1 已实现；严格实战验收 0 / 3（海报与网站仅有部分证据；品牌系统阻塞） |
 | Visual Design 完整技术 Toolkit | 开发中（候选计划，未建成） |
 | 真实跨宿主端到端验收 | 尚未全部完成；7 宿主加载 / 调用一律 NOT_RUN |
 | 四角色真实调用验收 | BLOCKED |
