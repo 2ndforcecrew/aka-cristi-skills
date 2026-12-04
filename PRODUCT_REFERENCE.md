@@ -46,14 +46,16 @@
 **Windows / PowerShell（Codex）**
 
 ~~~powershell
-git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($LASTEXITCODE -ne 0) { throw "Git clone failed" }; Set-Location aka-cristi-skills; py -3 -m tools.full_setup --interactive
+git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($LASTEXITCODE -ne 0) { throw "Git clone failed" }; Set-Location aka-cristi-skills; py -3 -m tools.quick_install --apply
 ~~~
 
 **macOS / Linux（Codex）**
 
 ~~~bash
-git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && python3 -m tools.full_setup --interactive
+git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && python3 -m tools.quick_install --apply
 ~~~
+
+安装完成后自动运行运行时验证（真实调用 Codex，会消耗少量额度，约 2–15 分钟）；看到 `runtime_status: PASS` 即表示 Codex 已能读到规则、skill 和角色。一键安装默认自动验证，不需要你手动运行验证命令；如需跳过请加 `--no-verify-runtime`（CI 场景）。
 
 其他宿主请使用下方跨宿主安装指引中的对应 --host 与 --scope（Hermes 需要明确 Skills 目录）；不宣称所有宿主已真实激活。现有用户在确认干净工作树、审查更新并更新源码后可重新运行安装器，受管理 Skill 支持升级，用户修改冲突则停止。无需强制重装。
 
@@ -117,6 +119,8 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($
 git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && python3 -m tools.full_setup --interactive --workspace --test-agents
 ~~~
 
+注：`full_setup` 同样在核心装好后自动跑运行时验证；`--test-agents` 是加严复测（再跑一次四角色真实调用并落盘独立报告），不是验证本身。只想装 Codex 核心，一键命令本身就是 `tools.quick_install --apply`（默认自动验证）。
+
 ### Ubuntu / Debian / Linux
 
 使用与 macOS 相同的 Bash 命令。请使用普通用户账户，不需要 `sudo`。
@@ -132,17 +136,17 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd 
 | **05 · Workspace** | 可选进入 GitHub 私人工作空间向导 | OAuth、依赖和云端操作需另行授权 |
 | **06 · Agent Verify** | 可选执行四个真实 Codex 角色验收测试 | 单独同意使用 Codex 额度 |
 
-**重要：** 基础安装只做本地文件完整性检查，不调用模型、不消耗 Codex 额度，也不要求用户再手动运行本地验证命令。`FILES_VERIFIED` = 受管理文件已正确安装；不表示已完成 GitHub OAuth、跨电脑同步、MCP 客户端配置或真实多 Agent 调用。MCP Server、私人 Workspace 与真实 Agent 测试仍是独立可选步骤。
+**重要：** 基础安装在文件完整性检查通过后默认自动跑运行时验证（真实调用 Codex 模型、消耗少量额度，约 2–15 分钟），不需要你手动运行验证命令。`FILES_VERIFIED` = 受管理文件已正确安装；`runtime_status: PASS` 才表示 Codex 真能读到规则、skill 和角色。不表示已完成 GitHub OAuth、跨电脑同步、MCP 客户端配置或真实多 Agent 调用。MCP Server、私人 Workspace 与 `--test-agents` 加严复测仍是独立可选步骤。
 
 ### 给 Codex Agent 的安装指令
 
 把这段文字粘贴到具有本地终端权限的 Codex，让它协助完成安装：
 
-> 请读取 `https://github.com/2ndforcecrew/aka-cristi-skills` 当前 `main` 和完整功能目录。检查操作系统、Git、Python 3.11+、Codex CLI 以及现有配置；执行对应系统的 `tools.full_setup --interactive --workspace --test-agents` 安装引导。先展示修改计划，获得我明确批准后才安装。GitHub OAuth、额外依赖及消耗额度的真实 Agent 测试必须各自单独确认。完成后报告实际安装文件、`FILES_VERIFIED`、登录情况、Workspace 状态、真实 Agent 运行证据与未解决问题。禁止覆盖私人配置、提交凭据、模拟验收通过。
+> 请读取 `https://github.com/2ndforcecrew/aka-cristi-skills` 当前 `main` 和完整功能目录。检查操作系统、Git、Python 3.11+、Codex CLI 以及现有配置；先执行对应系统的 `tools.quick_install --apply`（默认自动验证），再按需执行 `tools.full_setup --workspace --test-agents`。先展示修改计划，获得我明确批准后才安装。消耗额度的运行时验证是安装的一部分，默认自动跑；只有 Workspace 云端操作和 `--test-agents` 加严复测才需单独确认。完成后报告实际安装文件、`FILES_VERIFIED`、运行时验证结果、登录情况、Workspace 状态、真实 Agent 运行证据与未解决问题。禁止覆盖私人配置、提交凭据、模拟验收通过。
 
 没有终端访问权限的 Agent 只能指导安装，不能直接操作你的电脑。
 
-**更保守的安装方式：** 仅安装 Codex 核心配置，可运行 `python3 -m tools.quick_install --interactive`（Windows 用 `py -3`）。`v1.0.0-beta.2` 是历史 Codex-first Beta；新版 `v1.0.0-beta.3` 已把通用宿主源码安装器一起打包并公开发布。
+**更保守的安装方式：** 仅安装 Codex 核心配置，一键命令本身就是 `python3 -m tools.quick_install --apply`（Windows 用 `py -3`，默认自动验证）；想要先预览再确认，用 `python3 -m tools.quick_install --interactive`。`v1.0.0-beta.2` 是历史 Codex-first Beta；新版 `v1.0.0-beta.3` 已把通用宿主源码安装器一起打包并公开发布。
 
 <a id="vision"></a>
 ## 02 / CORE CONCEPT — CHEF、Skills、Agents 与双引擎
@@ -301,8 +305,8 @@ python3 -m tools.chef_dual_engine --kind hybrid --prompt "修复一个小问题�
 
 **已有可用的本地安装工程与跨平台测试。**
 
-- [`tools.full_setup`](tools/full_setup.py)：`main` 的统一安装引导，连接核心配置、可选 Workspace、可选真实 Agent 测试。
-- [`tools.quick_install`](tools/quick_install.py)：早期 `beta.2` 已包含的 Codex 核心配置快速安装。
+- [`tools.full_setup`](tools/full_setup.py)：`main` 的统一安装引导，连接核心配置、可选 Workspace、可选真实 Agent 测试。（Codex 分支同样自动跑运行时验证。）
+- [`tools.quick_install`](tools/quick_install.py)：Codex 核心配置一键安装：装完默认自动运行运行时验证（`runtime_status`），`--no-verify-runtime` 可跳过。
 - [Windows GUI](tools/gui_installer.py)：预览、确认、进度、取消、验证、受保护恢复。
 - [Install Transaction](tools/install_transaction.py)：记录受管理的文件变化、检查冲突与回滚条件。
 - [Windows Job Object](tools/aka_windows_job_runner.py)：管理超时子进程的生命周期；**不是权限沙盒**。

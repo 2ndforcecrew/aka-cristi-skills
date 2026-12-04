@@ -3,6 +3,14 @@
 Separates probe configuration and environment from everyday Codex settings.
 This does NOT provide filesystem/network OS sandboxing.  Interactive auth must
 be performed explicitly in a dedicated home; never copy host auth.json.
+
+Proxy allowlist caveat: the minimal environment passes through the proxy
+variables HTTP_PROXY, HTTPS_PROXY, ALL_PROXY and NO_PROXY when set, so a
+probe can reach the model through the host egress proxy. The variables
+themselves carry no credentials, but if an environment embeds credentials
+in a proxy URL (e.g. http://user:password@proxy:port), those credentials
+are passed through with the environment -- a known residual risk. Do not
+log the values of these variables.
 """
 from __future__ import annotations
 
@@ -47,7 +55,11 @@ def probe_environment(workspace, *, environ=None):
     safe = {"CODEX_HOME": str(home)}
     for name in ("PATH", "Path", "SystemRoot", "SYSTEMROOT", "WINDIR", "TEMP",
                  "TMP", "TMPDIR", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA",
-                 "COMSPEC", "PATHEXT"):
+                 "COMSPEC", "PATHEXT",
+                 # Egress proxy vars: without these a probe in a proxied
+                 # environment cannot reach the model (see module docstring
+                 # for the credential-in-proxy-URL residual risk).
+                 "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"):
         if env.get(name):
             safe[name] = env[name]
     return home, safe

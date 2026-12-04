@@ -50,26 +50,32 @@
 **Windows · PowerShell 5.1 / PowerShell 7+（一行可直接复制）：**
 
 ~~~powershell
-& { $ErrorActionPreference = 'Stop'; git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($LASTEXITCODE -ne 0) { throw "Git clone failed; installation stopped." }; Set-Location aka-cristi-skills; if (Get-Command py -ErrorAction SilentlyContinue) { py -3 -m tools.full_setup --interactive } else { python -m tools.full_setup --interactive }; if ($LASTEXITCODE -ne 0) { throw "CHEF installer failed." } }
+& { $ErrorActionPreference = 'Stop'; git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($LASTEXITCODE -ne 0) { throw "Git clone failed; installation stopped." }; Set-Location aka-cristi-skills; if (Get-Command py -ErrorAction SilentlyContinue) { py -3 -m tools.quick_install --apply } else { python -m tools.quick_install --apply }; if ($LASTEXITCODE -ne 0) { throw "CHEF installer failed." } }
 ~~~
+
+安装完成后自动运行运行时验证（真实调用 Codex，会消耗少量额度，约 2–15 分钟）；看到 `runtime_status: PASS` 即表示 Codex 已能读到规则、skill 和角色。
 
 **Windows · CMD（命令提示符）：**
 
 ~~~cmd
-git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && py -3 -m tools.full_setup --interactive
+git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && py -3 -m tools.quick_install --apply
 ~~~
+
+安装完成后自动运行运行时验证（真实调用 Codex，会消耗少量额度，约 2–15 分钟）；看到 `runtime_status: PASS` 即表示 Codex 已能读到规则、skill 和角色。
 
 **macOS / Linux · Terminal（Bash / Zsh）：**
 
 ~~~bash
-git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && python3 -m tools.full_setup --interactive
+git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git && cd aka-cristi-skills && python3 -m tools.quick_install --apply
 ~~~
 
-预览完成后，按提示输入 `YES`，安装器会一次完成当前 Codex 支持的本地核心配置：全局规则、4 个角色定义及全部 34 个可安装 Skills，并自动执行文件完整性检查。安装过程不会调用模型、不消耗 Codex 额度，也不要求你再手动运行本地验证命令。完成后会报告文件安装状态及 Codex CLI 登录状态；首次使用请重新打开 Codex 会话，让宿主加载新规则与 Skills。**MCP Server、私人 Workspace 和真实多角色模型调用属于独立可选能力**，涉及额外依赖、宿主配置或云端／模型授权，不会偷偷改动或冒充已启用。若已审查安装计划并明确希望直接安装，可将 `--interactive` 改为 `--apply`。不要把 Bash 的 `&&` 命令直接粘贴到 Windows PowerShell 5.1；该版本不支持此语法。
+安装完成后自动运行运行时验证（真实调用 Codex，会消耗少量额度，约 2–15 分钟）；看到 `runtime_status: PASS` 即表示 Codex 已能读到规则、skill 和角色。
 
-> **Codex 用户注意 — `--skills-root`：** 上述命令默认把 skill 装进 Codex 的共享目录 `~/.agents/skills`（与该用户其他 Codex 配置共用一处；卸载／升级会影响同一目录下的其他内容）。要把本次安装隔离到单独目录，请给安装命令加 `--skills-root <目录>`，例如 `python3 -m tools.quick_install --interactive --skills-root ~/.agents/skills-aka-cristi`；`aka-skills install` / `verify` / `status` / `update` 同样接受 `--skills-root`，传了它就改用 directory 安装目标、不再走共享 Codex 目标。只想用共享目录时不用传。
+一行命令会一次完成当前 Codex 支持的本地核心配置：全局规则、4 个角色定义及全部 34 个可安装 Skills，并自动执行文件完整性检查；装完默认自动运行运行时验证，不需要你手动运行验证命令。验证会调用模型、消耗少量额度，如需跳过请加 `--no-verify-runtime`（CI 场景）。完成后会报告文件安装状态、运行时验证结果及 Codex CLI 登录状态；首次使用请重新打开 Codex 会话，让宿主加载新规则与 Skills。**MCP Server、私人 Workspace 和真实多角色模型调用属于独立可选能力**，涉及额外依赖、宿主配置或云端／模型授权，不会偷偷改动或冒充已启用。想要先预览再确认，改用 `python3 -m tools.quick_install --interactive`（预览后输入 `INSTALL`，一次确认覆盖安装 + 验证）。不要把 Bash 的 `&&` 命令直接粘贴到 Windows PowerShell 5.1；该版本不支持此语法。
 
-上述命令启动统一完整安装向导，默认完成 Codex 本地核心功能安装与文件完整性检查，不会自动调用模型。其他宿主及可选个人 Workspace、MCP Server、四角色真实调用验收请使用 [跨宿主安装与完整向导](#quick-start)，这些扩展能力按需启用并遵循独立授权。
+> **Codex 用户注意 — `--skills-root`：** 上述命令默认把 skill 装进 Codex 的共享目录 `~/.agents/skills`（与该用户其他 Codex 配置共用一处；卸载／升级会影响同一目录下的其他内容）。要把本次安装隔离到单独目录，请给安装命令加 `--skills-root <目录>`，例如 `python3 -m tools.quick_install --apply --skills-root ~/.agents/skills-aka-cristi`；`aka-skills install` / `verify` / `status` / `update` 同样接受 `--skills-root`，传了它就改用 directory 安装目标、不再走共享 Codex 目标。只想用共享目录时不用传。
+
+上述命令启动 Codex 核心一键安装，默认完成本地核心功能安装、文件完整性检查与运行时自动验证（真实调用 Codex 模型，会消耗少量额度，约 2–15 分钟）。其他宿主及可选个人 Workspace、MCP Server、四角色加严复测请使用 [跨宿主安装与完整向导](#quick-start)，这些扩展能力按需启用并遵循独立授权。
 
 **更新 / Update（仓有新内容后，同步已装的宿主）**
 
@@ -147,7 +153,7 @@ aka-skills install                # 只预览，不写文件
 aka-skills install --interactive  # 预览后输入 YES 才真正安装
 ~~~
 
-**安全规则（写死在工具里，不是口头承诺）**：默认只预览、不写文件；输入 `YES` 才写；有冲突的个人配置不会被覆盖；装完会校验文件完整性。`--workspace` 云端配置不在 CLI 中提供，仍需 `python3 -m tools.full_setup --workspace`。
+**安全规则（写死在工具里，不是口头承诺）**：默认只预览、不写文件；输入 `YES` 才写；有冲突的个人配置不会被覆盖；装完会校验文件完整性，并自动做运行时验证（`runtime_status`）。`--workspace` 云端配置不在 CLI 中提供，仍需 `python3 -m tools.full_setup --workspace`。
 
 **第 4 步：看看装了什么**
 
@@ -206,6 +212,8 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; if ($
 ~~~
 
 两种安装结果相同。`pip install .` 只从本地源码安装，尚未发布到 PyPI（`pip install aka-cristi-skills` 目前不可用）。
+
+Codex 核心安装现在默认走 `quick_install`（见上）；`full_setup --apply` 同样会在核心装好后自动跑运行时验证。`full_setup` 是“完整功能安装（含 Workspace / 跨宿主）”的入口。
 
 ### 安装前提与装完之后
 
@@ -482,6 +490,28 @@ Vendored skills（25 个）与原生 9 个走同一安装器，落盘路径与�
 | Personal AI Workspace OAuth 实测 | 待完成 |
 
 验证报告应区分 `FILES_VERIFIED`、`PASS`、`FAIL`、`BLOCKED`、`NOT_RUN` 和 `INCONCLUSIVE`。真实模型调用需要宿主、登录、额度及另外授权。
+
+### 安装后自动验证会证明什么
+
+一键安装（`quick_install --apply`；`full_setup --apply` 的 Codex 分支同样）装完文件后默认自动运行运行时验证，真实调用 Codex 模型（约 2–15 分钟，消耗少量额度），不需要你手动运行验证命令：
+
+- **全局规则**：Codex 在真实回合中逐字复述全局 `AGENTS.md` 里的 3 句话，且轨迹里没有任何工具／读文件事件；
+- **34 个 skill**：34 个 skill 文件齐全，并抽查其中 5 个（`visual-design`、`verified-change-loop`、`chef-orchestrator`、`test-driven-development`、`security-and-hardening`）能被 Codex 列出，其中 1 个（`verified-change-loop`）实际调起来做微型任务并回显随机 nonce；
+- **4 个角色**：Codex 真实派活给 `aka_research` / `aka_coding` / `aka_qa` / `aka_automation` 四个子 agent，rollout 里有 4 个子 thread、parent 精确匹配根 thread。
+
+看到 `runtime_status: PASS` 即表示 Codex 已能读到规则、skill 和角色。`FILES_VERIFIED` 只代表文件装好，不代表真能用。
+
+单独重跑验证（安装后补验／排障用，正常安装不需要跑）：
+
+~~~bash
+python3 -m tools.verify_runtime_install --out runtime-report.json
+~~~
+
+跳过验证（仅 CI 或不想消耗额度时）：
+
+~~~bash
+python3 -m tools.quick_install --apply --no-verify-runtime
+~~~
 
 [安装及验收完整说明](PRODUCT_REFERENCE.md#verify) · [真实 Agent 验证标准](docs/AGENT_ACTIVATION_VERIFICATION.md) · [版本来源验证](docs/RELEASE_VERIFICATION.md)
 
