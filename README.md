@@ -321,7 +321,9 @@ Visual Design Skill 提供视觉设计全流程方法、QA 与设计参考案例
 
 | 功能 | 做什么 | 状态 |
 | :--- | :--- | :--- |
-| **CHEF Orchestrator** | 总指挥：理解目标、规划、调度、恢复、验证 | 已有规则及 Skill |
+| **[CHEF Orchestrator](skills/chef-orchestrator/SKILL.md)** | 总指挥：理解目标、规划、调度、恢复、验证 | 已有规则及 Skill |
+| **[CHEF Control Center](skills/chef-control-center/SKILL.md)** | 追踪 Agent 实际工作：进度、失败、重试与验证证据 | 已有本地安装实现 |
+| **[Dual-Engine Routing](skills/dual-engine-routing/SKILL.md)** | Factory 工程与 Studio 体验双引擎路由与独立评审 | 已有本地安装实现 |
 | **[Verified Change Loop](skills/verified-change-loop/SKILL.md)** | 复现 → 修复 → 回归 → 复核，改完一定要验 | 已有本地安装实现 |
 | **[Feature Journey Map](skills/feature-journey-map/SKILL.md)** | 从用户入口验证完整实际路径 | 已有本地安装实现 |
 | **[Skill Evaluation Gate](skills/skill-evaluation-gate/SKILL.md)** | 评估风险、质量、兼容性及发布证据 | 已有本地安装实现 |
