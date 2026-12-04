@@ -81,7 +81,8 @@ def _process(cmd, cwd, timeout):
                 os.killpg(process.pid, signal.SIGKILL)
             else:
                 subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"],
-                               capture_output=True, timeout=10, check=False)
+                               capture_output=True, timeout=10, check=False,
+                               stdin=subprocess.DEVNULL)
             process.kill()
             process.communicate()
             return {"status": "FAILED", "reason": "TIMEOUT"}

@@ -104,7 +104,7 @@ def write_atomic(path, text):
             os.unlink(tmp)
 
 
-def apply(action, template, home=None, confirmed=False):
+def apply(action, template, home=None, confirmed=False, *, prepare=None):
     info = plan(action, template, home)
     if action == "verify" or not confirmed:
         return info
@@ -130,16 +130,38 @@ def apply(action, template, home=None, confirmed=False):
         new = old[:span[0]] + old[span[1]:]
         new = new.rstrip("\n") + "\n" if new.strip() else ""
     backup = None
-    if path.exists():
+    had_rules = path.exists()
+    if had_rules or prepare is not None:
         backup_folder = checked_path(path.parent / ".aka-chef-backups", GlobalRulesError)
+    if had_rules:
         backup_folder.mkdir(exist_ok=True)
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
         backup = backup_folder / ("AGENTS-" + stamp + "-" + os.urandom(4).hex() + ".md")
-        shutil.copy2(path, backup)
-    # Atomic replacement either commits the new bytes or leaves the destination.
-    # A failed write must not restore over concurrent user edits or deletions.
-    # Retain the backup for explicit recovery after inspecting current ownership.
-    write_atomic(path, new)
+    if prepare is None:
+        if backup is not None:
+            shutil.copy2(path, backup)
+        write_atomic(path, new)
+    else:
+        backup_folder.mkdir(exist_ok=True)
+        fd, name = tempfile.mkstemp(prefix=".aka-chef-rule-stage-", dir=path.parent)
+        staged_rules = Path(name)
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
+            handle.write(new)
+            handle.flush()
+            os.fsync(handle.fileno())
+        moves = []
+        original = None
+        if backup is not None:
+            fd, name = tempfile.mkstemp(prefix="original-stage-", dir=backup_folder)
+            os.close(fd)
+            original = Path(name)
+            shutil.copy2(path, original)
+            moves.append((original, backup))
+        moves.append((staged_rules, path))
+        validate = prepare(staged_rules, backup, original)
+        for index, (src, dest) in enumerate(moves):
+            validate(index)
+            os.replace(src, dest)
     return {**info, "applied": True,
             "backup": str(backup) if backup else None,
             "post_state": plan("verify", template, home)["state"]}

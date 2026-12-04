@@ -6,6 +6,7 @@ import tempfile
 import time
 import unittest
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -13,6 +14,7 @@ from unittest.mock import patch
 from tools.verify_four_agents import (
     ROLES, ROLE_FILES, child_assessment, decode_output, evaluate,
     find_role_tomls, json_lines, parse_spawn_calls, run,
+    partial_timeout_verdict, stderr_tail,
 )
 
 
@@ -21,7 +23,7 @@ def _mock_job_runner(fake_cli):
     return patch.dict("sys.modules", {
         "tools.aka_windows_job_runner": SimpleNamespace(
             JobError=RuntimeError, JobTimeout=TimeoutError,
-            run_in_job=lambda command, cwd, timeout, env=None: fake_cli(command, cwd=cwd, env=env))
+            run_in_job=lambda command, cwd, timeout, env=None, **kwargs: fake_cli(command, cwd=cwd, env=env, **kwargs))
     })
 
 
@@ -33,7 +35,10 @@ _ALLOWED_PROBE_ENV_KEYS = frozenset({
     "CODEX_HOME", "PATH", "Path", "SystemRoot", "SYSTEMROOT", "WINDIR",
     "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "APPDATA",
     "LOCALAPPDATA", "COMSPEC", "PATHEXT",
-    "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
+    # Egress proxy configuration (Issue #100): must mirror the
+    # allowlist in tools/codex_probe_isolation.py exactly.
+    "HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy",
+    "ALL_PROXY", "all_proxy", "NO_PROXY", "no_proxy",
 })
 
 
@@ -333,6 +338,37 @@ class StrictCorrelationTests(unittest.TestCase):
         self.children[ROLES[1]] = self.children[ROLES[0]]
         self.assertNotEqual(self.assess()['status'], 'PASS')
 
+    def test_task_path_requires_matching_activity_and_child_turn(self):
+        parent_turn = str(uuid.uuid4())
+        child_turn = str(uuid.uuid4())
+        task_path = '/root/research'
+
+        def with_activity(records, activity_parent):
+            records[2]['payload']['output'] = json.dumps({'task_name': task_path})
+            records.insert(2, {'type': 'event_msg', 'payload': {
+                'type': 'item_completed', 'thread_id': activity_parent, 'turn_id': parent_turn,
+                'item': {'type': 'SubAgentActivity', 'kind': 'started', 'id': '0',
+                         'agent_path': task_path, 'agent_thread_id': self.children[ROLES[0]]}}})
+
+        def with_forked_history(records, completed_turn):
+            metadata = records[0]['payload']
+            metadata.update(agent_path=task_path, forked_from_id=self.root)
+            metadata['source']['subagent']['thread_spawn']['agent_path'] = task_path
+            records.insert(1, {'type': 'session_meta', 'payload': {'id': self.root}})
+            records.insert(-1, {'type': 'event_msg', 'payload': {'type': 'task_started',
+                            'turn_id': child_turn, 'root_turn_id': parent_turn}})
+            records[-1]['payload'].update(turn_id=completed_turn, root_turn_id=parent_turn)
+
+        for activity_parent, completed_turn, expected in (
+            (self.root, child_turn, 'PASS'),
+            (str(uuid.uuid4()), child_turn, 'INCONCLUSIVE'),
+            (self.root, parent_turn, 'INCONCLUSIVE'),
+        ):
+            with self.subTest(activity_parent=activity_parent, completed_turn=completed_turn):
+                result = self.assess(lambda rows: with_forked_history(rows, completed_turn),
+                                     lambda rows: with_activity(rows, activity_parent))
+                self.assertEqual(result['status'], expected)
+
     def test_wrong_root_metadata_id_never_passes(self):
         result = self.assess(root_mutate=lambda r: r[0]['payload'].update(id=str(uuid.uuid4())))
         self.assertNotEqual(result['status'], 'PASS')
@@ -511,6 +547,41 @@ class CliFailureTests(unittest.TestCase):
         self.assertNotIn("SECRET_SENTINEL", json.dumps(result))
 
 
+class StderrTailTests(unittest.TestCase):
+    """stderr_tail: a fast exit-1 with zero stdout events must stay
+    diagnosable (2026-12-02: canary/timeout/natural-trigger all exited
+    1 with 0 events on Windows while the same CLI exited 0 directly)."""
+
+    def test_empty(self):
+        self.assertEqual(stderr_tail(None),
+                         {"stderr_bytes": 0, "stderr_tail": ""})
+        self.assertEqual(stderr_tail(b""),
+                         {"stderr_bytes": 0, "stderr_tail": ""})
+
+    def test_str_and_bytes(self):
+        self.assertEqual(stderr_tail("boom")["stderr_tail"], "boom")
+        self.assertEqual(stderr_tail(b"boom")["stderr_tail"], "boom")
+        self.assertEqual(stderr_tail(b"boom")["stderr_bytes"], 4)
+
+    def test_truncates_to_limit_but_counts_full_length(self):
+        text = "x" * 5000
+        out = stderr_tail(text, limit=2000)
+        self.assertEqual(len(out["stderr_tail"]), 2000)
+        self.assertEqual(out["stderr_bytes"], 5000)
+        self.assertEqual(out["stderr_tail"], text[-2000:])
+
+    def test_partial_timeout_verdict_carries_tail(self):
+        verdict = partial_timeout_verdict(
+            {}, [], Path("/tmp"), datetime.now(timezone.utc),
+            events_file="/tmp/x.events.jsonl",
+            descendants_verified_terminated=False, alive_pids=[],
+            stderr_text="ERROR codex_models_manager::manager: "
+                        "failed to refresh available models: request timed out")
+        self.assertIn("failed to refresh available models",
+                      verdict["stderr_tail"])
+        self.assertEqual(verdict["failure_category"], "NETWORK_FAILURE")
+
+
 class TimeoutReportingTests(unittest.TestCase):
     """E-247-3: a timeout must report descendants as unverified, FAIL."""
 
@@ -528,7 +599,7 @@ class TimeoutReportingTests(unittest.TestCase):
         class _JobTimeout(Exception):
             pass
 
-        def raising_job(command, cwd, timeout, env=None):
+        def raising_job(command, cwd, timeout, env=None, **kwargs):
             raise _JobTimeout("simulated job timeout")
 
         def fake_subprocess(cmd, **kwargs):
@@ -567,7 +638,7 @@ class TimeoutReportingTests(unittest.TestCase):
                 self.descendants_verified_terminated = True
                 self.alive_pids = []
 
-        def raising_job(command, cwd, timeout, env=None):
+        def raising_job(command, cwd, timeout, env=None, **kwargs):
             raise _JobTimeout()
 
         def fake_subprocess(cmd, **kwargs):
@@ -604,7 +675,7 @@ class TimeoutReportingTests(unittest.TestCase):
                 self.descendants_verified_terminated = False
                 self.alive_pids = [424242]
 
-        def raising_job(command, cwd, timeout, env=None):
+        def raising_job(command, cwd, timeout, env=None, **kwargs):
             raise _JobTimeout()
 
         def fake_subprocess(cmd, **kwargs):

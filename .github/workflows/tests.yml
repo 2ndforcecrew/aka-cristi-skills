@@ -15,6 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -26,6 +27,81 @@ jobs:
         run: |
           set -o pipefail
           python -m unittest discover -s tests -v 2>&1 | tee test-results.txt
+      - name: New CHEF shell launcher syntax and preview
+        if: matrix.os != 'windows-latest'
+        shell: bash
+        run: |
+          bash -n install-chef.sh
+          bash -n 'Install CHEF.command'
+          bash -n 'Install CHEF Linux.sh'
+          export CODEX_HOME="$(cd "$(mktemp -d)" && pwd -P)/codex"
+          bash install-chef.sh --preview
+          test ! -e "$CODEX_HOME"
+          if [ "$RUNNER_OS" = macOS ]; then
+            './Install CHEF.command' --preview
+          else
+            './Install CHEF Linux.sh' --preview
+          fi
+          test ! -e "$CODEX_HOME"
+      - name: New CHEF Windows launcher syntax and preview
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $syntaxErrors = $null
+          $tokens = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path './install-chef.ps1').Path, [ref]$tokens, [ref]$syntaxErrors) | Out-Null
+          if ($syntaxErrors.Count -gt 0) { throw ($syntaxErrors | Out-String) }
+          $env:CODEX_HOME = Join-Path $env:RUNNER_TEMP 'chef-new-preview-only'
+          & .\install-chef.ps1 -Preview
+          if ($LASTEXITCODE -ne 0 -or (Test-Path $env:CODEX_HOME)) { throw 'New preview failed or wrote configuration' }
+          & .\Install-CHEF.cmd --preview
+          if ($LASTEXITCODE -ne 0 -or (Test-Path $env:CODEX_HOME)) { throw 'Windows PowerShell launcher failed or wrote configuration' }
+          Remove-Item Env:CODEX_HOME
+      - name: macOS clean isolated CHEF file installation and verification (no live activation)
+        if: matrix.os == 'macos-latest'
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$(cd "$(mktemp -d "${RUNNER_TEMP}/chef-clean-macos.XXXXXX")" && pwd -P)"
+          export HOME="$fixture/home"
+          export CODEX_HOME="$fixture/codex"
+          mkdir -p "$HOME"
+          skills="$fixture/skills"
+          echo "macOS clean-install candidate: $(git rev-parse HEAD)"
+          sw_vers
+          uname -m
+          python --version
+          test ! -e "$CODEX_HOME"
+          test ! -e "$skills"
+          python -m tools.quick_install --codex-home "$CODEX_HOME" --skills-root "$skills" > "$fixture/preview.json"
+          python -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["status"]=="PREVIEW" and r["applied"] is False, r["status"]' "$fixture/preview.json"
+          test ! -e "$CODEX_HOME"
+          test ! -e "$skills"
+          python -m tools.quick_install --apply --no-verify-runtime --codex-home "$CODEX_HOME" --skills-root "$skills" > "$fixture/install.json"
+          python -m tools.quick_install --apply --no-verify-runtime --codex-home "$CODEX_HOME" --skills-root "$skills" > "$fixture/reinstall.json"
+          python - "$fixture" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          from tools.quick_install import SKILLS
+          root = Path(sys.argv[1])
+          for name in ("install", "reinstall"):
+              report = json.loads((root / (name + ".json")).read_text(encoding="utf-8"))
+              assert report["status"] == "FILES_VERIFIED", report["status"]
+              assert report["rules"] == "PASS"
+              assert len(SKILLS) == 34 and set(report["skills"]) == set(SKILLS)
+              assert all(v == "PASS" for v in report["skills"].values())
+              assert len(report["roles"]) == 4 and all(v == "PASS" for v in report["roles"].values())
+              assert report["agent_activation"] == "NOT_RUN"
+              print(name + ": FILES_VERIFIED, 34/34 skills, 4/4 roles, global rules PASS, activation NOT_RUN")
+          assert (root / "codex" / "AGENTS.md").is_file()
+          for role in ("research", "coding", "qa", "automation"):
+              assert (root / "codex" / "agents" / (role + ".toml")).is_file()
+          for skill in SKILLS:
+              assert (root / "skills" / skill / "SKILL.md").is_file()
+          PY
+          echo "MACOS_ISOLATED_FILE_INSTALL_PASS (hosted runner; not signed-in Mac mini acceptance)"
+
       - name: Compile Python modules
         run: python -m compileall -q tools tests
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -34,6 +110,26 @@ jobs:
           name: regression-${{ matrix.os }}
           path: test-results.txt
           retention-days: 30
+
+      - name: Windows real managed Skill ACL fixture (no Codex or model calls)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          # This empty local group is a fixture on a disposable hosted runner,
+          # never an installer action or a modification to an existing group.
+          $ErrorActionPreference = 'Stop'
+          if (Get-LocalGroup -Name 'CodexSandboxUsers' -ErrorAction SilentlyContinue) {
+            throw 'Unexpected pre-existing group; refuse to alter it'
+          }
+          $group = New-LocalGroup -Name 'CodexSandboxUsers' -Description 'Disposable CHEF CI ACL fixture'
+          try {
+            $env:AKA_RUN_WINDOWS_ACL_TEST = '1'
+            python -c "import unittest; suite=unittest.defaultTestLoader.loadTestsFromName('tests.test_windows_skill_acl.WindowsSkillAclTests.test_real_windows_acl_readback_and_rollback'); r=unittest.TextTestRunner(verbosity=2).run(suite); raise SystemExit(0 if r.wasSuccessful() and r.testsRun == 1 and not r.skipped else 1)"
+            if ($LASTEXITCODE -ne 0) { throw 'Real ACL fixture failed or skipped' }
+          } finally {
+            Remove-Item Env:AKA_RUN_WINDOWS_ACL_TEST -ErrorAction SilentlyContinue
+            Remove-LocalGroup -SID $group.SID
+          }
 
       - name: Windows friend bootstrap parse, preview and sandbox install
         if: matrix.os == 'windows-latest'
@@ -75,6 +171,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
@@ -91,15 +188,16 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.11'
       - name: Build workspace-enabled EXE
         shell: pwsh
-        env:
-          CHEF_SOURCE_COMMIT: ${{ github.sha }}
         run: |
+          $env:CHEF_SOURCE_COMMIT = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Unable to record the tested source commit' }
           python -m pip install -r requirements-workspace.txt 'PyInstaller==6.22.3'
           if ($LASTEXITCODE -ne 0) { throw 'Build dependencies failed' }
           python -m PyInstaller --clean --noconfirm chef-gui.spec

@@ -1,0 +1,92 @@
+{
+  "tool": "verify_natural_trigger",
+  "item": "natural-trigger",
+  "checked_at": "2026-12-02T15:31:21.977299+00:00",
+  "repo_sha": "81d9faf7cee6a5431d6e2481d16556cb35d502cb",
+  "status": "FAIL",
+  "verdict_file": "docs\\four-role-e2e\\natural-trigger-81d9faf7cee6a5431d6e2481d16556cb35d502cb-5d838b44.json",
+  "events_file": "docs\\four-role-e2e\\natural-trigger-81d9faf7cee6a5431d6e2481d16556cb35d502cb-5d838b44.events.jsonl",
+  "preflight": {
+    "status": "READY",
+    "reason": null,
+    "failed_step": null,
+    "codex_version": "codex-cli 0.169.0"
+  },
+  "invoked": true,
+  "skill_read_source": "codex_trace_assert",
+  "prompt_banned_words": [],
+  "mcp_isolation_preflight": "DEDICATED_HOME_NO_LOCAL_REGISTRATIONS",
+  "codex_cli_version": "codex-cli 0.169.0",
+  "installed_roles": {
+    "aka_research": "PASS",
+    "aka_coding": "PASS",
+    "aka_qa": "PASS",
+    "aka_automation": "PASS"
+  },
+  "skill_staged": {
+    "skill_source": "C:\\chef-candidate\\skills\\chef-orchestrator\\SKILL.md",
+    "skill_staged": "C:\\Users\\muse\\AppData\\Local\\Temp\\aka-chef-natural-70vjy9vt\\.agents\\skills\\chef-orchestrator\\SKILL.md",
+    "sha256": "90106f082be6e3523cc4da4926ad8e54e0f302ffffb382959db1963e3f660c08",
+    "bytes_match": true
+  },
+  "profile": "minimal",
+  "profile_accepted": true,
+  "profile_semantics": "VERIFIED",
+  "role_configuration": "EXISTING_HOST_INSTALLATION",
+  "command": [
+    "C:\\Users\\muse\\AppData\\Local\\Programs\\OpenAI\\Codex\\bin\\codex.EXE",
+    "exec",
+    "--json",
+    "-p",
+    "minimal",
+    "--skip-git-repo-check",
+    "-C",
+    "C:\\Users\\muse\\AppData\\Local\\Temp\\aka-chef-natural-70vjy9vt",
+    "-c",
+    "features.multi_agent=true",
+    "-c",
+    "features.unified_exec=false",
+    "<prompt>"
+  ],
+  "skill_read": false,
+  "role_stages": {
+    "aka_research": {
+      "SPAWN_ATTEMPT": false,
+      "SPAWN_SUCCESS": false,
+      "ROLE_SELECTED": false,
+      "CHILD_COMPLETED": false,
+      "ROLE_PASS": false
+    },
+    "aka_coding": {
+      "SPAWN_ATTEMPT": false,
+      "SPAWN_SUCCESS": false,
+      "ROLE_SELECTED": false,
+      "CHILD_COMPLETED": false,
+      "ROLE_PASS": false
+    },
+    "aka_qa": {
+      "SPAWN_ATTEMPT": false,
+      "SPAWN_SUCCESS": false,
+      "ROLE_SELECTED": false,
+      "CHILD_COMPLETED": false,
+      "ROLE_PASS": false
+    },
+    "aka_automation": {
+      "SPAWN_ATTEMPT": false,
+      "SPAWN_SUCCESS": false,
+      "ROLE_SELECTED": false,
+      "CHILD_COMPLETED": false,
+      "ROLE_PASS": false
+    }
+  },
+  "delegated_roles": [],
+  "confirmed_child_threads": {},
+  "blocking_stage": "PRE_SPAWN",
+  "spawn_disagreements": [],
+  "reason": "Codex CLI exited unsuccessfully; no runtime PASS is possible",
+  "failure_category": "CLI_NONZERO_UNCLASSIFIED",
+  "root_thread_id": null,
+  "exit_code": 1,
+  "agent_completion_observed": false,
+  "privacy": "No raw rollout or authentication contents copied into report"
+}

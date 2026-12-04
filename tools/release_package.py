@@ -15,11 +15,12 @@ from tools.fs_safety import checked_path
 COMMIT = re.compile(r'^[0-9a-f]{40}$')
 VERSION = re.compile(r'^[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?$')
 MAX_BYTES = 32 * 1024 * 1024
+VENDORED_OPENCODE_ALIAS = 'vendor/addy-agent-skills/.opencode/skills'
 
 
 def git(repo, *arguments):
     proc = subprocess.run(['git', '-C', str(repo), *arguments], capture_output=True,
-                          check=False, timeout=30)
+                          check=False, timeout=30, stdin=subprocess.DEVNULL)
     if proc.returncode:
         raise ValueError('Cannot read requested Git source snapshot')
     return proc.stdout
@@ -44,6 +45,10 @@ def build(repo, commit, version, output):
         mode, kind, oid = metadata.split()
         path = raw_name.decode('utf-8')
         pure = PurePosixPath(path)
+        if (path == VENDORED_OPENCODE_ALIAS and mode == b'120000' and kind == b'blob' and
+                git(repo, 'cat-file', 'blob', oid.decode('ascii')) == b'../skills/'):
+            # The installer reads the real vendored skills tree directly.
+            continue
         if mode not in (b'100644', b'100755') or kind != b'blob' or pure.is_absolute() or '..' in pure.parts or '\\' in path:
             raise ValueError('Unsupported source filesystem entry')
         contents = git(repo, 'cat-file', 'blob', oid.decode('ascii'))

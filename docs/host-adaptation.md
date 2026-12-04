@@ -113,9 +113,13 @@ vendor 内（git mode 120000），供把插件根直接指向 vendor 目录的�
   chrome-devtools-mcp`、`npx skills add`、`npx tsc` 等都没有 pin 版本，
   有 rug-pull 风险。这些是文档／示例里用户显式执行的命令，非自动执行
   （安装器从不跑 `npx`）；使用时请自行 pin 版本，例如
-  `npx -y lighthouse@<version>`。vendor 文件逐字节原样，不能在源头修，
-  此处只提示。**已核实的 pin 版本（2026-11-29 查 npm registry，
-  `registry.npmjs.org/<包>/latest` 存在即为已核实）**：
+  `npx -y lighthouse@<version>`。vendor 文件原则上逐字节原样，此处只
+  提示——**例外（2026-12-02 Command 02 及其续轮）**：9 个文件已在源头
+  pin 版本、共 25 处命令（Command 02：2 个文件 5 处；续轮：7 个文件
+  20 处），见 IMPORT_STATUS.md §Local security patches；其餘仍按此處
+  提示處理（WP4 計 55 項，兩輪共修了其中 25 處命令；剩餘未按 WP4 口徑
+  重數；另 2 條 RP1 為已定性的誤報殘留）。**已核實的 pin 版本（2026-11-29 查 npm registry，
+  `registry.npmjs.org/<包>/latest` 存在即为已核实；vercel／playwright／prisma 三行於 2026-12-02 续轮重新核实）**：
 
   | 文档里的写法 | pin 后的写法 |
   | --- | --- |
@@ -126,14 +130,15 @@ vendor 内（git mode 120000），供把插件根直接指向 vendor 目录的�
   | `npx webpack-bundle-analyzer …` | `npx -y webpack-bundle-analyzer@5.4.3 …` |
   | `npx vite-bundle-visualizer …` | `npx -y vite-bundle-visualizer@1.2.1 …` |
   | `npx bundlesize …` | `npx -y bundlesize@0.18.2 …` |
-  | `npx vercel …` | `npx -y vercel@68.0.0 …` |
-  | `npx playwright …` | `npx -y playwright@1.65.1 …` |
-  | `npx prisma …` | `npx -y prisma@6.19.0 …`（latest 标签现为 8.0.0-rc.36 预发布版，不 pin RC，此处 pin 最后稳定版 6.x） |
+  | `npx vercel …` | `npx -y vercel@68.2.0 …` |
+  | `npx playwright …` | `npx -y playwright@1.65.2 …` |
+  | `npx prisma …` | `npx -y prisma@7.10.1 …`（latest 标签现为 8.0.0-rc.36 预发布版，不 pin RC，此处 pin 最新稳定版 7.x） |
 
-  例外：`npx migrate-check` 是项目内自定义脚本名，不是 npm 包，无
-  版本可 pin；`npx install` 一处是散文提及（"npx install
-  confirmation"），不是命令。版本号日后会过期，执行前请以
-  `npm view <包> version` 再核实一次。
+  例外：`npx migrate-check` 出现在 deprecation-and-migration 的虚构弃用
+  通知示例内，是虚构脚本名；同名 npm 包仅存 0.0.1-security 占位版
+  （无可执行代码），无版本可 pin；`npx install` 一处是散文提及
+  （"npx install confirmation"），不是命令。版本号日后会过期，执行前
+  请以 `npm view <包> version` 再核实一次。
 - Codex 安装隔离：安装不传 `--skills-root` 时，skill 写进共享的
   `~/.agents/skills`（与该用户其他 Codex 配置共用一处）；要隔离请传
   `--skills-root <目录>`。WP4 演练无内容损坏（幂等重跑，mtime 未变），

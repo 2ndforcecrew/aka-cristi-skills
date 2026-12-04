@@ -98,14 +98,18 @@ def load_state(root):
     return obj
 
 
+def _write_state(handle, state):
+    json.dump(state, handle, indent=2, sort_keys=True)
+    handle.write("\n")
+
+
 def persist(root, state):
     folder = checked(root / STATE)
     folder.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix="state-", dir=folder)
     try:
         with os.fdopen(fd,"w",encoding="utf-8") as f:
-            json.dump(state,f,indent=2,sort_keys=True)
-            f.write("\n")
+            _write_state(f, state)
         os.replace(tmp,folder/"state.json")
     finally:
         if os.path.exists(tmp):
@@ -124,12 +128,22 @@ def inspect(source, target="directory", root=None):
     if installed.exists():
         if not managed:
             action = "conflict_unmanaged"
-        elif package(installed)["sha256"] != managed["sha256"]:
-            action = "conflict_modified"
-        elif managed["sha256"] == info["sha256"]:
-            action = "already_installed"
         else:
-            action = "upgrade"
+            # A directory whose SKILL.md is gone (or unreadable) is
+            # conflict_missing, not a crash: the diagnostic itself must
+            # survive the broken state it is meant to report.
+            try:
+                installed_sha = package(installed)["sha256"]
+            except InstallError:
+                installed_sha = None
+            if installed_sha is None:
+                action = "conflict_missing"
+            elif installed_sha != managed["sha256"]:
+                action = "conflict_modified"
+            elif managed["sha256"] == info["sha256"]:
+                action = "already_installed"
+            else:
+                action = "upgrade"
     elif managed:
         action = "conflict_missing"
     else:
@@ -138,7 +152,8 @@ def inspect(source, target="directory", root=None):
             "sha256":info["sha256"],"files":info["files"]}
 
 
-def install(source,target="directory",root=None,apply=False):
+def install(source, target="directory", root=None, apply=False, *, prepare=None):
+    """Install a skill; a transaction may journal the stashed files before publishing."""
     plan=inspect(source,target,root)
     if not apply or plan["action"]=="already_installed":
         return {**plan,"applied":False}
@@ -161,11 +176,33 @@ def install(source,target="directory",root=None,apply=False):
             raise InstallError("source changed during copy")
         if target_path.exists():
             saved=backup_dir/(info["name"]+"-"+uuid.uuid4().hex)
+        state["installed"][info["name"]] = {
+            "sha256": info["sha256"], "backup": saved.name if saved else None,
+        }
+        if prepare is not None:
+            state_stage = stage / "prepared-state.json"
+            with os.fdopen(os.open(state_stage, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600),
+                           "w", encoding="utf-8") as handle:
+                _write_state(handle, state)
+                handle.flush()
+                os.fsync(handle.fileno())
+            validate = prepare(stage, saved)
+            if not callable(validate):
+                raise InstallError("Invalid skill transaction validator")
+            if saved is not None:
+                validate("backup")
+                os.replace(target_path, saved)
+            validate("publish")
+            os.replace(stage / info["name"], target_path)
+            validate("state")
+            os.replace(state_stage, folder / "state.json")
+            stage.rmdir()
+            return {**plan, "applied": True, "backup": saved.name if saved else None,
+                    "activation": "NOT_RUN"}
+        if saved is not None:
             os.replace(target_path,saved)
         try:
             os.replace(stage/info["name"],target_path)
-            state["installed"][info["name"]]={"sha256":info["sha256"],
-                "backup": saved.name if saved else None}
             persist(destination,state)
         except Exception:
             if target_path.exists():
@@ -174,7 +211,8 @@ def install(source,target="directory",root=None,apply=False):
                 os.replace(saved,target_path)
             raise
     finally:
-        shutil.rmtree(stage,ignore_errors=True)
+        if prepare is None:
+            shutil.rmtree(stage,ignore_errors=True)
     return {**plan,"applied":True,"backup":saved.name if saved else None,
             "activation":"NOT_RUN"}
 
@@ -208,13 +246,26 @@ def adopt(source, root=None):
     return {"action": "adopted", "name": name, "adopted": True, "sha256": info["sha256"]}
 
 
-def managed(name,target,root):
+def _state_record(name, target, root):
+    """Name validation + state lookup, without reading the installed files.
+
+    Split out of managed() so remove()/rollback() can recover a skill
+    whose files were deleted after install (inspect() reports
+    conflict_missing for it, and the old code then refused every
+    recovery path — install, uninstall and rollback all failed —
+    leaving hand-editing state.json as the only way out).
+    """
     if not NAME.fullmatch(name):
         raise InstallError("invalid skill name")
-    dest=root_for(target,root)
-    rec=load_state(dest)["installed"].get(name)
+    dest = root_for(target, root)
+    rec = load_state(dest)["installed"].get(name)
     if rec is None:
         raise InstallError("skill not installed by this tool")
+    return dest, rec
+
+
+def managed(name,target,root):
+    dest, rec = _state_record(name, target, root)
     if package(dest/name)["sha256"] != rec["sha256"]:
         raise InstallError("installed skill externally modified")
     return dest,rec
@@ -226,11 +277,48 @@ def verify(name,target="directory",root=None):
             "sha256":rec["sha256"]}
 
 
+def _installed_state(path, rec):
+    """Classify an installed skill directory for recovery decisions.
+
+    missing — directory gone (conflict_missing); ok — valid package,
+    hash matches state; modified — SKILL.md present but the package no
+    longer matches state, whether by hash or by an unreadable edit
+    (external edit: still blocked, the user's content may be valuable);
+    broken — directory present but SKILL.md itself is gone, so there is
+    no hand-edited content to protect; the remains are archived, not
+    refused.
+    """
+    if not path.exists():
+        return "missing"
+    if not (path / "SKILL.md").is_file():
+        return "broken"
+    try:
+        current = package(path)["sha256"]
+    except InstallError:
+        return "modified"
+    return "ok" if current == rec["sha256"] else "modified"
+
+
 def remove(name,target="directory",root=None,apply=False):
-    dest,rec=managed(name,target,root)
+    # A skill whose files were deleted after install (conflict_missing)
+    # has nothing to archive: dropping its state entry is the recovery.
+    # A partially deleted directory (broken package, e.g. SKILL.md
+    # gone) is archived like a normal uninstall, not refused. Files
+    # present, valid, but modified still stay blocked
+    # (test_external_edit_blocks_removal).
+    dest, rec = _state_record(name, target, root)
+    status = _installed_state(dest / name, rec)
+    if status == "modified":
+        raise InstallError("installed skill externally modified")
     result={"name":name,"action":"uninstall","applied":False}
     if not apply:
         return result
+    if status == "missing":
+        state = load_state(dest)
+        del state["installed"][name]
+        persist(dest, state)
+        return {**result, "applied": True, "archive": None,
+                "note": "files already missing; state entry removed"}
     archive=checked(dest/STATE/"backups"/(name+"-"+uuid.uuid4().hex))
     os.replace(dest/name,archive)
     state=load_state(dest)
@@ -244,7 +332,15 @@ def remove(name,target="directory",root=None,apply=False):
 
 
 def rollback(name,target="directory",root=None,apply=False):
-    dest,rec=managed(name,target,root)
+    # Same missing/broken-files recovery as remove(): when the
+    # installed directory is gone there is nothing to swap out, so the
+    # backup is restored directly and the state backup pointer is
+    # cleared. A broken directory is archived first, like an
+    # uninstall. A valid package with a changed hash stays blocked.
+    dest, rec = _state_record(name, target, root)
+    status = _installed_state(dest / name, rec)
+    if status == "modified":
+        raise InstallError("installed skill externally modified")
     backup=rec.get("backup")
     if not isinstance(backup,str) or not re.fullmatch(re.escape(name)+r"-[a-f0-9]{32}",backup):
         raise InstallError("no prior backup")
@@ -255,6 +351,13 @@ def rollback(name,target="directory",root=None,apply=False):
     result={"name":name,"action":"rollback","applied":False,"sha256":old["sha256"]}
     if not apply:
         return result
+    if status == "missing":
+        os.replace(previous, dest / name)
+        state = load_state(dest)
+        state["installed"][name] = {"sha256": old["sha256"], "backup": None}
+        persist(dest, state)
+        return {**result, "applied": True,
+                "note": "installed files were missing; backup restored directly"}
     swap=checked(dest/STATE/"backups"/(name+"-"+uuid.uuid4().hex))
     os.replace(dest/name,swap)
     try:
@@ -292,7 +395,10 @@ def main(argv=None):
         print(json.dumps(result,indent=2))
         return 0
     except (InstallError,OSError,ValueError,UnicodeError) as exc:
-        print(json.dumps({"error_type":type(exc).__name__,"status":"FAIL"}))
+        # The reason is part of the result: a bare FAIL with no message
+        # made every recovery failure undiagnosable from the CLI.
+        print(json.dumps({"error_type":type(exc).__name__,"status":"FAIL",
+                          "message":str(exc)}))
         return 1
 
 

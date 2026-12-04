@@ -69,6 +69,7 @@ def _git(root: Path, args: list[str], timeout: int = GIT_TIMEOUT):
     return subprocess.run(
         ["git", *args], cwd=str(root),
         capture_output=True, text=True, timeout=timeout,
+        stdin=subprocess.DEVNULL,
     )
 
 

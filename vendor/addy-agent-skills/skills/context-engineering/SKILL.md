@@ -52,7 +52,7 @@ Create a rules file that persists across sessions. This is the highest-leverage 
 - Test: `npm test`
 - Lint: `npm run lint -- --fix`
 - Dev: `npm run dev`
-- Type check: `npx tsc --noEmit`
+- Type check: `npx --package=typescript@5.9.3 tsc --noEmit`
 
 ## Code Conventions
 - Functional components with hooks (no class components)

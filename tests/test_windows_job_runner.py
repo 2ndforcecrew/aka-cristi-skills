@@ -34,16 +34,18 @@ WAIT_TIMEOUT = 0x102
 CREATE_BREAKAWAY_FROM_JOB = 0x01000000
 
 
-def _wait_for_marker_text(path, deadline_s=4.0):
+def _wait_for_marker_text(path, deadline_s=4.0, *, sleep=time.sleep):
     """Poll *path* until it has text; return the text or None on timeout."""
     deadline = time.monotonic() + deadline_s
     while time.monotonic() < deadline:
         if path.is_file():
             try:
-                return path.read_text(encoding="ascii")
+                text = path.read_text(encoding="ascii")
+                if text.strip():
+                    return text
             except (OSError, UnicodeError):
                 pass
-        time.sleep(.025)
+        sleep(.025)
     return None
 
 
@@ -80,6 +82,26 @@ def _terminate_pid(pid):
 
 
 class JobObjectTests(unittest.TestCase):
+    def test_marker_reader_waits_for_nonempty_publication(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            marker = pathlib.Path(tmp) / "marker.txt"
+            marker.write_text("", encoding="ascii")
+            # Deterministically publish after the first poll observes an empty
+            # file; the old reader returned "" without reaching this callback.
+            polls = []
+
+            def publish_after_empty(_seconds):
+                polls.append(_seconds)
+                staged = marker.with_suffix(".tmp")
+                staged.write_text("denied:PermissionError", encoding="ascii")
+                os.replace(staged, marker)
+
+            self.assertEqual(_wait_for_marker_text(marker, sleep=publish_after_empty),
+                             "denied:PermissionError")
+            self.assertEqual(polls, [.025])
+            marker.write_text("", encoding="ascii")
+            self.assertIsNone(_wait_for_marker_text(marker, deadline_s=.05))
+
     def test_normal_exit(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = run_in_job([sys.executable, "-c", "print('NORMAL')"], tmp, 10)
@@ -101,7 +123,9 @@ class JobObjectTests(unittest.TestCase):
                     'import os,sys,time,subprocess,pathlib;'
                     'p=subprocess.Popen([sys.executable,"-c","import time;time.sleep(60)"],'
                     'stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);'
-                    'pathlib.Path(sys.argv[1]).write_text(str(os.getpid())+"\\n"+str(p.pid),encoding="ascii");'
+                    'marker=pathlib.Path(sys.argv[1]);stage=marker.with_suffix(".tmp");'
+                    'stage.write_text(str(os.getpid())+"\\n"+str(p.pid),encoding="ascii");'
+                    'os.replace(stage,marker);'
                     'time.sleep(60)'
                 )
                 state = {}
@@ -191,7 +215,9 @@ class JobObjectTests(unittest.TestCase):
                         'import os,sys,time,subprocess,pathlib;'
                         'p=subprocess.Popen([sys.executable,"-c","import time;time.sleep(60)"],'
                         'stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);'
-                        'pathlib.Path(sys.argv[1]).write_text(str(os.getpid())+"\\n"+str(p.pid),encoding="ascii");'
+                        'marker=pathlib.Path(sys.argv[1]);stage=marker.with_suffix(".tmp");'
+                    'stage.write_text(str(os.getpid())+"\\n"+str(p.pid),encoding="ascii");'
+                    'os.replace(stage,marker);'
                         'time.sleep(60)'
                     )
                     state = {}
@@ -242,14 +268,21 @@ class JobObjectTests(unittest.TestCase):
             root = pathlib.Path(tmp)
             marker = root / "breakaway.txt"
             code = "\n".join([
-                "import subprocess,sys,time,pathlib",
+                "import os,subprocess,sys,time,pathlib",
+                "marker=pathlib.Path(sys.argv[1])",
+                "staging=marker.with_suffix('.tmp')",
+                "def publish(text):",
+                "    staging.write_text(text,encoding='ascii')",
+                "    os.replace(staging,marker)",
                 "try:",
                 "    g=subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],"
                 "stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,"
                 "creationflags=0x01000000)",
-                "    pathlib.Path(sys.argv[1]).write_text('spawned:'+str(g.pid),encoding='ascii')",
-                "except Exception as e:",
-                "    pathlib.Path(sys.argv[1]).write_text('denied:'+type(e).__name__,encoding='ascii')",
+                "except OSError as e:",
+                "    outcome='denied:'+type(e).__name__+':'+str(e.winerror)",
+                "else:",
+                "    outcome='spawned:'+str(g.pid)",
+                "publish(outcome)",
                 "time.sleep(60)",
             ])
             state = {}
@@ -292,13 +325,15 @@ class JobObjectTests(unittest.TestCase):
                 'import os,sys,time,subprocess,pathlib;'
                 'p=subprocess.Popen([sys.executable,"-c","import time;time.sleep(60)"],'
                 'stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);'
-                'pathlib.Path(sys.argv[1]).write_text(str(os.getpid())+"\\n"+str(p.pid),encoding="ascii");'
+                'marker=pathlib.Path(sys.argv[1]);stage=marker.with_suffix(".tmp");'
+                    'stage.write_text(str(os.getpid())+"\\n"+str(p.pid),encoding="ascii");'
+                    'os.replace(stage,marker);'
                 'time.sleep(60)'
             )
             state = {}
             def worker():
                 try:
-                    run_in_job([sys.executable, "-c", code, str(marker)], root, 5)
+                    run_in_job([sys.executable, "-c", code, str(marker)], root, 15)
                     state["returned"] = True
                 except JobTimeout as exc:
                     state["timeout_exc"] = exc
@@ -306,15 +341,23 @@ class JobObjectTests(unittest.TestCase):
                     state["error"] = repr(exc)
             thread = threading.Thread(target=worker, daemon=True)
             thread.start()
-            text = _wait_for_marker_text(marker)
-            self.assertIsNotNone(text, state)
-            pids = text.splitlines()
-            self.assertEqual(len(pids), 2, state)
-            handles = _open_process_handles(pids)
+            handles = []
             try:
+                deadline = time.monotonic() + 12
+                pids = []
+                while thread.is_alive() and time.monotonic() < deadline:
+                    try:
+                        pids = marker.read_text(encoding="ascii").splitlines()
+                        if len(pids) == 2 and all(p.isdecimal() for p in pids):
+                            break
+                    except (OSError, UnicodeError):
+                        pass
+                    time.sleep(.025)
+                self.assertEqual(len(pids), 2, state)
+                handles = _open_process_handles(pids)
                 for handle in handles:
                     self.assertEqual(kernel.WaitForSingleObject(handle, 0), WAIT_TIMEOUT)
-                thread.join(timeout=12)
+                thread.join(timeout=25)
                 self.assertFalse(thread.is_alive())
                 exc = state.get("timeout_exc")
                 self.assertIsNotNone(exc, state)
@@ -324,27 +367,32 @@ class JobObjectTests(unittest.TestCase):
                     self.assertEqual(kernel.WaitForSingleObject(handle, 2000), WAIT_OBJECT_0)
             finally:
                 if thread.is_alive():
-                    thread.join(timeout=8)
+                    thread.join(timeout=25)
                 _close_handles(handles)
 
     def test_reap_quietly_never_raises_on_repeated_timeout(self):
-        """The finally-masking fix: even if communicate() keeps raising
+        """The finally-masking fix: even if wait() keeps raising
         TimeoutExpired after kill(), _reap_quietly must return normally
-        so cleanup can never replace the original exception."""
+        so cleanup can never replace the original exception.
+        (Issue #100: reaping uses wait() + pipe close now, never
+        communicate() — communicate() left CPython reader threads
+        blocked on the pipes, which died with 'ValueError: read of
+        closed file' when the job kill closed them.)"""
         class StubProc:
             def __init__(self):
                 self.kill_calls = 0
-            def communicate(self, timeout=None):
-                raise subprocess.TimeoutExpired("stub", timeout)
+                self.wait_calls = 0
             def poll(self):
                 return None
             def kill(self):
                 self.kill_calls += 1
             def wait(self, timeout=None):
-                return 0
+                self.wait_calls += 1
+                raise subprocess.TimeoutExpired("stub", timeout)
         stub = StubProc()
         aka_windows_job_runner._reap_quietly(stub, timeout=1)
         self.assertEqual(stub.kill_calls, 1)
+        self.assertGreaterEqual(stub.wait_calls, 2)
 
     def test_active_process_limit_blocks_grandchild(self):
         """Opt-in ActiveProcessLimit: with max_processes=1 the child is
@@ -395,6 +443,64 @@ class JobObjectTests(unittest.TestCase):
                            {"job_memory_limit_bytes": -1}):
                 with self.assertRaises(ValueError, msg=kwargs):
                     run_in_job([sys.executable, "-c", "pass"], tmp, 5, **kwargs)
+
+
+class StreamedJobTests(unittest.TestCase):
+    """Issue #97 parity with the POSIX streamed runner: lines arrive
+    incrementally, heartbeats fire, and a timeout keeps partial output."""
+
+    def test_lines_arrive_before_exit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            seen = []
+            code = (
+                "import sys,time;"
+                "print('line-one',flush=True);time.sleep(0.2);"
+                "print('line-two',flush=True)"
+            )
+            result = run_in_job(
+                [sys.executable, "-c", code], tmp, 10,
+                line_sink=lambda line, stream: seen.append((stream, line)))
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(
+                seen, [("stdout", "line-one\n"), ("stdout", "line-two\n")])
+            self.assertEqual(result.stdout, b"line-one\nline-two\n")
+
+    def test_timeout_keeps_partial_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code = (
+                "import sys,time;"
+                "print('partial-event',flush=True);time.sleep(30)"
+            )
+            with self.assertRaises(JobTimeout) as ctx:
+                run_in_job([sys.executable, "-c", code], tmp, 2,
+                           line_sink=lambda line, stream: None)
+            exc = ctx.exception
+            self.assertTrue(exc.descendants_verified_terminated)
+            self.assertEqual(exc.alive_pids, [])
+            self.assertIn(b"partial-event", exc.partial_stdout)
+
+    def test_nonstreaming_timeout_keeps_partial_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code = (
+                "import sys,time;"
+                "print('partial-event',flush=True);time.sleep(30)"
+            )
+            with self.assertRaises(JobTimeout) as ctx:
+                run_in_job([sys.executable, "-c", code], tmp, 2)
+            exc = ctx.exception
+            self.assertTrue(exc.descendants_verified_terminated)
+            self.assertIn(b"partial-event", exc.partial_stdout)
+
+    def test_heartbeat_fires(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            beats = []
+            code = "import time;time.sleep(3)"
+            with self.assertRaises(JobTimeout):
+                run_in_job([sys.executable, "-c", code], tmp, 2,
+                           heartbeat_interval=0.5,
+                           on_heartbeat=lambda e, o, r: beats.append((e, o, r)))
+            self.assertGreaterEqual(len(beats), 2)
+            self.assertTrue(all(o == 0 and r == 0 for _, o, r in beats))
 
 
 if __name__ == "__main__":

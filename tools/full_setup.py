@@ -36,7 +36,8 @@ def dependency_status():
 
 def _call(args):
     try:
-        cp = subprocess.run(args, cwd=ROOT, check=False, timeout=900)
+        cp = subprocess.run(args, cwd=ROOT, check=False, timeout=900,
+                            stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired):
         return False
     return cp.returncode == 0
