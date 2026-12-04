@@ -416,12 +416,15 @@ def child_assessment(codex_home, role, child_id, started, parent_thread, *, agen
     meta = own[0]
     if meta.get("id") != child_id or not recent_metadata(meta, started):
         return stages
-    # With activity evidence, a second meta entry must be the parent's
-    # fork record (forked_from_id + parent id + recent); without
-    # agent_path the own-filter above already governs, so disk/reverse
-    # claim paths keep verifying two-meta rollouts.
-    if agent_path and len(metadata) != 1 and not (
-        len(metadata) == 2 and meta.get("forked_from_id") == parent_thread
+    # Forked children (2b35f71): when the child's own meta carries a
+    # fork record, the second entry must be the parent's and the
+    # activity binding (agent_path + parent_turn_id) must be present,
+    # or the forked-history turn check below could not run and the
+    # role fails closed. A plain two-meta rollout with no fork record
+    # (#114 shape) is governed by the own-filter above alone, so
+    # disk/reverse-claim paths keep verifying it without activity.
+    if len(metadata) != 1 and meta.get("forked_from_id") is not None and not (
+        agent_path and len(metadata) == 2 and meta.get("forked_from_id") == parent_thread
         and metadata[1].get("id") == parent_thread and recent_metadata(metadata[1], started)
     ):
         return stages
@@ -490,16 +493,30 @@ def evaluate(rollout, codex_home, started, root_thread, exit_code, completed):
     metas = [x.get("payload") for x in records if x.get("type") == "session_meta"]
     if len(metas) != 1 or not isinstance(metas[0], dict) or metas[0].get("id") != root_thread:
         return {**result, "reason": "Root metadata does not identify requested thread"}
+    # Integrated (#86 + #98): #86's activity-aware spawn evidence
+    # (SubAgentActivity keyed by call_id, with agent_path/parent_turn_id)
+    # is the proof channel; #98's disk proof corroborates it and vetoes
+    # on disagreement. Disk proof never promotes a role on its own: a
+    # task_name-shaped spawn with no matching activity leaves
+    # parent_turn_id unknown, so child_assessment could not run the
+    # forked-history turn check and the role must fail closed. Real
+    # rollouts carry one activity per spawn, keyed by call_id
+    # (attempt-7 root: 4 started activities, ids == call_ids), so
+    # corroboration is expected, not exceptional. A task_name claim
+    # with child_thread_id None is resolved by the reverse claim below
+    # (main #114), never from prose.
     attempts, calls = spawn_evidence(records, root_thread)
     claimed = claimed_spawns(records)
     disk = disk_spawn_proof(codex_home, root_thread, started, claimed)
-    merged = dict(disk)
-    for role, info in calls.items():
-        if role in merged and merged[role]["child_thread_id"] != info["child_thread_id"]:
-            # Old-schema and disk evidence disagree: fail closed.
+    merged = dict(calls)
+    for role, info in disk.items():
+        call_child = merged[role].get("child_thread_id") if role in merged else None
+        if call_child is not None and call_child != info["child_thread_id"]:
+            # Events and disk evidence name different children: fail closed.
+            # An unresolved (None) event claim is not a disagreement --
+            # disk evidence resolving it is corroboration, and the
+            # reverse claim below recovers the child id.
             del merged[role]
-            continue
-        merged[role] = info
     for role in ROLES:
         stages = empty[role]
         stages["SPAWN_ATTEMPT"] = attempts[role]
