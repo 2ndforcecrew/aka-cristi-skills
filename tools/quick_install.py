@@ -368,6 +368,7 @@ def main(argv=None):
             if consent != "INSTALL":
                 cancelled = {
                     "status": "CANCELLED", "applied": False,
+                    "prereq": prereq_dict,
                     "runtime_verification": {"status": "NOT_RUN", "reason": "交互取消，未安装"},
                     "runtime_status": "NOT_RUN",
                 }

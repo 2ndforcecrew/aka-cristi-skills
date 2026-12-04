@@ -149,6 +149,12 @@ class CheckCodexLoginTests(unittest.TestCase):
         codex_bin = resolve_codex_bin("codex")
         if codex_bin is None:
             self.skipTest("本机无 codex binary")
+        # 先查默认环境登录状态：该测试的判别力依赖“默认环境已登录”，
+        # 否则隔离 home 的 NOT_LOGGED_IN 无法证明 codex_home 接线正确，
+        # 测试会空洞通过。在未登录的 runner 上明确 skip 而非虚假 pass。
+        default_login = check_codex_login(codex_bin)
+        if default_login.status != "OK":
+            self.skipTest("默认环境未登录，无法证明 codex_home 接线")
         before = os.environ.get("CODEX_HOME")
         with tempfile.TemporaryDirectory() as d:
             result = check_codex_login(codex_bin, codex_home=d)
