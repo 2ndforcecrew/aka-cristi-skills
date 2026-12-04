@@ -10,6 +10,7 @@
 重实现、不 import 探针模块——verify_runtime_install 反向 import
 quick_install.SKILLS，import 它会循环依赖。
 """
+import os
 import shutil
 import subprocess
 import sys
@@ -164,17 +165,24 @@ def check_codex(codex_bin="codex", timeout=CODEX_VERSION_TIMEOUT):
         path=resolved, version=version or None)
 
 
-def check_codex_login(codex_bin, timeout=CODEX_LOGIN_TIMEOUT):
+def check_codex_login(codex_bin, timeout=CODEX_LOGIN_TIMEOUT, codex_home=None):
     """检查 Codex 登录状态。
 
     与探针 B 同命令、同 15s 超时：[exe, "login", "status"]，stdin=DEVNULL，
     只看退出码、不解析 stdout。0=OK，非 0=NOT_LOGGED_IN，OSError/超时=UNKNOWN。
     不读 ~/.codex/auth.json 或任何凭证。
+
+    codex_home 给出时（即安装实际生效的 home，如 --codex-home 隔离目录），
+    以 CODEX_HOME=<codex_home> 的环境跑子进程——只改子进程环境，不改本进
+    程环境变量。默认 None 即查默认环境。探针同样在隔离 home 下判定登录，
+    不传 codex_home 会误报已登录（默认环境已登录、隔离目录无 auth）。
     """
+    kwargs = dict(stdin=subprocess.DEVNULL, capture_output=True,
+                  text=True, timeout=timeout)
+    if codex_home is not None:
+        kwargs["env"] = {**os.environ, "CODEX_HOME": str(codex_home)}
     try:
-        proc = subprocess.run([codex_bin, "login", "status"],
-                              stdin=subprocess.DEVNULL, capture_output=True,
-                              text=True, timeout=timeout)
+        proc = subprocess.run([codex_bin, "login", "status"], **kwargs)
     except (OSError, subprocess.TimeoutExpired):
         return CheckResult(
             name="codex_login", status="UNKNOWN", ok=False,
@@ -193,8 +201,11 @@ def check_codex_login(codex_bin, timeout=CODEX_LOGIN_TIMEOUT):
         guidance=platform_guidance(sys.platform, "login"))
 
 
-def check_all(codex_bin="codex"):
+def check_all(codex_bin="codex", codex_home=None):
     """一次跑完四项检测。
+
+    codex_home 透传给登录检测：查的是安装实际生效的 home 下的登录状态，
+    不是默认环境的（见 check_codex_login）。None 即默认环境。
 
     can_run_runtime = codex OK 且 login OK；登录状态 UNKNOWN 时
     can_run_runtime=True，让探针自己判定，不误跳过。hard_fail 仅当
@@ -204,7 +215,7 @@ def check_all(codex_bin="codex"):
     git = check_git()
     codex = check_codex(codex_bin)
     if codex.status == "OK":
-        login = check_codex_login(codex.path)
+        login = check_codex_login(codex.path, codex_home=codex_home)
     elif codex.status == "UNKNOWN":
         login = CheckResult(
             name="codex_login", status="UNKNOWN", ok=False,

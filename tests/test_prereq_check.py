@@ -1,4 +1,5 @@
-"""tools/prereq_check.py 的纯单元测试：不调真实 Codex、不联网、不读凭证。"""
+"""tools/prereq_check.py 的单元测试：不联网、不读凭证；除一个真实 codex
+binary 测试外均 mock subprocess，不调真实 Codex。"""
 import subprocess
 import sys
 import unittest
@@ -135,6 +136,30 @@ class CheckCodexLoginTests(unittest.TestCase):
             result = check_codex_login("/usr/bin/codex")
         self.assertEqual(result.status, "UNKNOWN")
         self.assertFalse(result.ok)
+
+    def test_isolated_codex_home_without_auth_is_not_logged_in(self):
+        """非 mock 真实测试（repair 第 1 轮补缺口）：CODEX_HOME 指向空
+        临时目录时返回 NOT_LOGGED_IN，不 mock subprocess.run，用真实
+        codex binary。本机无 codex 时跳过。本机默认环境已登录（codex
+        login status 退出码 0），所以该结果只可能来自隔离 home 的环境
+        传入正确——旧实现（不看 codex_home）会在此误报 OK。"""
+        import os
+        import tempfile
+
+        codex_bin = resolve_codex_bin("codex")
+        if codex_bin is None:
+            self.skipTest("本机无 codex binary")
+        before = os.environ.get("CODEX_HOME")
+        with tempfile.TemporaryDirectory() as d:
+            result = check_codex_login(codex_bin, codex_home=d)
+            self.assertEqual(result.status, "NOT_LOGGED_IN")
+            self.assertFalse(result.ok)
+            # 只改子进程环境，不改本进程环境变量。
+            self.assertEqual(os.environ.get("CODEX_HOME"), before)
+            # check_all 透传 codex_home：同样 NOT_LOGGED_IN，不可运行。
+            report = check_all(codex_home=d)
+            self.assertEqual(report.login.status, "NOT_LOGGED_IN")
+            self.assertFalse(report.can_run_runtime)
 
 
 class CheckAllTests(unittest.TestCase):

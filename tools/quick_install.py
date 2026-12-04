@@ -343,8 +343,10 @@ def main(argv=None):
     prereq_dict = None
     if not args.skip_prereq_check:
         # 只查一次并保存结果：安装只需数秒，登录状态不会在此期间变化，
-        # 验证前不再重查。
-        prereq = check_all(args.codex_bin or "codex")
+        # 验证前不再重查。登录查的是安装实际生效的 home（--codex-home），
+        # 不是默认环境，否则隔离安装会误报可运行、探针随即 NOT_RUN。
+        prereq = check_all(args.codex_bin or "codex",
+                           codex_home=args.codex_home)
         prereq_dict = prereq.to_dict()
         # 警告以纯文本行打印在 JSON 之前（测试的 _parse_json_objects
         # 会跳过纯文本行）。

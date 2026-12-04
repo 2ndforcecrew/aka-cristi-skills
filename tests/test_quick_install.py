@@ -187,11 +187,16 @@ class QuickInstallTests(unittest.TestCase):
             self.assertEqual(links, [])
 
     def test_apply_runs_runtime_verification_by_default(self):
-        """默认 --apply 就调验证（新语义，替代旧 opt-in 测试）。"""
+        """默认 --apply 就调验证（新语义，替代旧 opt-in 测试）。
+        以下 6 个探针接线测试把 check_all mock 为全过：它们测的是探针
+        调用、退出码与人文案，不是前置检测；真实前置检测在隔离
+        --codex-home 下会报 NOT_LOGGED_IN 并跳过探针（见新增的隔离
+        home 测试 test_isolated_codex_home_without_auth_skips_verification）。"""
         with tempfile.TemporaryDirectory() as d:
             home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
             with patch(VERIFY_PATCH,
-                       return_value={"status": "PASS", "invoked": True}) as probe:
+                       return_value={"status": "PASS", "invoked": True}) as probe, \
+                 patch(PREREQ_PATCH, return_value=_fake_prereq()):
                 code, objs = _run_main(["--apply", "--codex-home", str(home),
                                         "--skills-root", str(skills)])
             self.assertEqual(code, 0)
@@ -218,6 +223,7 @@ class QuickInstallTests(unittest.TestCase):
             home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
             with patch(VERIFY_PATCH,
                        return_value={"status": "PASS", "invoked": True}) as probe, \
+                 patch(PREREQ_PATCH, return_value=_fake_prereq()), \
                  patch("builtins.input", return_value="INSTALL"):
                 code, objs = _run_main(["--interactive", "--codex-home", str(home),
                                         "--skills-root", str(skills)])
@@ -237,7 +243,8 @@ class QuickInstallTests(unittest.TestCase):
             home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
             with patch(VERIFY_PATCH, return_value={
                     "status": "FAIL", "invoked": True,
-                    "reason": "探针 A：全局规则复述缺一句"}) as probe:
+                    "reason": "探针 A：全局规则复述缺一句"}) as probe, \
+                 patch(PREREQ_PATCH, return_value=_fake_prereq()):
                 code, objs = _run_main(["--apply", "--codex-home", str(home),
                                         "--skills-root", str(skills)])
             self.assertEqual(code, 1)
@@ -258,7 +265,8 @@ class QuickInstallTests(unittest.TestCase):
                                        "agents": "FAIL"},
                     "probes": {"agents": {"status": "FAIL",
                                           "reason": "子 thread 证据不完整"}},
-                    "reason": "Runtime verification failed"}):
+                    "reason": "Runtime verification failed"}), \
+                 patch(PREREQ_PATCH, return_value=_fake_prereq()):
                 buf = io.StringIO()
                 with contextlib.redirect_stdout(buf):
                     code = main(["--apply", "--codex-home", str(home),
@@ -279,7 +287,8 @@ class QuickInstallTests(unittest.TestCase):
             home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
             with patch(VERIFY_PATCH, return_value={
                     "status": "NOT_RUN", "invoked": False,
-                    "reason": "Codex CLI 未登录"}):
+                    "reason": "Codex CLI 未登录"}), \
+                 patch(PREREQ_PATCH, return_value=_fake_prereq()):
                 buf = io.StringIO()
                 with contextlib.redirect_stdout(buf):
                     code = main(["--apply", "--codex-home", str(home),
@@ -297,7 +306,8 @@ class QuickInstallTests(unittest.TestCase):
             home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
             with patch(VERIFY_PATCH, return_value={
                     "status": "NOT_RUN", "invoked": False,
-                    "reason": "Codex CLI 未登录"}) as probe:
+                    "reason": "Codex CLI 未登录"}) as probe, \
+                 patch(PREREQ_PATCH, return_value=_fake_prereq()):
                 code, objs = _run_main(["--apply", "--codex-home", str(home),
                                         "--skills-root", str(skills)])
             self.assertEqual(code, 2)
@@ -411,6 +421,32 @@ class QuickInstallTests(unittest.TestCase):
             self.assertEqual(result["status"], "FILES_VERIFIED")
             self.assertEqual(result["runtime_status"], "NOT_RUN")
             self.assertEqual(result["prereq"]["login"]["status"], "NOT_LOGGED_IN")
+
+    def test_isolated_codex_home_without_auth_skips_verification(self):
+        """非 mock 前置检测（repair 第 1 轮补缺口）：--codex-home 指向
+        空目录时，登录检测看的是该隔离 home（无 auth），不是默认环境
+        （本机默认环境已登录）。不 mock check_all，只 mock
+        run_runtime_verification；探针必须不被调用，exit 2。"""
+        with tempfile.TemporaryDirectory() as d:
+            home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
+            with patch(VERIFY_PATCH) as probe:
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    code = main(["--apply", "--codex-home", str(home),
+                                 "--skills-root", str(skills)])
+            self.assertEqual(code, 2)
+            probe.assert_not_called()
+            text = buf.getvalue()
+            self.assertIn("已跳过运行时验证", text)
+            self.assertIn("codex login", text)
+            self.assertIn("python3 -m tools.verify_runtime_install", text)
+            result = _parse_json_objects(text)[-1]
+            self.assertEqual(result["status"], "FILES_VERIFIED")
+            self.assertEqual(result["runtime_status"], "NOT_RUN")
+            self.assertTrue(result["runtime_verification"]["prereq_skipped"])
+            self.assertEqual(result["prereq"]["login"]["status"], "NOT_LOGGED_IN")
+            self.assertFalse(result["prereq"]["can_run_runtime"])
+            self.assertTrue((home / "AGENTS.md").is_file())
 
     def test_all_prereq_ok_runs_verification(self):
         """前置全过：按现有逻辑调验证。"""
