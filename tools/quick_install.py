@@ -226,7 +226,33 @@ def _human_verdict_block(runtime, *, codex_home, skills_root, codex_bin, timeout
     return "\n".join(lines)
 
 
+def _ensure_utf8_output():
+    """Windows 控制台默认非 UTF-8（如 cp1252）时，中文 print 会抛
+    UnicodeEncodeError（交互取消提示，PR #114 曾因此红 Windows CI）。
+    当前编码能写中文就保持原样（中文 Windows 控制台 cp936 不动，
+    显示仍是可读中文）；写不了才切到 UTF-8 并用 replace 容错。
+    输出仍是中文，绝不把提示改成英文。切不动的流（StringIO、
+    已关闭等）保持原样。
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            encoding = stream.encoding
+        except (AttributeError, ValueError):
+            continue
+        if not encoding:
+            continue
+        try:
+            "安装".encode(encoding, errors="strict")
+        except (LookupError, UnicodeEncodeError):
+            # 当前编码写不了中文（如 Windows cp1252），切到 UTF-8。
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (AttributeError, ValueError, OSError):
+                pass
+
+
 def main(argv=None):
+    _ensure_utf8_output()
     p = argparse.ArgumentParser(description="AKA.CRISTI CHEF 一键本地安装（默认预览）："
         "34 个 Skills（9 原生 + 25 vendored），不装 hooks")
     mode = p.add_mutually_exclusive_group()

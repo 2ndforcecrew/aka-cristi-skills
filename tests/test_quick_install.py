@@ -86,6 +86,27 @@ class QuickInstallTests(unittest.TestCase):
             self.assertFalse(home.exists())
             self.assertFalse(skills.exists())
 
+    def test_interactive_cancel_prints_chinese_on_non_utf8_stdout(self):
+        """回归：Windows 控制台默认非 UTF-8（如 cp1252）时，交互中文提示
+        不能抛 UnicodeEncodeError（PR #114 曾因此红 Windows CI）。
+        用 cp1252 的 TextIOWrapper 模拟该控制台：取消仍返回 0、不写文件，
+        且输出为合法 UTF-8 中文（提示完整保留，不是 ? 或转义）。"""
+        with tempfile.TemporaryDirectory() as d:
+            home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
+            raw = io.BytesIO()
+            non_utf8 = io.TextIOWrapper(raw, encoding="cp1252", errors="strict")
+            with contextlib.redirect_stdout(non_utf8), \
+                 patch("builtins.input", return_value="no"):
+                code = main(["--interactive", "--codex-home", str(home),
+                             "--skills-root", str(skills)])
+            non_utf8.flush()
+            self.assertEqual(code, 0)
+            self.assertFalse(home.exists())
+            self.assertFalse(skills.exists())
+            text = raw.getvalue().decode("utf-8")
+            self.assertIn("安装完成后将自动运行运行时验证", text)
+            self.assertIn("输入 INSTALL 表示同意安装并验证", text)
+
     def test_conflict_rejects_all_writes(self):
         with tempfile.TemporaryDirectory() as d:
             home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
