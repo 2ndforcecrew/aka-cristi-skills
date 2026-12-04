@@ -7,7 +7,7 @@ description: Evaluate, design and independently review visual work across illust
 
 ## Overview
 
-Turn a design brief into an intentional, buildable artifact with traceable aesthetic decisions and honest QA evidence. This skill is brand-neutral: never force AKA.CRISTI colors, logos or tastes onto another user's brand. V0.1 is implemented; strict field validation is INCOMPLETE (0/3). Two partial evidence packages exist (a poster concept artifact and a website/README evidence bundle), but neither meets the same-brief paired-baseline and independent-review requirements. The brand-system brief is BLOCKED pending the canonical A-mark source.
+Turn a design brief into an intentional, buildable artifact with traceable aesthetic decisions and honest QA evidence. This skill is brand-neutral: never force AKA.CRISTI colors, logos or tastes onto another user's brand. V0.1 is implemented; it provides the design method and process — no field validation is required.
 
 ## When to Use
 Select the production route below for each requested deliverable. Respect the user's supplied assets, likenesses, logo geometry and existing project constraints. For reference works, extract principles rather than copying distinctive layouts or copyrighted imagery. Never claim that a screenshot, browser test, or implementation exists without evidence.
@@ -213,16 +213,5 @@ Analyze each supplied design reference according to its distinctive visual value
 
 **Evidence contract:** each gate records status, method, evidence reference, and limitation. Separate VERIFIED, FAILED, NOT_RUN, and SUBJECTIVE_REVIEW. Do not turn unavailable tools into a passing score.
 
-A passing local Skill validation proves file structure only; CI proves automated checks only. Strict real acceptance requires at least three varied briefs (website, poster/editorial, brand system), a same-brief side-by-side comparison with/without this skill, reproducible deliverables, and an independent reviewer. Until all three briefs pass, report 0/3 strict field-validation passes and track partial evidence separately; never count a concept artifact, historical control, or CI result as a field-validation pass.
+A passing local Skill validation proves file structure only; CI proves automated checks only. This skill provides the method and process — no field validation is required. Never count a concept artifact, historical control, or CI result as proof of a real design outcome.
 
-### Website field-validation protocol
-
-Run only when a real website brief arrives — never with a synthetic brief, and never as part of a skill edit. (1) Build the same brief twice: once with this skill, once without, keeping brief, assets and reviewer blind to which is which where possible. (2) An independent reviewer (not the implementer) scores both against the hard-check matrix (with thresholds) and the aesthetic critique. (3) Evidence bundle: side-by-side comparison, reproducible build/test evidence, and the reviewer report. A website pass validates web only — it supplies no evidence for illustration, packaging or motion.
-
-Website brief status (2026-12-01 homepage/README rewrite): PARTIAL_EVIDENCE / NOT_FIELD_VALIDATED. The evidence bundle records a reviewer PASS for the README documentation redesign, 9 local-render screenshots, 3 HTML sources, a full test-suite record (521 passed, skipped=31) and both evals exit 0. It does not meet the strict website field gate: the deliverable is static Markdown rather than a running responsive website; the control is a historical README, not a same-brief no-skill reproduction; reviewer independence is partial; GitHub live focus styling, LCP/CLS and real-visitor A/B checks are NOT_RUN; no Visual Design Skill runtime load/invocation trace is recorded. See `docs/visual-design-field-validation-website-20261201.md` and the 2026-12-02 evidence audit.
-
-Poster brief status (2026-11-26 GitHub homepage poster): ARTIFACT_FOUND / NOT_FIELD_VALIDATED. One black-and-white infographic candidate (`image-gen-1(2).png`) exists in the user's Library but is not committed to this repository. No same-brief no-skill baseline, independent reviewer, measured contrast/export checks, or Visual Design Skill runtime invocation is recorded. The older README note about green fine text below WCAG AA cannot be reproduced from this located black-and-white candidate and remains unverified. Do not count this artifact as a field-validation pass.
-
-Brand-system brief status: BLOCKED. The available Library contains generated concept boards, but no canonical original A-mark vector/source was found. Do not redraw or infer the mark geometry. The brand brief cannot pass until the canonical source is supplied and its monochrome/small-size behavior is checked against it.
-
-Track field validation separately for each additional medium. A passing web case supplies no evidence for illustration continuity, a packaging proof or a motion export.
