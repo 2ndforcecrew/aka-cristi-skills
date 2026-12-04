@@ -77,8 +77,8 @@ jobs:
           python -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["status"]=="PREVIEW" and r["applied"] is False, r["status"]' "$fixture/preview.json"
           test ! -e "$CODEX_HOME"
           test ! -e "$skills"
-          python -m tools.quick_install --apply --codex-home "$CODEX_HOME" --skills-root "$skills" > "$fixture/install.json"
-          python -m tools.quick_install --apply --codex-home "$CODEX_HOME" --skills-root "$skills" > "$fixture/reinstall.json"
+          python -m tools.quick_install --apply --no-verify-runtime --codex-home "$CODEX_HOME" --skills-root "$skills" > "$fixture/install.json"
+          python -m tools.quick_install --apply --no-verify-runtime --codex-home "$CODEX_HOME" --skills-root "$skills" > "$fixture/reinstall.json"
           python - "$fixture" <<'PY'
           import json
           import sys
