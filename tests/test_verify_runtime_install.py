@@ -193,6 +193,39 @@ class RuntimeInstallOrchestratorTests(unittest.TestCase):
             self.assertLessEqual(budget, 900)
         self.assertLessEqual(budget_a + budget_b + budget_c, 900)
 
+    def test_run_reports_per_probe_durations(self):
+        """编排器返回 JSON 带各探针耗时（秒）与总耗时；预检失败时为 None。"""
+        with tempfile.TemporaryDirectory() as d:
+            home, skills_root = _build_fixtures(d)
+            with patch("tools.verify_runtime_install.run_global_rules",
+                       return_value={"status": "PASS"}), \
+                 patch("tools.verify_runtime_install.probe_skills_discovery",
+                       return_value={"status": "PASS"}), \
+                 patch("tools.verify_runtime_install.run_four_agents",
+                       return_value={"status": "PASS"}):
+                result = verify_runtime_install.run(
+                    codex_home=home, skills_root=skills_root, timeout=900)
+        self.assertEqual(result["status"], "PASS")
+        durations = result["probe_durations"]
+        self.assertEqual(set(durations), {"global_rules", "skills", "agents"})
+        for value in durations.values():
+            self.assertIsInstance(value, float)
+            self.assertGreaterEqual(value, 0)
+        self.assertIsInstance(result["total_seconds"], float)
+        self.assertGreaterEqual(result["total_seconds"], 0)
+        self.assertGreaterEqual(
+            result["total_seconds"], max(durations.values()))
+
+    def test_preflight_fail_reports_null_durations(self):
+        with tempfile.TemporaryDirectory() as d:
+            home, skills_root = _build_fixtures(d, missing_skill="visual-design")
+            result = verify_runtime_install.run(
+                codex_home=home, skills_root=skills_root, timeout=900)
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["probe_durations"],
+                         {"global_rules": None, "skills": None, "agents": None})
+        self.assertIsInstance(result["total_seconds"], float)
+
 
 @unittest.skipIf(verify_runtime_install is None,
                   "tools.verify_runtime_install 未就绪（implementer A 进行中）")

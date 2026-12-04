@@ -10,6 +10,8 @@ are not a runtime dependency of this installer.
 """
 import argparse
 import json
+import os
+import shlex
 import sys
 from pathlib import Path
 
@@ -165,6 +167,65 @@ def run_runtime_verification(*, codex_home=None, skills_root=None, timeout=900,
     return result
 
 
+def _shell_word(value):
+    """Quote one argv word for a copy-paste shell command."""
+    if os.name == "nt":
+        return value if " " not in value else f'"{value}"'
+    return shlex.quote(value)
+
+
+def _verify_command(*, codex_home, skills_root, codex_bin, timeout):
+    """Rebuild the standalone verify command for the same install.
+
+    Only flags the user actually passed are included; omitted flags fall
+    back to the same defaults the install used (CODEX_HOME or ~/.codex,
+    ~/.agents/skills, bare codex).
+    """
+    parts = ["python3", "-m", "tools.verify_runtime_install"]
+    if codex_home is not None:
+        parts += ["--codex-home", _shell_word(str(codex_home))]
+    if skills_root is not None:
+        parts += ["--skills-root", _shell_word(str(skills_root))]
+    if codex_bin is not None:
+        parts += ["--codex-bin", _shell_word(str(codex_bin))]
+    parts += ["--timeout", str(timeout)]
+    return " ".join(parts)
+
+
+def _human_verdict_block(runtime, *, codex_home, skills_root, codex_bin, timeout):
+    """Human-readable FAIL/NOT_RUN guidance, printed before the JSON.
+
+    Files are installed and integrity-checked; only the runtime proof is
+    missing, so the guidance always says: rerun verification alone,
+    do NOT reinstall. The JSON result below stays machine-readable.
+    """
+    command = _verify_command(codex_home=codex_home, skills_root=skills_root,
+                              codex_bin=codex_bin, timeout=timeout)
+    status = runtime.get("status")
+    if status == "FAIL":
+        statuses = runtime.get("probe_statuses") or {}
+        probes = runtime.get("probes") or {}
+        failed = [name for name, state in statuses.items() if state == "FAIL"]
+        details = "; ".join(
+            f"{name}: {probes.get(name, {}).get('reason', probes.get(name, {}).get('status', 'FAIL'))}"
+            for name in failed) if failed else str(runtime.get("reason", ""))
+        lines = [
+            "文件已装好并通过完整性校验，但运行时验证失败"
+            + (f"：{details}。" if details else "。"),
+            "文件保留在原处，不要重装。单独重跑验证：",
+            command,
+        ]
+    else:
+        reason = runtime.get("reason", "")
+        lines = [
+            "文件已装好并通过完整性校验，但运行时验证未能运行"
+            + (f"：{reason}。" if reason else "。"),
+            "请先确认 Codex 已安装并登录，再单独跑验证命令，不要重装：",
+            command,
+        ]
+    return "\n".join(lines)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="AKA.CRISTI CHEF 一键本地安装（默认预览）："
         "34 个 Skills（9 原生 + 25 vendored），不装 hooks")
@@ -243,6 +304,14 @@ def main(argv=None):
         runtime = run_runtime_verification(**verify_kwargs)
         result["runtime_verification"] = runtime
         result["runtime_status"] = runtime["status"]
+        if runtime["status"] in ("FAIL", "NOT_RUN"):
+            # Human-readable guidance first (the test harness skips plain
+            # text lines when parsing the JSON below); the JSON stays the
+            # machine-readable result.
+            print(_human_verdict_block(runtime, codex_home=args.codex_home,
+                                       skills_root=args.skills_root,
+                                       codex_bin=args.codex_bin,
+                                       timeout=args.runtime_timeout), flush=True)
         print(json.dumps(result, indent=2, ensure_ascii=True))
         if runtime["status"] == "PASS":
             return 0

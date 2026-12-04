@@ -192,6 +192,49 @@ class QuickInstallTests(unittest.TestCase):
             self.assertEqual(result["runtime_verification"]["status"], "FAIL")
             self.assertTrue((home / "AGENTS.md").is_file())
 
+    def test_verify_fail_prints_human_retry_command(self):
+        """验证 FAIL：stdout 人类文案置顶，给单独重跑验证的命令，写明不要重装。"""
+        with tempfile.TemporaryDirectory() as d:
+            home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
+            with patch(VERIFY_PATCH, return_value={
+                    "status": "FAIL", "invoked": True,
+                    "probe_statuses": {"global_rules": "PASS", "skills": "PASS",
+                                       "agents": "FAIL"},
+                    "probes": {"agents": {"status": "FAIL",
+                                          "reason": "子 thread 证据不完整"}},
+                    "reason": "Runtime verification failed"}):
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    code = main(["--apply", "--codex-home", str(home),
+                                 "--skills-root", str(skills)])
+            self.assertEqual(code, 1)
+            text = buf.getvalue()
+            self.assertIn("不要重装", text)
+            self.assertIn("python3 -m tools.verify_runtime_install", text)
+            self.assertIn(str(home), text)
+            self.assertIn(str(skills), text)
+            self.assertIn("agents", text)
+            # JSON 结果仍在 stdout 里，可解析。
+            self.assertEqual(_parse_json_objects(text)[-1]["runtime_status"], "FAIL")
+
+    def test_verify_not_run_prints_human_retry_command(self):
+        """验证 NOT_RUN：同样给人类文案 + 重跑命令，不提示重装。"""
+        with tempfile.TemporaryDirectory() as d:
+            home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
+            with patch(VERIFY_PATCH, return_value={
+                    "status": "NOT_RUN", "invoked": False,
+                    "reason": "Codex CLI 未登录"}):
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    code = main(["--apply", "--codex-home", str(home),
+                                 "--skills-root", str(skills)])
+            self.assertEqual(code, 2)
+            text = buf.getvalue()
+            self.assertIn("不要重装", text)
+            self.assertIn("python3 -m tools.verify_runtime_install", text)
+            self.assertIn("Codex CLI 未登录", text)
+            self.assertEqual(_parse_json_objects(text)[-1]["runtime_status"], "NOT_RUN")
+
     def test_verify_not_run_exits_2(self):
         """验证 NOT_RUN（CLI 未装 / 未登录 / 超时无法判定）：退出码 2。"""
         with tempfile.TemporaryDirectory() as d:

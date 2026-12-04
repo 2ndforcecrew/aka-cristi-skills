@@ -19,6 +19,11 @@ from pathlib import Path
 
 ROLES = ("aka_research", "aka_coding", "aka_qa", "aka_automation")
 ROLE_FILES = ("research", "coding", "qa", "automation")
+# CLI 0.164.0-alpha.9 spawn output shape: {"task_name": "/root/<role-file>"}.
+# The spawn *call* uses the bare role file name ("research"); the successful
+# *output* prefixes it with "/root/". No agent_id is emitted.
+ROLE_TASK_NAMES = {role: "/root/" + filename
+                   for role, filename in zip(ROLES, ROLE_FILES)}
 UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
 
 
@@ -91,6 +96,18 @@ def object_value(raw):
 
 
 def spawn_evidence(events):
+    """Pair spawn_agent calls with their structured outputs.
+
+    Two output shapes prove a spawn (both structured, never prose):
+
+    - legacy: {"agent_id": "<uuid>"} -- child_thread_id is the UUID.
+    - CLI 0.164.0-alpha.9: {"task_name": "/root/<role-file>"} -- no
+      agent_id is emitted; the proof carries child_thread_id None plus
+      the task_name, and evaluate() recovers the child id from the child
+      rollout's own session_meta (reverse claim). A present-but-malformed
+      agent_id is rejected outright and never falls through to the
+      task_name shape.
+    """
     calls, outputs = {}, {}
     ambiguous = set()
     for event in events:
@@ -126,24 +143,100 @@ def spawn_evidence(events):
         if not output or output.get("error") or output.get("success") is False or output.get("status") not in (None, "success", "completed"):
             continue
         child = output.get("agent_id")
-        if not isinstance(child, str) or not UUID_RE.fullmatch(child):
+        if isinstance(child, str) and UUID_RE.fullmatch(child):
+            if role in proof:
+                # More than one successful child for a requested role is ambiguous.
+                proof[role] = None
+            else:
+                proof[role] = {"child_thread_id": child, "parent_call_id": call_id}
             continue
-        if role in proof:
-            # More than one successful child for a requested role is ambiguous.
-            proof[role] = None
-        else:
-            proof[role] = {"child_thread_id": child, "parent_call_id": call_id}
+        if "agent_id" in output:
+            continue
+        if output.get("task_name") == ROLE_TASK_NAMES[role]:
+            if role in proof:
+                proof[role] = None
+            else:
+                proof[role] = {"child_thread_id": None, "parent_call_id": call_id,
+                               "task_name": output["task_name"]}
     proof = {role: info for role, info in proof.items() if info is not None}
     counts = {}
     for info in proof.values():
-        counts[info["child_thread_id"]] = counts.get(info["child_thread_id"], 0) + 1
-    proof = {role: info for role, info in proof.items() if counts[info["child_thread_id"]] == 1}
+        child = info.get("child_thread_id")
+        if child is not None:
+            counts[child] = counts.get(child, 0) + 1
+    # One child id claimed by several roles is ambiguous; task_name claims
+    # carry no child id yet, so they never trip this filter.
+    proof = {role: info for role, info in proof.items()
+             if info.get("child_thread_id") is None
+             or counts[info["child_thread_id"]] == 1}
     return attempts, proof
 
 
 def parse_spawn_calls(events):
-    """Exact named role, paired call ID and structured successful agent_id."""
+    """Exact named role, paired call ID and structured successful output.
+
+    A proof entry carries a UUID child_thread_id (legacy agent_id shape)
+    or child_thread_id None plus task_name (CLI 0.164.0-alpha.9 shape);
+    see spawn_evidence for both shapes.
+    """
     return spawn_evidence(events)[1]
+
+
+def claim_child_by_parent(codex_home, role, parent_thread, started):
+    """Reverse-claim a child thread id from its own session_meta.
+
+    CLI 0.164.0-alpha.9 spawn outputs carry no agent_id, so the child id
+    is recovered from the child rollout's session_meta (parent_thread_id
+    + agent_role), never from prose. Exactly one recent candidate is
+    required; anything else fails closed with None. The caller still runs
+    child_assessment on the claimed id, so the spawn dict and the
+    completion evidence are re-validated there.
+    """
+    folder = codex_home / "sessions"
+    if not folder.exists():
+        return None
+    candidates = set()
+    for path in folder.rglob("*.jsonl"):
+        try:
+            if path.stat().st_mtime < started - 120:
+                continue
+        except OSError:
+            continue
+        try:
+            records = json_lines(path.read_bytes())
+        except OSError:
+            continue
+        for record in records:
+            if record.get("type") != "session_meta":
+                continue
+            meta = record.get("payload")
+            if not isinstance(meta, dict):
+                continue
+            child_id = meta.get("id")
+            if not isinstance(child_id, str) or not UUID_RE.fullmatch(child_id):
+                continue
+            if child_id == parent_thread:
+                continue
+            parents = [meta.get("parent_thread_id")]
+            roles = [meta.get("agent_role"), meta.get("agent_type")]
+            source = meta.get("source")
+            spawn = source.get("subagent") if isinstance(source, dict) else None
+            spawn = spawn.get("thread_spawn") if isinstance(spawn, dict) else None
+            if isinstance(spawn, dict):
+                parents.append(spawn.get("parent_thread_id"))
+                roles.append(spawn.get("agent_role"))
+                roles.append(spawn.get("agent_type"))
+            if parent_thread not in parents:
+                continue
+            if not all(value == parent_thread for value in parents
+                       if value is not None):
+                continue
+            if role not in roles:
+                continue
+            if not recent_metadata(meta, started):
+                continue
+            candidates.add(child_id)
+    return candidates.pop() if len(candidates) == 1 else None
 
 
 def recent_metadata(meta, started):
@@ -166,9 +259,14 @@ def child_assessment(codex_home, role, child_id, started, parent_thread):
     except OSError:
         return stages
     metadata = [x.get("payload") for x in records if x.get("type") == "session_meta"]
-    if len(metadata) != 1 or not isinstance(metadata[0], dict):
+    # CLI 0.164.0-alpha.9 writes two session_meta entries into a child
+    # rollout (the child's own, then a duplicate of the root's). Pick the
+    # child's own entry by id instead of requiring exactly one entry;
+    # zero or several matches fail closed.
+    own = [m for m in metadata if isinstance(m, dict) and m.get("id") == child_id]
+    if len(own) != 1:
         return stages
-    meta = metadata[0]
+    meta = own[0]
     if meta.get("id") != child_id or not recent_metadata(meta, started):
         return stages
     source = meta.get("source")
@@ -228,14 +326,22 @@ def evaluate(rollout, codex_home, started, root_thread, exit_code, completed):
         stages = empty[role]
         stages["SPAWN_ATTEMPT"] = attempts[role]
         info = calls.get(role)
-        stages["SPAWN_SUCCESS"] = info is not None
+        child_id = None
         if info:
-            stages.update(child_assessment(codex_home, role, info["child_thread_id"], started, root_thread))
+            child_id = info.get("child_thread_id")
+            if child_id is None and info.get("task_name"):
+                # CLI 0.164.0-alpha.9 spawn outputs carry no agent_id;
+                # recover the child id from the child rollout's own
+                # session_meta (parent + role), never from prose.
+                child_id = claim_child_by_parent(codex_home, role, root_thread, started)
+        stages["SPAWN_SUCCESS"] = child_id is not None
+        if child_id:
+            stages.update(child_assessment(codex_home, role, child_id, started, root_thread))
         stages["ROLE_PASS"] = all(stages[key] for key in
             ("SPAWN_ATTEMPT", "SPAWN_SUCCESS", "ROLE_SELECTED", "CHILD_COMPLETED"))
         if stages["ROLE_PASS"]:
             result["roles"][role] = "PASS"
-            result["confirmed_child_threads"][role] = info["child_thread_id"]
+            result["confirmed_child_threads"][role] = child_id
     ok = completed and exit_code == 0 and all(x == "PASS" for x in result["roles"].values())
     result["status"] = "PASS" if ok else "INCONCLUSIVE"
     result["reason"] = "All 4 exact-role child threads and completed replies verified" if ok else "Named-role parent/child/completion evidence incomplete"

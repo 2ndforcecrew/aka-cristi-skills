@@ -55,6 +55,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -455,6 +456,7 @@ def run(*, codex_home: Path | None = None, skills_root: Path | None = None,
     root = _resolve_skills_root(skills_root)
     codex_bin = resolve_codex_bin(codex_bin)
     started = _now()
+    run_started = time.monotonic()
     preflight = _preflight(home, root)
     skipped = {
         "status": "NOT_RUN",
@@ -466,6 +468,8 @@ def run(*, codex_home: Path | None = None, skills_root: Path | None = None,
             "status": "FAIL",
             "codex_bin": codex_bin,
             "probes": {"global_rules": skipped, "skills": skipped, "agents": skipped},
+            "probe_durations": {"global_rules": None, "skills": None, "agents": None},
+            "total_seconds": round(time.monotonic() - run_started, 3),
             "preflight": preflight,
             "invoked": False,
             "reason": "File preflight failed: " + "; ".join(preflight["problems"]),
@@ -482,12 +486,16 @@ def run(*, codex_home: Path | None = None, skills_root: Path | None = None,
         os.environ["AKA_CODEX_PROBE_HOME"] = str(home)
     try:
         probes = {}
+        durations = {"global_rules": None, "skills": None, "agents": None}
+        t0 = time.monotonic()
         try:
             probes["global_rules"] = run_global_rules(
                 codex_bin, timeout=budget_a, home=home)
         except Exception as exc:  # noqa: BLE001 - a probe must never crash the run
             probes["global_rules"] = {"status": "NOT_RUN", "invoked": False,
                                       "reason": f"Global-rules probe raised {type(exc).__name__}: {exc}"}
+        durations["global_rules"] = round(time.monotonic() - t0, 3)
+        t0 = time.monotonic()
         try:
             probes["skills"] = probe_skills_discovery(
                 codex_home=home, skills_root=root, codex_bin=codex_bin,
@@ -495,6 +503,8 @@ def run(*, codex_home: Path | None = None, skills_root: Path | None = None,
         except Exception as exc:  # noqa: BLE001 - a probe must never crash the run
             probes["skills"] = {"status": "NOT_RUN", "invoked": False,
                                 "reason": f"Skills probe raised {type(exc).__name__}: {exc}"}
+        durations["skills"] = round(time.monotonic() - t0, 3)
+        t0 = time.monotonic()
         try:
             probes["agents"] = run_four_agents(
                 timeout=budget_c, codex_bin=codex_bin, codex_home=home,
@@ -502,6 +512,7 @@ def run(*, codex_home: Path | None = None, skills_root: Path | None = None,
         except Exception as exc:  # noqa: BLE001 - a probe must never crash the run
             probes["agents"] = {"status": "NOT_RUN", "invoked": False,
                                 "reason": f"Four-agents probe raised {type(exc).__name__}: {exc}"}
+        durations["agents"] = round(time.monotonic() - t0, 3)
     finally:
         if codex_home is not None:
             if previous_probe_home is None:
@@ -530,6 +541,8 @@ def run(*, codex_home: Path | None = None, skills_root: Path | None = None,
         "codex_bin": codex_bin,
         "probes": probes,
         "probe_statuses": statuses,
+        "probe_durations": durations,
+        "total_seconds": round(time.monotonic() - run_started, 3),
         "probe_budgets": {"global_rules": budget_a, "skills": budget_b, "agents": budget_c},
         "preflight": preflight,
         "invoked": invoked,
