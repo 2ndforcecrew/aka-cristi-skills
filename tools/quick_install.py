@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 from tools import chef_global_rules, codex_subagents, skill_installer
+from tools.prereq_check import check_all, check_python, format_guidance
 
 # Native skills shipped in skills/ (alphabetical).
 NATIVE_SKILLS = (
@@ -192,6 +193,24 @@ def _verify_command(*, codex_home, skills_root, codex_bin, timeout):
     return " ".join(parts)
 
 
+def _prereq_skip_block(report, *, codex_home, skills_root, codex_bin, timeout):
+    """Human-readable prereq-skip guidance, printed before the JSON.
+
+    探针注定 NOT_RUN（Codex 未装/未登录）时根本不调验证：文件已装好并
+    通过完整性校验，缺的只是运行时证明。给安装/登录指引 + 单独重跑
+    验证的命令，不要重装。
+    """
+    command = _verify_command(codex_home=codex_home, skills_root=skills_root,
+                              codex_bin=codex_bin, timeout=timeout)
+    lines = [
+        "文件已装好并通过完整性校验，但前置条件不满足，已跳过运行时验证：",
+        format_guidance(report),
+        "文件保留在原处，不要重装。按上面指引装好 Codex 并登录后，单独跑验证：",
+        command,
+    ]
+    return "\n".join(line for line in lines if line)
+
+
 def _human_verdict_block(runtime, *, codex_home, skills_root, codex_bin, timeout):
     """Human-readable FAIL/NOT_RUN guidance, printed before the JSON.
 
@@ -268,6 +287,9 @@ def main(argv=None):
     p.add_argument("--no-verify-runtime", action="store_true",
                    help="跳过安装后运行时验证；仅用于 CI 或不想消耗模型额度的场景；"
                         "跳过时结果里 runtime_verification.status == 'NOT_RUN'")
+    p.add_argument("--skip-prereq-check", action="store_true",
+                   help="跳过 Git/Codex/登录前置检测，直接跑运行时验证（探针仍会"
+                        "返回 NOT_RUN）；不跳过 Python >= 3.11 的硬性要求")
     p.add_argument("--runtime-timeout", type=int, default=900,
                    help="三支运行时探针的总超时秒数（默认 900；全局规则约 150s、"
                         "skill 发现约 150s、四角色约 600s）")
@@ -298,6 +320,36 @@ def main(argv=None):
         return 0 if result["status"] in ("PREVIEW", "ACL_VERIFIED", "ACL_ROLLED_BACK") else 1
     if args.acl_skill or args.acl_journal:
         p.error("ACL options require --windows-acl")
+    # 前置条件检测：解析参数后、任何 execute() 调用前。--windows-acl 分支
+    # 在检测之前直接返回，ACL 模式不跑前置检测。
+    # Python < 3.11 是硬失败（安装器自身运行要求，--skip-prereq-check
+    # 也不能绕过）；预览模式同样硬失败。
+    python_check = check_python()
+    if not python_check.ok:
+        print(f"前置条件不满足：{python_check.detail}。{python_check.guidance}",
+              file=sys.stderr, flush=True)
+        print(json.dumps({
+            "status": "PREREQ_FAILED",
+            "runtime_verification": {"status": "NOT_RUN",
+                                     "reason": "Python < 3.11"},
+            "runtime_status": "NOT_RUN",
+            "prereq": {"python": python_check.to_dict(),
+                       "git": None, "codex": None, "login": None,
+                       "can_run_runtime": False, "hard_fail": True,
+                       "warnings": []},
+        }, indent=2, ensure_ascii=True))
+        return 2
+    prereq = None
+    prereq_dict = None
+    if not args.skip_prereq_check:
+        # 只查一次并保存结果：安装只需数秒，登录状态不会在此期间变化，
+        # 验证前不再重查。
+        prereq = check_all(args.codex_bin or "codex")
+        prereq_dict = prereq.to_dict()
+        # 警告以纯文本行打印在 JSON 之前（测试的 _parse_json_objects
+        # 会跳过纯文本行）。
+        for warning in prereq.warnings:
+            print(f"提示：{warning}", flush=True)
     try:
         if args.interactive:
             preview = execute(codex_home=args.codex_home, skills_root=args.skills_root)
@@ -327,12 +379,14 @@ def main(argv=None):
             # 预览模式：没装东西，验证无意义。
             result["runtime_verification"] = {"status": "NOT_RUN", "reason": "预览模式，未安装"}
             result["runtime_status"] = "NOT_RUN"
+            result["prereq"] = prereq_dict
             print(json.dumps(result, indent=2, ensure_ascii=True))
             return 0
         if result["status"] == "FAIL":
             # 安装失败：验证根本没跑。
             result["runtime_verification"] = {"status": "NOT_RUN", "reason": "安装失败，运行时验证未运行"}
             result["runtime_status"] = "NOT_RUN"
+            result["prereq"] = prereq_dict
             print(json.dumps(result, indent=2, ensure_ascii=True))
             return 1
         # FILES_VERIFIED：默认自动跑验证（execute() 本身不调验证）。
@@ -342,8 +396,33 @@ def main(argv=None):
                 "reason": "用户显式跳过运行时验证（--no-verify-runtime），未调用模型",
             }
             result["runtime_status"] = "NOT_RUN"
+            result["prereq"] = prereq_dict
             print(json.dumps(result, indent=2, ensure_ascii=True))
             return 0
+        # 前置检测判定探针注定 NOT_RUN（Codex 未装/未登录）时不调用验证，
+        # 不白白消耗模型调用与时间。--skip-prereq-check 时直接调验证。
+        if prereq is not None and not prereq.can_run_runtime:
+            if prereq.codex.status == "MISSING":
+                cause = "未找到 Codex CLI"
+            elif prereq.codex.status == "UNKNOWN":
+                cause = "Codex 状态不明"
+            else:
+                cause = "Codex 未登录"
+            result["runtime_verification"] = {
+                "status": "NOT_RUN",
+                "invoked": False,
+                "reason": f"前置检测：{cause}，已跳过运行时验证",
+                "prereq_skipped": True,
+            }
+            result["runtime_status"] = "NOT_RUN"
+            result["prereq"] = prereq_dict
+            print(_prereq_skip_block(prereq, codex_home=args.codex_home,
+                                     skills_root=args.skills_root,
+                                     codex_bin=args.codex_bin,
+                                     timeout=args.runtime_timeout), flush=True)
+            print(json.dumps(result, indent=2, ensure_ascii=True))
+            # 沿用现有 NOT_RUN=2 的契约，不误报为 PASS。
+            return 2
         # --codex-bin 未显式给出时不透传该参数：run_runtime_verification
         # 的默认值就是 "codex"，保持默认调用形态不变（现有测试按此断言）。
         verify_kwargs = {"codex_home": args.codex_home,
@@ -354,6 +433,7 @@ def main(argv=None):
         runtime = run_runtime_verification(**verify_kwargs)
         result["runtime_verification"] = runtime
         result["runtime_status"] = runtime["status"]
+        result["prereq"] = prereq_dict
         if runtime["status"] in ("FAIL", "NOT_RUN"):
             # Human-readable guidance first (the test harness skips plain
             # text lines when parsing the JSON below); the JSON stays the
@@ -374,7 +454,8 @@ def main(argv=None):
                           "message": "安装中止，请检查配置与文件冲突；不会强制覆盖。",
                           "runtime_verification": {"status": "NOT_RUN",
                                                    "reason": "安装失败，运行时验证未运行"},
-                          "runtime_status": "NOT_RUN"},
+                          "runtime_status": "NOT_RUN",
+                          "prereq": prereq_dict},
                          ensure_ascii=True))
         return 1
 
