@@ -102,6 +102,66 @@ jobs:
           PY
           echo "MACOS_ISOLATED_FILE_INSTALL_PASS (hosted runner; not signed-in Mac mini acceptance)"
 
+      - name: Windows clean isolated CHEF file installation and verification (no live activation)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $fixture = Join-Path $env:RUNNER_TEMP ('chef-clean-windows-' + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $fixture | Out-Null
+          $homeDir = Join-Path $fixture 'home'
+          $codexHome = Join-Path $fixture 'codex'
+          $skillsRoot = Join-Path $fixture 'skills'
+          New-Item -ItemType Directory -Path $homeDir | Out-Null
+          $env:USERPROFILE = $homeDir
+          $env:HOME = $homeDir
+          Write-Host "Windows clean-install candidate: $(git rev-parse HEAD)"
+          Write-Host "Windows: $([System.Environment]::OSVersion.VersionString)"
+          python --version
+          if (Test-Path $codexHome) { throw 'CODEX_HOME already exists before install' }
+          if (Test-Path $skillsRoot) { throw 'Skills root already exists before install' }
+          python -m tools.quick_install --codex-home "$codexHome" --skills-root "$skillsRoot" > (Join-Path $fixture 'preview.json')
+          if ($LASTEXITCODE -ne 0) { throw 'Preview run failed' }
+          $preview = Get-Content (Join-Path $fixture 'preview.json') -Raw | ConvertFrom-Json
+          if ($preview.status -ne 'PREVIEW' -or $preview.applied -ne $false) { throw "Preview report unexpected: $($preview.status)" }
+          if (Test-Path $codexHome) { throw 'Preview wrote CODEX_HOME' }
+          if (Test-Path $skillsRoot) { throw 'Preview wrote skills root' }
+          python -m tools.quick_install --apply --no-verify-runtime --codex-home "$codexHome" --skills-root "$skillsRoot" > (Join-Path $fixture 'install.json')
+          if ($LASTEXITCODE -ne 0) { throw 'Install run failed' }
+          python -m tools.quick_install --apply --no-verify-runtime --codex-home "$codexHome" --skills-root "$skillsRoot" > (Join-Path $fixture 'reinstall.json')
+          if ($LASTEXITCODE -ne 0) { throw 'Reinstall run failed' }
+          $validateLines = @(
+            'import json',
+            'import sys',
+            'from pathlib import Path',
+            'from tools.quick_install import SKILLS',
+            'root = Path(sys.argv[1])',
+            'for name in ("install", "reinstall"):',
+            '    report = json.loads((root / (name + ".json")).read_text(encoding="utf-8"))',
+            '    assert report["status"] == "FILES_VERIFIED", report["status"]',
+            '    assert report["rules"] == "PASS"',
+            '    assert len(SKILLS) == 34 and set(report["skills"]) == set(SKILLS)',
+            '    assert all(v == "PASS" for v in report["skills"].values())',
+            '    assert len(report["roles"]) == 4 and all(v == "PASS" for v in report["roles"].values())',
+            '    assert report["agent_activation"] == "NOT_RUN"',
+            '    assert report["runtime_verification"]["status"] == "NOT_RUN"',
+            '    assert report["runtime_status"] == "NOT_RUN"',
+            '    print(name + ": FILES_VERIFIED, 34/34 skills, 4/4 roles, global rules PASS, activation NOT_RUN, runtime verification skipped (--no-verify-runtime)")',
+            'assert (root / "codex" / "AGENTS.md").is_file()',
+            'for role in ("research", "coding", "qa", "automation"):',
+            '    assert (root / "codex" / "agents" / (role + ".toml")).is_file()',
+            'for skill in SKILLS:',
+            '    assert (root / "skills" / skill / "SKILL.md").is_file()'
+          )
+          $validatePath = Join-Path $fixture 'validate.py'
+          $validateLines | Set-Content -Path $validatePath -Encoding utf8
+          # The validator lives in the fixture temp dir, so sys.path[0] is not
+          # the repo; PYTHONPATH makes `tools.quick_install` importable.
+          $env:PYTHONPATH = (Get-Location).Path
+          python $validatePath "$fixture"
+          if ($LASTEXITCODE -ne 0) { throw 'Windows isolated file install validation failed' }
+          Write-Host 'WINDOWS_ISOLATED_FILE_INSTALL_PASS (hosted runner; not signed-in Windows acceptance; runtime verification skipped via --no-verify-runtime)'
+
       - name: Compile Python modules
         run: python -m compileall -q tools tests
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
