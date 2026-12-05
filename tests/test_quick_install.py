@@ -426,7 +426,11 @@ class QuickInstallTests(unittest.TestCase):
         """非 mock 前置检测（repair 第 1 轮补缺口）：--codex-home 指向
         空目录时，登录检测看的是该隔离 home（无 auth），不是默认环境
         （本机默认环境已登录）。不 mock check_all，只 mock
-        run_runtime_verification；探针必须不被调用，exit 2。"""
+        run_runtime_verification；探针必须不被调用，exit 2。无 codex
+        的环境（CI）下跳过，不是失败。"""
+        from tools.prereq_check import resolve_codex_bin
+        if resolve_codex_bin("codex") is None:
+            self.skipTest("本机无 codex binary")
         with tempfile.TemporaryDirectory() as d:
             home, skills = Path(d).resolve() / "codex", Path(d).resolve() / "skills"
             with patch(VERIFY_PATCH) as probe:

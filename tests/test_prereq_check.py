@@ -179,8 +179,12 @@ class CheckAllTests(unittest.TestCase):
         mock_run.side_effect = fake_run
 
     def test_all_present_can_run_runtime(self):
+        # resolve_codex_bin 直接扫 PATH（不用 shutil.which），必须 mock 它
+        # 这一层；shutil.which 的 mock 只覆盖 check_git。
         with patch("tools.prereq_check.shutil.which",
                    side_effect=lambda name: f"/usr/bin/{name}"), \
+             patch("tools.prereq_check.resolve_codex_bin",
+                   return_value="/usr/bin/codex"), \
              patch("tools.prereq_check.subprocess.run") as run:
             self._all_ok(run)
             report = check_all()
@@ -201,6 +205,8 @@ class CheckAllTests(unittest.TestCase):
             return proc
         with patch("tools.prereq_check.shutil.which",
                    side_effect=lambda name: f"/usr/bin/{name}"), \
+             patch("tools.prereq_check.resolve_codex_bin",
+                   return_value="/usr/bin/codex"), \
              patch("tools.prereq_check.subprocess.run", side_effect=fake_run):
             report = check_all()
         self.assertEqual(report.login.status, "UNKNOWN")
@@ -230,7 +236,11 @@ class GuidanceTests(unittest.TestCase):
             report = check_all()
         text = format_guidance(report)
         self.assertIn("未找到 Codex CLI", text)
-        self.assertIn("https://chatgpt.com/codex/install.sh", text)
+        # win32 指引只有 install.ps1，没有 install.sh；按实际指引断言。
+        if sys.platform == "win32":
+            self.assertIn("install.ps1", text)
+        else:
+            self.assertIn("https://chatgpt.com/codex/install.sh", text)
 
     def test_platform_guidance_branches(self):
         darwin = platform_guidance("darwin", "codex")
