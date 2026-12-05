@@ -499,6 +499,13 @@ Vendored skills（25 个）与原生 9 个走同一安装器，落盘路径与�
 
 看到 `runtime_status: PASS` 即表示 Codex 已能读到规则、skill 和角色。`FILES_VERIFIED` 只代表文件装好，不代表真能用。
 
+#### If automatic verification did not run (`runtime_status: NOT_RUN`)
+
+If you see `runtime_status: NOT_RUN` after installation, it usually means Codex is not logged in — the prerequisite check reports `login: NOT_LOGGED_IN`. The files are already installed (`FILES_VERIFIED`); no reinstall is needed, just log in and re-run verification once:
+
+1. Log in to Codex: run `codex login` (browser OAuth); without a browser / on a remote machine, use `codex login --device-auth`; check with `codex login status` (exit code 0 means logged in).
+2. After logging in, re-run verification on its own (see below; on Windows use `py -3` instead of `python3`).
+
 单独重跑验证（安装后补验／排障用，正常安装不需要跑）：
 
 ~~~bash
