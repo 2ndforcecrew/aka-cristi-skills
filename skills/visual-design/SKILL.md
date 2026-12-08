@@ -195,7 +195,7 @@ Analyze each supplied design reference according to its distinctive visual value
 | "It looks good; the hard checks can wait." | Hard checks run first. A beautiful artifact that fails contrast or keyboard navigation fails. |
 | "One screenshot proves it works." | Inspect at thumbnail and full size, on a narrow screen, with real interactions and reduced motion. One view is not verification. |
 | "The reference style is the design." | Extract principles; never copy a distinctive layout or copyrighted imagery. A reference is inspiration, not a template. |
-| "Field validation is paperwork; the poster looked fine." | V0.1 is NOT FIELD-VALIDATED until three varied briefs pass with side-by-side comparison and an independent reviewer. A web case proves nothing about illustration or motion. |
+| "Field validation is paperwork; the poster looked fine." | For the separately tracked AKA.CRISTI V0.1 project evaluation, do not claim field validation until three varied briefs pass with side-by-side comparison and an independent reviewer. This is a project evidence milestone, not a prerequisite for ordinary users to use the Skill. A web case proves nothing about illustration or motion. |
 
 ## Red Flags
 
