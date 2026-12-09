@@ -35,6 +35,28 @@ def _read_marker(marker):
     return rows
 
 
+def _read_cmdline(pid):
+    """Process command line for *pid* as a space-joined string.
+
+    Prefers /proc/<pid>/cmdline (Linux): it carries the full argv,
+    while `ps -o args=` truncates long command lines -- with the
+    venv interpreter path the tagged token falls past the cut and
+    the pytest run fails (the system-Python unittest run passed only
+    because its interpreter path is shorter). Falls back to `ps`
+    on POSIX without /proc (e.g. macOS).
+    """
+    proc_path = Path("/proc") / str(pid) / "cmdline"
+    try:
+        raw = proc_path.read_bytes()
+    except OSError:
+        out = subprocess.run(
+            ["ps", "-p", str(pid), "-o", "args="],
+            capture_output=True, timeout=10,
+            stdin=subprocess.DEVNULL)
+        return out.stdout.decode("utf-8", errors="replace")
+    return raw.replace(b"\x00", b" ").decode("utf-8", errors="replace")
+
+
 def _wait_for_rows(marker, count, timeout=15.0):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -89,12 +111,7 @@ class SyntheticDescendantTests(unittest.TestCase):
                 pids = [row["pid"] for row in rows]
                 if os.name == "posix":
                     # The tagged token is visible in the command line.
-                    out = subprocess.run(
-                        ["ps", "-p", str(proc.pid), "-o", "args="],
-                        capture_output=True, timeout=10,
-                        stdin=subprocess.DEVNULL)
-                    self.assertIn(
-                        token, out.stdout.decode("utf-8", errors="replace"))
+                    self.assertIn(token, _read_cmdline(proc.pid))
                     # All three are alive while sleeping.
                     for pid in pids:
                         os.kill(pid, 0)
