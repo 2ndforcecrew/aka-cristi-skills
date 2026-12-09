@@ -123,6 +123,70 @@ class TransactionTests(unittest.TestCase):
         with self.assertRaises((txn.TransactionError, ValueError)):
             txn.preview(REPO, link / "nested", self.skills)
 
+    def test_snapshot_symlink_dir_inside_scope_refused(self):
+        # S2: the _snapshot fast path relies on a symlinked directory
+        # inside a scope being yielded as its own entry (rglob never
+        # descends into it), so the entry's own lstat must refuse it.
+        # A directory symlink must therefore still raise, exactly as
+        # the old full _safe() parent walk did. Tested on _snapshot
+        # directly: preview() would refuse earlier with
+        # conflict_unmanaged for any pre-existing skill content.
+        target = self.root / "outside"
+        target.mkdir()
+        (target / "SKILL.md").write_text("outside", encoding="utf-8")
+        skill = self.skills / "chef-orchestrator"
+        skill.mkdir(parents=True)
+        link = skill / "linked-dir"
+        try:
+            link.symlink_to(target, target_is_directory=True)
+        except OSError:
+            self.skipTest("symlinks unavailable")
+        roots = txn._roots(self.home, self.skills)
+        roots["names"] = txn._names(txn.SKILLS)
+        with self.assertRaises(txn.TransactionError):
+            txn._snapshot(roots)
+
+    def test_snapshot_symlink_file_inside_scope_refused(self):
+        # S2: same guard for a symlinked file inside a scope.
+        target = self.root / "outside.txt"
+        target.write_text("outside", encoding="utf-8")
+        skill = self.skills / "chef-orchestrator"
+        skill.mkdir(parents=True)
+        link = skill / "linked.md"
+        try:
+            link.symlink_to(target)
+        except OSError:
+            self.skipTest("symlinks unavailable")
+        roots = txn._roots(self.home, self.skills)
+        roots["names"] = txn._names(txn.SKILLS)
+        with self.assertRaises(txn.TransactionError):
+            txn._snapshot(roots)
+
+    def test_snapshot_fast_path_matches_reference(self):
+        # S2: the fast path (_snapshot_entry with _scope_root +
+        # string-sliced keys) must return byte-identical snapshot
+        # dicts to the reference computation (full _safe() per entry
+        # + _key()), on a representative installed tree.
+        result = txn.install(self.preview(), consent=True)
+        self.assertEqual(result["status"], "FILES_VERIFIED")
+        roots = txn._roots(self.home, self.skills)
+        roots["names"] = txn._names(txn.SKILLS)
+        fast = txn._snapshot(roots)
+        import itertools
+        reference = {}
+        stages = (path for parent, prefix in txn._config_stage_parents(roots)
+                  for path in txn._safe(parent).glob(prefix + "*")
+                  if txn._is_config_stage(path, roots))
+        for scope in itertools.chain(txn._scopes(roots), stages):
+            if not scope.exists():
+                continue
+            paths = [scope] + (list(scope.rglob("*"))
+                               if scope.is_dir() else [])
+            for path in paths:
+                entry, _size = txn._snapshot_entry(path)
+                reference[txn._key(path, roots)] = entry
+        self.assertEqual(fast, reference)
+
     def test_rollback_preserves_preexisting_empty_managed_directories(self):
         original = self.home / ".aka-chef-backups" / "empty-original"
         original.mkdir(parents=True)
