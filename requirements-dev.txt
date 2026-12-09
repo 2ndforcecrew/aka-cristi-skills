@@ -11,3 +11,8 @@ pydantic>=2.11,<2.12
 # level, so the suite cannot even be collected without it. Pinned to the
 # version verified in the dev venv (~/workspace/venvs/aka-skills).
 hypothesis==6.170.35
+# Invariant proofs (tests/test_invariants_z3.py) import z3 at module
+# level, so the suite cannot even be collected without it. Pinned to the
+# version verified in the dev venv (~/workspace/venvs/aka-skills);
+# the Z3 library reports 5.5.0, which pip normalizes to 5.5.0.0.
+z3-solver==5.5.0
