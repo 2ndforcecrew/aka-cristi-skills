@@ -510,7 +510,9 @@ python3 -m tools.quick_install --apply --no-verify-runtime
 
 ## 06 / DOCUMENTATION — 深入了解
 
-[完整产品参考](PRODUCT_REFERENCE.md) · [全部功能手册](docs/FEATURE_CATALOG.md) · [项目路线图](ROADMAP.md) · [外部用户验收](docs/EXTERNAL_UAT.md) · [反馈问题](https://github.com/2ndforcecrew/aka-cristi-skills/issues)
+[完整产品参考](PRODUCT_REFERENCE.md) · [全部功能手册](docs/FEATURE_CATALOG.md) · [项目路线图](ROADMAP.md) · [外部用户验收](docs/EXTERNAL_UAT.md) · [Agent 工作记忆](AGENTS.md) · [反馈问题](https://github.com/2ndforcecrew/aka-cristi-skills/issues)
+
+根 AGENTS.md 是 Agent 的工作记忆摘要：协作方式、AKA.CRISTI Agent OS、Skills 仓库与安装、品牌与视觉设计、行业研究与产品方向。规范性规则仍在共享训练规则中。
 
 欢迎分享脱敏的复现步骤与验证证据。不要上传 API Key、Token、私人会话或客户数据。
 
