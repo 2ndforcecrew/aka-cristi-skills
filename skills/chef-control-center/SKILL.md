@@ -17,7 +17,7 @@ A user asks which Agent is working, what step it reached, why it failed, how lon
 
 1. Discover host capabilities and existing task logs. Do not assume Codex, a running daemon, cloud account or another Agent is connected.
 2. Record the real task/role/status transition with the bundled Python CLI if local execution is authorized and available; otherwise produce a structured handoff for the host's own logging system.
-3. Read task state using `python -m tools.chef_skill_events --db <private-db> list` from the repository checkout, or the installed Skill's `scripts/events.py` directly.
+3. Read task state using `python skills/chef-control-center/scripts/events.py --db <private-db> list` from the repository checkout, or the installed Skill's `scripts/events.py` directly.
 4. Report actual task IDs, actor names, stage, timestamps, elapsed time and evidence references. Never invent active workers or tests.
 5. On failure, diagnose and propose a bounded retry. Do not trigger retries solely because a task is BLOCKED. A retry requires a supported runtime, matching source revision, remaining attempts and explicit authorization for its effects.
 6. For paid calls, publication, external sharing, credential changes, destructive operations or production changes, request user approval before execution; store decision metadata only, not secrets.

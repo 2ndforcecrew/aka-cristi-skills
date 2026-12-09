@@ -486,7 +486,7 @@ class IndexFixtureTests(unittest.TestCase):
 class IndexFinalStateTests(unittest.TestCase):
     """Final-state gates for the generated index and routing table."""
 
-    def test_chef_routing_names_all_34_skills(self):
+    def test_chef_routing_names_all_35_skills(self):
         index = json.loads(INDEX_PATH.read_text(encoding="utf-8"))
         chef_text = (
             REPO_ROOT / "skills" / "chef-orchestrator" / "SKILL.md"
