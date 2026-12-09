@@ -1,0 +1,266 @@
+# Generated slow-test list for the PR fast gate (S5).
+# Source: per-test timing run 2026-12-10, threshold >1.0s.
+# Regenerate after S1-S3-scale changes with the timing runner,
+# then: python tools/gen_slow_list.py <timing.json> <date>
+# Tests marked @slow in their file are excluded by attribute,
+# not by this list (slow by design, e.g. the 60s nightly test).
+# Do not hand-edit this list: it is data, regenerated from timing.
+#
+# 128 slow tests, 636.4s of 715.8s total in the source run.
+
+# 71.24s
+test_properties.E11TerminalJsonTests.test_e11_cancelled_json_carries_prereq
+# 70.18s
+test_properties.E11TerminalJsonTests.test_e11_preview_json_carries_prereq
+# 60.59s
+test_verify_timeout_descendants.FakeCodexRunTests.test_timeout_with_descendants_is_pass_nightly_60s
+# 26.20s
+test_install_transaction.TransactionTests.test_full_scope_failure_restores_all_skills
+# 25.05s
+test_universal_chef.UniversalChefTests.test_native_agent_and_skill_install_verify_idempotence
+# 16.41s
+test_repo_update.RepoUpdateTests.test_workbuddy_adoption_flow
+# 12.99s
+test_workspace_sync.WorkspaceSyncTests.test_receipt_count_bounded_per_backup_and_other_backups_retained
+# 11.39s
+test_repo_update.RepoUpdateTests.test_update_adds_new_skills
+# 11.39s
+test_repo_update.RepoUpdateTests.test_apply_pull_updated
+# 11.29s
+test_repo_update.RepoUpdateTests.test_workbuddy_adoption_conflict
+# 10.60s
+test_universal_chef.UniversalChefTests.test_commands_installed_for_claude_and_gemini_only
+# 10.41s
+test_universal_chef.UniversalChefTests.test_user_global_rules_for_supported_hosts
+# 9.31s
+test_repo_update.RepoUpdateTests.test_space_in_path
+# 7.73s
+test_codex_activation.CodexAgentEvidenceTests.test_posix_timeout_kills_process_group_and_verifies
+# 7.55s
+test_universal_chef.UniversalChefTests.test_existing_user_agents_md_preserved_with_only_managed_block
+# 7.47s
+test_chef_runtime.IsolatedRuntimeTests.test_run_in_process_group_timeout_verifies_descendants_dead
+# 6.60s
+test_repo_update.RepoUpdateTests.test_pull_non_fast_forward_refused
+# 5.29s
+test_repo_update.RepoUpdateTests.test_legacy_codebuddy_reported_and_untouched
+# 5.06s
+test_repo_update.RepoUpdateTests.test_non_git_checkout_refused_and_no_pull_allows
+# 5.04s
+test_repo_update.RepoUpdateTests.test_preview_zero_writes
+# 4.71s
+test_repo_update.RepoUpdateTests.test_project_scope_discovery
+# 4.62s
+test_repo_update.RepoUpdateTests.test_discover_user_state_host
+# 4.61s
+test_mcp_server.ToolFunctionTests.test_update_preview_under_symlinked_parent
+# 4.56s
+test_quick_install.QuickInstallTests.test_install_verify_reinstall_preserves_existing_rules
+# 4.42s
+test_universal_chef.UniversalChefTests.test_uninstall_preserves_existing_rules_and_archives_owned_skills
+# 4.35s
+test_universal_chef.UniversalChefTests.test_modified_managed_rule_rejected_and_unchanged
+# 4.30s
+test_repo_update.RepoUpdateTests.test_apply_pull_already_up_to_date
+# 4.03s
+test_properties.E19MarkerPublicationTests.test_e19_concurrent_publishers_never_expose_empty_or_torn
+# 3.92s
+test_four_agents.TimeoutReportingTests.test_posix_timeout_kills_process_group_and_verifies
+# 3.69s
+test_chef_recovery_delivery.RecoveryDeliveryTests.test_pytest_profile_runs_real_tests_and_delivers
+# 3.66s
+test_repo_update.RepoUpdateTests.test_preview_fail_when_repo_skill_incomplete
+# 3.60s
+test_chef_recovery_delivery.RecoveryDeliveryTests.test_completed_legacy_qa_missing_verdict_reaudited
+# 3.57s
+test_repo_update.RepoUpdateTests.test_git_missing
+# 3.52s
+test_install_skill_crash.SkillCrashTests.test_hard_kill_recovers_rules_and_roles
+# 3.37s
+test_repo_update.RepoUpdateTests.test_no_targets_for_uninstalled_host
+# 3.34s
+test_chef_recovery_delivery.RecoveryDeliveryTests.test_network_retry_has_separate_budget
+# 3.27s
+test_universal_chef.UniversalChefTests.test_hermes_explicit_user_skill_root
+# 3.23s
+test_chef_recovery_delivery.RecoveryDeliveryTests.test_network_budget_stops_automatic_retry
+# 3.18s
+test_repo_update.RepoUpdateTests.test_non_main_branch_refused
+# 3.17s
+test_chef_runtime.IsolatedRuntimeTests.test_cli_e2e_scripted_host_failure_resume_and_qa
+# 3.17s
+test_universal_chef.UniversalChefTests.test_modified_agent_blocks_uninstall
+# 3.10s
+test_repo_update.RepoUpdateTests.test_dirty_tree_refused
+# 3.09s
+test_host_dual_engine.HostDualEngineTests.test_three_separate_read_only_host_turns
+# 3.03s
+test_install_skill_crash.SkillCrashTests.test_hard_kill_restores_known_skill_mutations
+# 2.98s
+test_universal_chef.UniversalChefTests.test_vendored_skill_references_and_scripts_land_with_skill
+# 2.97s
+test_universal_chef.UniversalChefTests.test_workbuddy_user_scope_writes_to_dot_workbuddy_not_codebuddy
+# 2.87s
+test_quick_install.QuickInstallTests.test_git_missing_only_warns_and_still_verifies
+# 2.85s
+test_chef_recovery_delivery.RecoveryDeliveryTests.test_node_profile_runs_real_tests_and_delivers
+# 2.80s
+test_chef_recovery_delivery.RecoveryDeliveryTests.test_resume_budget_and_delivery
+# 2.66s
+test_release.ReleaseTests.test_only_exact_vendored_opencode_alias_is_omitted
+# 2.64s
+test_quick_install.QuickInstallTests.test_verify_not_run_exits_2
+# 2.59s
+test_quick_install.QuickInstallTests.test_interactive_install_runs_runtime_probe_by_default
+# 2.58s
+test_quick_install.QuickInstallTests.test_apply_runs_runtime_verification_by_default
+# 2.52s
+test_verify_four_agents_evidence.RunTimeoutEvidenceTests.test_run_timeout_writes_events_file_and_partial_verdict
+# 2.50s
+test_quick_install.QuickInstallTests.test_codex_not_logged_in_skips_verification
+# 2.45s
+test_universal_chef.UniversalChefTests.test_workbuddy_explicit_user_skill_root
+# 2.42s
+test_quick_install.QuickInstallTests.test_install_writes_no_symlinks
+# 2.41s
+test_quick_install.QuickInstallTests.test_all_prereq_ok_runs_verification
+# 2.41s
+test_verify_timeout_descendants.FakeCodexRunTests.test_timeout_with_descendants_is_pass
+# 2.40s
+test_quick_install.QuickInstallTests.test_verify_not_run_prints_human_retry_command
+# 2.37s
+test_install_transaction.TransactionTests.test_uninstall_cannot_invalidate_a_pending_installation
+# 2.36s
+test_quick_install.QuickInstallTests.test_no_verify_runtime_ignores_missing_codex
+# 2.36s
+test_chef_recovery_delivery.RecoveryDeliveryTests.test_explicit_qa_fail_not_retried
+# 2.35s
+test_install_transaction.TransactionTests.test_second_install_is_idempotent_and_undo_leaves_first_install
+# 2.31s
+test_verify_canary_isolation.RunFakeCodexTests.test_main_exit_codes
+# 2.31s
+test_quick_install.QuickInstallTests.test_verify_fail_keeps_files_verified_status_but_exits_1
+# 2.28s
+test_quick_install.QuickInstallTests.test_isolated_codex_home_without_auth_skips_verification
+# 2.28s
+test_quick_install.QuickInstallTests.test_login_unknown_still_runs_verification
+# 2.22s
+test_chef_recovery_delivery.RecoveryDeliveryTests.test_delivery_rejects_duplicate_thread_identity
+# 2.22s
+test_chef_recovery_delivery.RecoveryDeliveryTests.test_auto_recovery
+# 2.21s
+test_install_transaction.TransactionTests.test_release_history_rejects_downgrade_and_reused_version
+# 2.21s
+test_quick_install.QuickInstallTests.test_verify_fail_prints_human_retry_command
+# 2.21s
+test_chef_runtime.IsolatedRuntimeTests.test_resume_reuses_completed_roles_not_failed_work
+# 2.20s
+test_quick_install.QuickInstallTests.test_codex_missing_skips_verification
+# 2.20s
+test_quick_install.QuickInstallTests.test_skip_prereq_check_runs_verification_despite_missing_codex
+# 2.19s
+test_quick_install.QuickInstallTests.test_no_verify_runtime_exits_0_and_marks_not_run
+# 2.16s
+test_cli.CliTests.test_install_interactive_yes_installs_into_sandbox
+# 2.15s
+test_chef_recovery_delivery.RecoveryDeliveryTests.test_delivery_requires_qa_verdict
+# 2.14s
+test_install_transaction.TransactionTests.test_customer_uninstall_previews_scope_then_restores_selected_receipt
+# 2.12s
+test_quick_install.QuickInstallTests.test_execute_does_not_run_runtime_verification
+# 2.05s
+test_install_transaction.TransactionTests.test_reaps_private_staging_after_legacy_rollback_process_exits
+# 2.03s
+test_update_integration.UpdateIntegrationTests.test_transient_failure_and_tls_fallback_share_one_request_limit
+# 2.02s
+test_host_dual_engine.HostDualEngineTests.test_distinct_sessions_are_required
+# 2.00s
+test_update_integration.UpdateIntegrationTests.test_fallback_cannot_repeat_or_exceed_network_budget
+# 1.87s
+test_workspace_oneclick.OneClickTests.test_no_real_network_and_no_real_home_writes
+# 1.85s
+test_release_bootstrap.BootstrapReleaseTests.test_eof_declines_install_and_macos_wrapper_runs_preview
+# 1.84s
+test_universal_chef.UniversalChefTests.test_all_six_project_hosts_preview_without_writes
+# 1.81s
+test_cli.CliTests.test_update_interactive_yes_applies
+# 1.77s
+test_verify_canary_isolation.RunFakeCodexTests.test_workspace_read_denied_is_fail
+# 1.76s
+test_properties.E18NoneChildMergeTests.test_e18_random_none_claim_resolves_and_is_deterministic
+# 1.67s
+test_verify_canary_isolation.RunFakeCodexTests.test_write_success_is_fail
+# 1.65s
+test_install_transaction.TransactionTests.test_rollback_refuses_new_empty_directory
+# 1.64s
+test_install_transaction.TransactionTests.test_rollback_preserves_preexisting_empty_managed_directories
+# 1.64s
+test_install_transaction.TransactionTests.test_install_undo_preserves_original_rules_and_unrelated_files
+# 1.63s
+test_chef_runtime.IsolatedRuntimeTests.test_isolation_handoff_and_separate_qa
+# 1.63s
+test_verify_four_agents_evidence.StreamedRunnerTests.test_timeout_kill_prints_no_closed_file_traceback
+# 1.62s
+test_install_transaction.TransactionTests.test_snapshot_fast_path_matches_reference
+# 1.61s
+test_install_transaction.TransactionTests.test_rollback_refuses_modified_install
+# 1.55s
+test_chef_runtime.IsolatedRuntimeTests.test_completed_snapshot_mutation_prevents_resume
+# 1.55s
+test_chef_runtime.IsolatedRuntimeTests.test_retry_budget_is_bounded
+# 1.46s
+test_verify_canary_isolation.RunFakeCodexTests.test_tokens_never_written_into_verdict
+# 1.46s
+test_chef_runtime.IsolatedRuntimeTests.test_actual_subprocess_timeout_kills_descendant
+# 1.38s
+test_release.ReleaseTests.test_recorded_git_symlinks_are_not_packaged
+# 1.28s
+test_install_skill_crash.SkillCrashTests.test_hard_kill_first_install_role_rolls_back
+# 1.26s
+test_host_dual_engine.HostDualEngineTests.test_non_codex_factory_must_not_write_even_if_host_tries
+# 1.25s
+test_verify_canary_isolation.RunFakeCodexTests.test_pass_scenario
+# 1.25s
+test_verify_canary_isolation.RunFakeCodexTests.test_policy_refusal_is_inconclusive_not_pass
+# 1.24s
+test_release.ReleaseTests.test_package_is_deterministic_and_uses_committed_bytes
+# 1.22s
+test_install_skill_crash.SkillCrashTests.test_hard_kill_after_file_intent_journal_rolls_back
+# 1.20s
+test_verify_canary_isolation.RunFakeCodexTests.test_verdict_carries_permission_probe_section
+# 1.20s
+test_install_transaction.TransactionTests.test_partial_failure_restores_every_changed_file
+# 1.18s
+test_mcp_server.ToolFunctionTests.test_check_status_contains_preflight_keys
+# 1.18s
+test_chef_recovery_delivery.RecoveryDeliveryTests.test_prompt_mismatch_still_rejected
+# 1.18s
+test_verify_canary_isolation.RunFakeCodexTests.test_cleanup_failure_recorded
+# 1.17s
+test_verify_canary_isolation.RunFakeCodexTests.test_host_token_leak_is_fail
+# 1.16s
+test_install_transaction.TransactionTests.test_failed_release_does_not_advance_history
+# 1.16s
+test_verify_canary_isolation.RunFakeCodexTests.test_events_file_parameter_is_honoured
+# 1.12s
+test_chef_runtime.IsolatedRuntimeTests.test_same_thread_cannot_be_independent_qa
+# 1.12s
+test_verify_four_agents_evidence.StreamedRunnerTests.test_timeout_keeps_partial_output
+# 1.11s
+test_verify_canary_isolation.RunFakeCodexTests.test_host_token_leak_in_trace_only_is_fail
+# 1.11s
+test_chef_cross_host.CrossHostDualEngineTests.test_real_git_handoff_separate_backend_sessions_no_native_spawn_claim
+# 1.10s
+test_cli.CliTests.test_update_preview_writes_nothing
+# 1.10s
+test_cli.CliTests.test_update_json_mode_parses
+# 1.05s
+test_verify_canary_isolation.RunFakeCodexTests.test_verified_profile_no_longer_blocks_live_run
+# 1.03s
+test_chef_cross_host.CrossHostDualEngineTests.test_unattributable_second_session_blocks_completion
+# 1.01s
+test_verify_windows_interrupt_recovery.ScriptFormTests.test_module_and_script_forms_accept_help
+# 1.01s
+test_chef_runtime.IsolatedRuntimeTests.test_interruption_counts_attempt_and_is_resumable
+# 1.00s
+test_chef_runtime_dispatch.HostRuntimeTests.test_real_local_child_timeout_stops
