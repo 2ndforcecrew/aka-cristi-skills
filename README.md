@@ -325,7 +325,7 @@ Visual Design Skill 提供视觉设计全流程方法、QA 与设计参考案例
 | 能力 | 做什么 | 状态 |
 | :--- | :--- | :--- |
 | **22 项共享训练规则 + 12 章全局工作规范** | CHEF 调度、审美、设计流程、交付验收；沟通、工程、AI 自动化、摄影、电商、安全、测试 | 随 CHEF Skill 分发；入口见 [共享训练规则](skills/chef-orchestrator/references/shared-training) |
-| **[Evals 框架](evals/run_evals.py)** | 结构 + 路由 44 条（格式标准 18 + 转换 26）+ index 覆盖，确定性检查、无 LLM、无联网 | 已实现，exit 0 |
+| **[Evals 框架](evals/run_evals.py)** | 结构 + 路由 53 条（格式标准 27 + 转换 26）+ index 覆盖，确定性检查、无 LLM、无联网 | 已实现，exit 0 |
 | **[Skill 格式标准](docs/skill-format.md)** | 10 节固定顺序 + SKILL.md / references / scripts / assets 目录结构 | 已实现；evals 强制执行 6 个核心节标题 |
 
 共享训练只讲工作方法，不含私人记忆、固定模板或模型权重。两份训练文档有部分主题重叠，不表示 34 项独立可执行功能。[22 项规则全文](shared-training/rules/TRAINING.md) · [12 章全局规范](shared-training/rules/GLOBAL_WORK_RULES.md) · [Agent 入口](shared-training/AGENTS.md) · [单向同步协议](shared-training/docs/SYNC_PROTOCOL.md)

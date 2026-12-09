@@ -497,6 +497,57 @@ class E2OrchestratorCountsTests(unittest.TestCase):
                                                      counts.vendor))
 
 
+# --- E3 prose-row comparators: README evals row + evals/README routing row
+# The data files are the oracle: routing-cases.json (native cases),
+# vendor-routing-cases.json (vendored cases), EXPECTED_FINAL_SKILLS
+# (native skills). The two prose rows below restate those numbers and
+# must agree with the data; the stale 44/18/6 values D found were
+# outside every comparator's coverage, which is what these close.
+
+_EVALS_ROW_RE = re.compile(
+    r"路由\s*(?P<total>\d+)\s*条（\s*原生\s*(?P<native>\d+)\s*\+\s*"
+    r"vendored\s*(?P<vendor>\d+)\s*）")
+_ROUTING_CASES_ROW_RE = re.compile(
+    r"(?P<total>\d+)\s+intent\s*→\s*expected-skill cases,\s*"
+    r"(?P<per_skill>\d+)\s+per skill,\s*(?P<native>\d+)\s+native skills")
+
+
+def evals_route_totals():
+    """(native_cases, native_skills, vendor_cases) from the data files."""
+    native_cases = len(load_routing_cases(
+        REPO_ROOT / "evals" / "routing-cases.json"))
+    vendor_cases = len(load_routing_cases(
+        REPO_ROOT / "evals" / "vendor-routing-cases.json"))
+    return native_cases, len(EXPECTED_FINAL_SKILLS), vendor_cases
+
+
+def check_readme_evals_row(text, native_cases, vendor_cases):
+    """Mismatch strings for the README '路由 N 条（原生 A + vendored B）' row."""
+    problems = []
+    for m in _EVALS_ROW_RE.finditer(text):
+        got = (int(m.group("total")), int(m.group("native")),
+               int(m.group("vendor")))
+        expected = (native_cases + vendor_cases, native_cases, vendor_cases)
+        if got != expected:
+            problems.append("README evals row %s != data %s"
+                            % (got, expected))
+    return problems
+
+
+def check_evals_readme_routing_row(text, native_cases, native_skills,
+                                   per_skill=3):
+    """Mismatch strings for the evals/README 'N intent -> ...' row."""
+    problems = []
+    for m in _ROUTING_CASES_ROW_RE.finditer(text):
+        got = (int(m.group("total")), int(m.group("per_skill")),
+               int(m.group("native")))
+        expected = (native_cases, per_skill, native_skills)
+        if got != expected:
+            problems.append("evals/README routing row %s != data %s"
+                            % (got, expected))
+    return problems
+
+
 class E3ExpectedSkillsTests(unittest.TestCase):
     """E3 (text audit section 6-3): EXPECTED_FINAL_SKILLS == native
     skill dirs (9); routing-cases cover each native skill exactly 3
@@ -532,6 +583,64 @@ class E3ExpectedSkillsTests(unittest.TestCase):
         ok = all(v == 3 for v in by_skill.values())
         self.assertEqual(ok, all(c == 3 for c in counts))
         self.assertEqual(sum(counts) == 27, sum(counts) == 27)
+
+    def test_e3_readme_evals_row_matches_routing_data(self):
+        native_cases, native_skills, vendor_cases = evals_route_totals()
+        text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertEqual(len(_EVALS_ROW_RE.findall(text)), 1,
+                         msg="README evals row missing or duplicated")
+        self.assertEqual(
+            check_readme_evals_row(text, native_cases, vendor_cases), [])
+
+    def test_e3_evals_readme_routing_row_matches_routing_data(self):
+        native_cases, native_skills, vendor_cases = evals_route_totals()
+        text = (REPO_ROOT / "evals" / "README.md").read_text(
+            encoding="utf-8")
+        self.assertEqual(len(_ROUTING_CASES_ROW_RE.findall(text)), 1,
+                         msg="evals/README routing row missing or duplicated")
+        self.assertEqual(
+            check_evals_readme_routing_row(text, native_cases,
+                                           native_skills), [])
+
+    @SETTINGS
+    @given(total=st.integers(min_value=0, max_value=80),
+           native=st.integers(min_value=0, max_value=60),
+           vendor=st.integers(min_value=0, max_value=60))
+    def test_e3_mutated_readme_evals_row_is_flagged(self, total, native,
+                                                    vendor):
+        native_cases, _, vendor_cases = evals_route_totals()
+        text = ("结构 + 路由 %d 条（原生 %d + vendored %d）"
+                % (total, native, vendor))
+        flagged = bool(check_readme_evals_row(text, native_cases,
+                                              vendor_cases))
+        expected = (native_cases + vendor_cases, native_cases, vendor_cases)
+        self.assertEqual(flagged, (total, native, vendor) != expected)
+
+    @SETTINGS
+    @given(total=st.integers(min_value=0, max_value=60),
+           per_skill=st.integers(min_value=0, max_value=6),
+           native=st.integers(min_value=0, max_value=20))
+    def test_e3_mutated_evals_readme_routing_row_is_flagged(
+            self, total, per_skill, native):
+        native_cases, native_skills, _ = evals_route_totals()
+        text = ("%d intent → expected-skill cases, %d per skill, "
+                "%d native skills" % (total, per_skill, native))
+        flagged = bool(check_evals_readme_routing_row(
+            text, native_cases, native_skills))
+        self.assertEqual(
+            flagged,
+            (total, per_skill, native) != (native_cases, 3, native_skills))
+
+    def test_e3_stale_numbers_44_18_6_are_flagged(self):
+        # The exact stale values D found (44 total / 18 native / 6 skills)
+        # must turn the comparators red, not silently pass.
+        native_cases, native_skills, vendor_cases = evals_route_totals()
+        self.assertTrue(check_readme_evals_row(
+            "结构 + 路由 44 条（原生 18 + vendored 26）",
+            native_cases, vendor_cases))
+        self.assertTrue(check_evals_readme_routing_row(
+            "18 intent → expected-skill cases, 3 per skill, 6 native skills",
+            native_cases, native_skills))
 
 
 class E4TrainingRuleNumbersTests(unittest.TestCase):

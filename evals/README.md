@@ -8,7 +8,7 @@ that in CI instead of by feel.
 
 | File | What it is |
 |---|---|
-| `evals/routing-cases.json` | 44 intent → expected-skill cases: 3 per format-standard skill (18) plus 1 per converted skill (26) |
+| `evals/routing-cases.json` | 53 intent → expected-skill cases: 3 per format-standard skill (27) plus 1 per converted skill (26) |
 | `evals/run_evals.py` | The runner (structure + routing + index coverage), also the CLI |
 | `tests/test_evals.py` | unittest wiring: fixture tests + final-state repo gates |
 
