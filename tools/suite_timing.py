@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(sys.argv[1])  # required: where to write the timing JSON
-sys.path.insert(0, ROOT)
+sys.path.insert(0, str(ROOT))
 
 
 class TimingResult(unittest.TestResult):

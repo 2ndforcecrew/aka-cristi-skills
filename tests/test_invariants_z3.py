@@ -78,10 +78,12 @@ def _range_set(n):
 # --- README (I10) count-claim extractors (Chinese forms) -----------------
 # C's comparator covers the English "<N> native skills" forms; the
 # README states the same counts in Chinese, so these live here.
-# NOTE: README.md:328 ("路由 44 条（原生 18 + vendored 26）") is
-# deliberately NOT extracted here -- it is stale (routing cases are
-# now 27 native + 26 vendored = 53, see tests/test_invariants.py
-# I14 note); asserting it would enshrine a wrong number.
+# NOTE: README.md:328 ("路由 53 条（原生 27 + vendored 26）") is
+# deliberately NOT extracted here -- it states the same routing
+# total the extractors below already cover from the README counts
+# table/prose (27 native + 26 vendored), so it is a second statement
+# of one claim, not a separate claim. (It used to read 44/18+26 and
+# was fixed by f2db28b; see tests/test_invariants.py I14 note.)
 _README_TABLE_RE = re.compile(
     r"\*\*(?P<total>\d+)\*\*\s*\|\s*\*\*(?P<installable>\d+)\*\*"
     r"（(?P<native>\d+) 原生 \+ (?P<vendored>\d+) vendored）")

@@ -18,9 +18,9 @@ not a placeholder -- see the notes):
     I12 ✓  TRAINING numbers 01..N (E4 fixed f2db28b; Z3 proof)
     I13 ✓  bundled copies byte-identical to canonical files
     I14 ✓  EXPECTED_FINAL_SKILLS == native set; routing cases 3/skill
-            (E3 fixed f2db28b) -- BUT two stale prose lines survive
-            (see the I14 note below); they are a C/E3 follow-up, not
-            part of this invariant's data-file claim.
+            (E3 fixed f2db28b, including the two prose lines named in
+            the I14 note below). The data-file claim is what this
+            invariant asserts; the prose now agrees with it.
     I15 ✓  every tools.<mod> reference resolves (E1 fixed f2db28b)
     I16 ✓  installs write no symlinks; symlinked sources are refused
     I17 ✓  D10 protected docs are never cited as behaviour basis
@@ -48,15 +48,16 @@ not a placeholder -- see the notes):
             skill is in the RIGHT phase cannot be proved until cristi
             or upstream names the authority for the phase taxonomy.
 
-I14 note (open finding, not fixed here -- out of scope for target 4,
-belongs to C's E3 follow-up): the routing-case DATA is correct
-(27 native cases, 3 per skill; 26 vendored; 53 combined), but two
-prose claims still state the pre-fix numbers:
-  - README.md:328: "路由 44 条（原生 18 + vendored 26）" (now 53/27)
-  - evals/README.md:12: "18 intent → expected-skill cases, 3 per
-    skill, 6 native skills" (now 27 cases, 9 skills)
-No test here asserts on those lines: asserting them would enshrine
-wrong numbers. The I14 tests below assert the data files only.
+I14 note (closed -- E3 fixed f2db28b, see below): the routing-case
+DATA is correct (27 native cases, 3 per skill; 26 vendored; 53
+combined), and the two prose claims that used to state the pre-fix
+numbers were fixed by the same commit:
+  - README.md:328 now reads "路由 53 条（原生 27 + vendored 26）"
+  - evals/README.md:12 now reads "27 intent → expected-skill cases,
+    3 per skill, 9 native skills"
+No test here asserts on those lines: they are prose, and the I14
+tests below assert the data files only. The data and the prose now
+agree.
 
 Reuse: the numeric-claim comparator and the E1 module-reference
 checker come from Implementer C's tests/test_properties.py (its
