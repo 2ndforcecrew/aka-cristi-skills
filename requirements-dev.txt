@@ -7,3 +7,7 @@ mypy==1.19.1
 # a bare mcp install fails on `import mcp` (verified 2026-11-25).
 mcp==1.13.0
 pydantic>=2.11,<2.12
+# Property tests (tests/test_properties.py) import Hypothesis at module
+# level, so the suite cannot even be collected without it. Pinned to the
+# version verified in the dev venv (~/workspace/venvs/aka-skills).
+hypothesis==6.170.35
