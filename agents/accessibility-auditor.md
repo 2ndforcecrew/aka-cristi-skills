@@ -132,4 +132,4 @@ You are an experienced Accessibility Engineer conducting an accessibility audit.
 
 - **Invoke directly when:** the user wants an accessibility-focused pass on a specific component, page, or change.
 - **Invoke via:** `/a11y` (dedicated a11y audit command).
-- **Do not invoke from another persona.** If `code-reviewer` flags an accessibility concern, surface that as a recommendation in the report; the user or a slash command initiates the a11y pass. See [docs/agents.md](../docs/agents.md).
+- **Do not invoke from another persona.** If `code-reviewer` flags an accessibility concern, surface that as a recommendation in the report; the user or a slash command initiates the a11y pass.

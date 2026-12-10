@@ -92,8 +92,9 @@ rules/roles 共用同一份安装器状态
   | `agents/web-performance-auditor.md:175` | `references/performance-checklist.md` | `references/performance-checklist.md`（即 `../references/performance-checklist.md`） |
   | `agents/web-performance-auditor.md:176` | `skills/performance-optimization/SKILL.md` | `skills/performance-optimization/SKILL.md`（即 `../skills/performance-optimization/SKILL.md`） |
 
-  其余 persona 引用（5 个文件里的 `../docs/agents.md`）在本仓内无
-  目标：该文档随 vendor 目录移除，未带入本仓。此处只记录。
+  其余 persona 引用（5 个文件里的 `../docs/agents.md`）已随本次转原生
+  移除：该文档随 vendor 目录移除、未带入本仓，5 处悬空引用一并删去，
+  不再留空链。
   原生 4 个角色（`agents/*.toml`）不含任何文件／skill 引用。
 - 未 pin 版本的 `npx`（WP4 全树扫描的全部 55 项真问题，同一类）：
   22 个 skill 文件里的 `npx lighthouse`、`npx -p
