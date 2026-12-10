@@ -1,40 +1,39 @@
 <!--
-  Dedup decisions for the PR #66 hybrid skill set (WP2).
+  Dedup decisions for the all-native skill set (converted 2026-12-10).
   Decision record, not a skill: it lives in docs/ so it stays out of
   the agent's working set. CHEF's routing table
   (skills/chef-orchestrator/SKILL.md, "## Routing") is the runtime
   form of these decisions; this file is the auditable record behind it.
 -->
 
-# Dedup decisions — native 8 + vendored 26 (PR #66, WP2; counts refreshed 2026-11-29)
+# Dedup decisions — 34 native skills (converted 2026-12-10)
 
-- Pinned vendor revision: `e997ac5b9a74eab332d5e9793bb38a38c8cfdd74` (v0.6.18)
-- Date: 2026-11-26
-- Counts: **35 capabilities** (9 native + 26 vendored), **34 installable**,
-  **1 reference-only** (vendored `interview-me`)
+- Date: 2026-11-26 (original); conversion: 2026-12-10
+- Counts: **34 capabilities** (all native), **34 installable**,
+  **0 reference-only**
 - Rule: on a near-identical duplicate, the native skill wins — it already
   carries this repo's format standard, evals routing, and stop tests.
-  A vendored skill is never retitled or edited to fit the native format
-  (red line R1: vendor files stay byte-identical to upstream).
+  Converted skills keep their original headings and are never retitled
+  to fit the native format (see §4).
 
 ## 1. Overlap pairs (decided, with evidence)
 
-| Vendored | Native | Overlap | Verdict |
+| Converted | Native | Overlap | Verdict |
 |---|---|---|---|
-| `interview-me` | `interview-me` | Descriptions nearly verbatim: one question at a time until ~95% confidence; explicit yes before continuing. Vendored adds triggers "are we sure?" / "stress-test my thinking". | **Native priority.** Vendored copy stays in `vendor/` as reference only, never installed. Routing table points to native only. |
+| `interview-me` | `interview-me` | Descriptions nearly verbatim: one question at a time until ~95% confidence; explicit yes before continuing. The converted copy added triggers "are we sure?" / "stress-test my thinking" and a worked Example. | **Merged.** The converted copy's Example, two rationalizations and three red flags were folded into the native skill (2026-12-10); the converted copy was deleted. One `interview-me` exists. |
 | `test-driven-development` | `verified-change-loop` | Bug-fix path overlaps (TDD Prove-It Pattern vs VCL reproduce → fix → replay). TDD is broader (any logic change starts with a failing test); VCL is the verification loop. | **Both, split by trigger.** New logic / behaviour change → TDD first. Reported defect / CI failure / change needing independent verification → VCL. Chainable: TDD writes the test, VCL replays the user scenario. |
 | `planning-and-task-breakdown` | `feature-journey-map` | Both decompose work. Planning turns a spec into ordered implementable tasks; FJM maps a real user path into replayable scenarios. | **Both, in order.** Planning first (spec → tasks), then FJM (tasks → real user journey). Trigger text in the routing table separates them. |
-| `code-review-and-quality` | `skill-evaluation-gate` | Both "review", different objects: vendored reviews a code diff before merge; native reviews a candidate Skill before installation/release. | **Both, split by object.** Reviewing code → vendored. Reviewing a Skill → native. Neither substitutes for the other. |
-| `frontend-ui-engineering` / `accessibility-engineering` | `visual-design` | Web/UI and a11y overlap. Native visual-design is broader (brand, packaging, photography, motion, 58 design cases); vendored pair is engineering implementation and WCAG audit. | **Split by layer.** Brand / visual direction / layout / style judgement → native visual-design. Production UI implementation and a11y audit → vendored pair. Chainable: visual-design sets direction, frontend-ui-engineering builds it. |
-| `using-agent-skills` (meta) | `chef-orchestrator` | Both "route". Upstream AGENTS.md explicitly rejects a separate router persona; routing is the orchestrator's job. | **CHEF routes; no new persona.** `using-agent-skills` is referenced by CHEF only as the discovery flowchart (phase → skill). It is not a routing entity and never spawns reviewers. |
+| `code-review-and-quality` | `skill-evaluation-gate` | Both "review", different objects: code-review-and-quality reviews a code diff before merge; skill-evaluation-gate reviews a candidate Skill before installation/release. | **Both, split by object.** Reviewing code → code-review-and-quality. Reviewing a Skill → skill-evaluation-gate. Neither substitutes for the other. |
+| `frontend-ui-engineering` / `accessibility-engineering` | `visual-design` | Web/UI and a11y overlap. Native visual-design is broader (brand, packaging, photography, motion, 58 design cases); the pair is engineering implementation and WCAG audit. | **Split by layer.** Brand / visual direction / layout / style judgement → visual-design. Production UI implementation and a11y audit → the pair. Chainable: visual-design sets direction, frontend-ui-engineering builds it. |
+| `using-agent-skills` (meta) | `chef-orchestrator` | Both "route". Routing is the orchestrator's job; no separate router persona exists. | **CHEF routes; no new persona.** `using-agent-skills` is referenced by CHEF only as the discovery flowchart (phase → skill). It is not a routing entity and never spawns reviewers. |
 
-## 2. Full verdict table (all 26 vendored + 9 native)
+## 2. Full verdict table (all 34 native)
 
 Install = the skill is installed with its references/scripts and named
-in the CHEF routing table. Reference-only = kept in `vendor/` for
-consultation, never installed, never routed to.
+in the CHEF routing table. There is no reference-only category: every
+skill installs.
 
-### 2a. Vendored — install (25)
+### 2a. Converted — install (25)
 
 | Skill | Phase | Trigger (user's words) | Do NOT trigger when |
 |---|---|---|---|
@@ -64,24 +63,25 @@ consultation, never installed, never routed to.
 | `test-driven-development` | Verify | "write a failing test first" / "prove this works" / "fix this bug" (new logic or behaviour change) | A reported defect or CI failure needing independent verification (→ verified-change-loop); docs-only change |
 | `using-agent-skills` | Meta | "which skill should handle this?" / "where do I start?" | Never routed as a task skill — it is the discovery flowchart CHEF consults, not work itself |
 
-### 2b. Vendored — reference only (1)
+### 2b. Merged (1)
 
 | Skill | Reason |
 |---|---|
-| `interview-me` | Near-verbatim duplicate of native `interview-me`. Native already has the repo format standard (10 sections, literal titles), evals routing, and the 95% stop test. Kept in `vendor/` as reference only. |
+| `interview-me` | Near-verbatim duplicate of the native `interview-me`. The converted copy's Example, two rationalizations and three red flags were folded into the native skill (2026-12-10); the converted copy was deleted. One `interview-me` exists. |
 
-### 2c. Native — stay (8)
+### 2c. Format-standard — stay (9)
 
 | Skill | Phase | Note |
 |---|---|---|
 | `chef-orchestrator` | Orchestrate | The router. Owns the routing table; no new router persona is created. |
-| `dual-engine-routing` | Orchestrate | Routes tasks through Factory (engineering) and Studio (product) gates with evidence and independent review. Added after WP2; no vendored overlap. |
-| `chef-control-center` | Verify | Tracks real Agent work from portable task events; progress, failure, retry and evidence summaries, explicit approval for consequential actions. Added after WP2; no vendored overlap. |
-| `interview-me` | Define | Native priority over the vendored copy (see §1). |
+| `dual-engine-routing` | Orchestrate | Routes tasks through Factory (engineering) and Studio (product) gates with evidence and independent review. |
+| `chef-control-center` | Verify | Tracks real Agent work from portable task events; progress, failure, retry and evidence summaries, explicit approval for consequential actions. |
+| `interview-me` | Define | Merged with the converted copy (see §1). |
 | `feature-journey-map` | Plan | Runs after planning-and-task-breakdown on user-facing paths. |
 | `verified-change-loop` | Verify | Runs after test-driven-development on reported defects and CI failures. |
 | `skill-evaluation-gate` | Review | Evaluates candidate Skills only — never code diffs. |
 | `visual-design` | Build | Design direction and style judgement; hands off engineering implementation to frontend-ui-engineering. |
+| `awwwards-web-design` | Build | Awwwards-style web direction from the case library; hands off general web direction to visual-design. |
 
 ## 3. Hidden-overlap review (beyond the plan's table)
 
@@ -142,9 +142,9 @@ rules files. CHEF fires when a task spans agents or lanes. Its
 trust-levels rule (external data is untrusted input, never
 instructions) matches this repo's safety rules.
 
-## 4. Why the vendor format is exempt (Option A, decided)
+## 4. Why the converted format is exempt (Option A, decided)
 
-Hand-survey of all 26 vendored `SKILL.md` files (headings outside
+Hand-survey of all 26 converted `SKILL.md` files (headings outside
 code fences):
 
 - Only **1 of 26** (`observability-and-instrumentation`) has a
@@ -159,18 +159,16 @@ code fences):
   `Use when` clause, and all 26 have `## Overview` and
   `## When to Use`.
 
-Retitling vendor headings to pass the native structure gate would
-break byte identity (red line R1) and make future upstream diffs
-unverifiable. Expanding the native gate with aliases (Option B)
-would need a 25-entry alias table and still could not cover
-`using-agent-skills`. So: **Option A** — vendored skills are exempt
-from the native structure gate and are checked instead by the vendor
-adapter evals (`evals/run_vendor_evals.py`): frontmatter present +
-name matches directory + description non-empty, routing-index
-coverage of all 26, and sha256 of each `SKILL.md` against the
-generated index. Full-tree byte identity remains WP1 evidence (cmp
-records), not an eval — the evals are stdlib-only with no network
-and no upstream clone.
+Retitling converted headings to pass the native structure gate would
+churn 25 files for no behavioural gain and is out of scope for the
+conversion. Expanding the native gate with aliases (Option B) would
+need a 25-entry alias table and still could not cover
+`using-agent-skills`. So: **Option A** — converted skills are exempt
+from the native structure gate and are checked instead by the
+frontmatter + routing + index coverage checks in
+`evals/run_evals.py`: frontmatter present + name matches directory +
+description non-empty, routing-index coverage of all 34, and sha256
+of each `SKILL.md` against the generated index.
 
 ## 5. Combination chains (canonical)
 
@@ -190,11 +188,11 @@ and no upstream clone.
 
 ## 6. Sources
 
-- Vendor frontmatter + headings: hand-surveyed 2026-11-26 from
-  `vendor/addy-agent-skills/skills/*/SKILL.md` (see
-  `docs/skill-index.json` for the machine-readable extract).
+- Converted frontmatter + headings: hand-surveyed 2026-11-26 from
+  `skills/*/SKILL.md` (see `docs/skill-index.json` for the
+  machine-readable extract).
 - Discovery flowchart + lifecycle sequence:
-  `vendor/addy-agent-skills/skills/using-agent-skills/SKILL.md`.
+  `skills/using-agent-skills/SKILL.md`.
 - Native skill triggers: `skills/*/SKILL.md` frontmatter.
-- Format standard: `docs/skill-format.md`. Vendor evals:
-  `evals/run_vendor_evals.py`.
+- Format standard: `docs/skill-format.md`. Evals:
+  `evals/run_evals.py`.

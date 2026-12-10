@@ -142,8 +142,8 @@ Evidence levels stay honest — never present an inference as a verified fact.
 | --- | --- |
 | This skill | Awwwards-style direction, pattern library, case library |
 | `visual-design` | General visual direction, web sub-pipeline, hard-check matrix, aesthetic critique |
-| `frontend-ui-engineering` (vendored) | Engineering implementation of the chosen direction |
-| `accessibility-engineering` (vendored) | Accessibility audit of the running build |
+| `frontend-ui-engineering` | Engineering implementation of the chosen direction |
+| `accessibility-engineering` | Accessibility audit of the running build |
 | `skill-evaluation-gate` | Reviewing this skill itself before changes ship |
 
 ## Case library maintenance

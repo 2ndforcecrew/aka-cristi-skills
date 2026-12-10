@@ -65,23 +65,6 @@ class ReleaseTests(unittest.TestCase):
             self.build('out')
         self.assertFalse((self.root/'out').exists())
 
-    def test_only_exact_vendored_opencode_alias_is_omitted(self):
-        alias = 'vendor/addy-agent-skills/.opencode/skills'
-        skill = 'vendor/addy-agent-skills/skills/example/SKILL.md'
-        (self.repo / skill).parent.mkdir(parents=True)
-        (self.repo / skill).write_text('Vendored skill\n', encoding='utf-8')
-        subprocess.run(['git', '-C', str(self.repo), 'add', skill], check=True)
-        self.commit_link(alias, b'../skills/')
-        candidate = self.build('out')
-        prefix = f'aka-cristi-skills-{self.commit}/'
-        with zipfile.ZipFile(candidate['archive']) as archive:
-            self.assertNotIn(prefix + alias, archive.namelist())
-            self.assertEqual(archive.read(prefix + skill), b'Vendored skill\n')
-        self.commit_link(alias, b'../skills')
-        with self.assertRaisesRegex(ValueError, 'Unsupported source filesystem entry'):
-            self.build('changed-alias')
-        self.assertFalse((self.root / 'changed-alias').exists())
-
     def test_windows_311_reparse_attributes_rejected_for_release_paths(self):
         from types import SimpleNamespace
         import stat

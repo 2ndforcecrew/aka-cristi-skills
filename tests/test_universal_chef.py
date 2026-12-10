@@ -19,7 +19,7 @@ class UniversalChefTests(unittest.TestCase):
             with self.subTest(host=host):
                 data = uc.inspect(host, self.project)
                 self.assertEqual(data["status"], "PREVIEW")
-                # 4 roles + 1 rule file + 10 upstream slash commands for
+                # 4 roles + 1 rule file + 10 slash commands for
                 # the hosts that define a commands directory.
                 expected_files = 5 + (10 if host in uc.COMMANDS else 0)
                 self.assertEqual(len(data["files"]), expected_files)
@@ -165,7 +165,7 @@ class UniversalChefTests(unittest.TestCase):
 
     def test_commands_installed_for_claude_and_gemini_only(self):
         # Claude ships .md commands, Gemini ships .toml commands; the other
-        # hosts have no upstream-defined commands directory.
+        # hosts have no defined commands directory.
         cases = {
             "claude": (".claude/commands", ".md", "plan.md"),
             "gemini": (".gemini/commands", ".toml", "planning.toml"),
@@ -180,11 +180,11 @@ class UniversalChefTests(unittest.TestCase):
                 self.assertEqual(len(installed), 10)
                 self.assertTrue(all(p.endswith(suffix) for p in installed))
                 self.assertIn(sample, installed)
-                # Commands come from the vendored pack byte-identical.
-                vendored = uc._vendor_root() / commands_dir / sample
+                # Commands come from this repo's commands/<host>/ byte-identical.
+                source = Path(__file__).resolve().parents[1] / uc.COMMAND_SOURCES[host] / sample
                 self.assertEqual(
                     (project / commands_dir / sample).read_bytes(),
-                    vendored.read_bytes())
+                    source.read_bytes())
                 # Uninstall removes the command files again (the empty
                 # directory itself is left behind, like skills roots).
                 uc.uninstall(host, project, apply=True)
@@ -198,8 +198,8 @@ class UniversalChefTests(unittest.TestCase):
                                 or r.endswith("/commands/planning.toml")]
                 self.assertEqual(command_rels, [])
 
-    def test_vendored_skill_references_and_scripts_land_with_skill(self):
-        project = self.project / "vendored-refs"
+    def test_skill_references_and_scripts_land_with_skill(self):
+        project = self.project / "refs"
         project.mkdir()
         uc.install("workbuddy", project, apply=True)
         skills_root = project / ".codebuddy" / "skills"
@@ -209,15 +209,11 @@ class UniversalChefTests(unittest.TestCase):
              / "shared" / "testing-patterns.md").is_file())
         self.assertTrue(
             (skills_root / "idea-refine" / "scripts" / "idea-refine.sh").is_file())
-        # interview-me resolves to the NATIVE skill: the vendored copy is
-        # reference-only and must never be the installed content.
+        # interview-me resolves to the single native skill.
         repo_root = Path(__file__).resolve().parents[1]
         installed = (skills_root / "interview-me" / "SKILL.md").read_bytes()
         native = (repo_root / "skills" / "interview-me" / "SKILL.md").read_bytes()
-        vendored = (repo_root / "vendor" / "addy-agent-skills" / "skills"
-                    / "interview-me" / "SKILL.md").read_bytes()
         self.assertEqual(installed, native)
-        self.assertNotEqual(installed, vendored)
         # No symlinks anywhere under the installed skills root.
         links = [p for p in skills_root.rglob("*") if p.is_symlink()]
         self.assertEqual(links, [])

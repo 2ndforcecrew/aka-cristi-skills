@@ -10,7 +10,6 @@ from unittest.mock import patch
 from tools.quick_install import (
     NATIVE_SKILLS,
     SKILLS,
-    VENDOR_SKILLS,
     execute,
     main,
     skill_source,
@@ -162,15 +161,13 @@ class QuickInstallTests(unittest.TestCase):
         index = json.loads((REPO_ROOT / "docs" / "skill-index.json").read_text(encoding="utf-8"))
         installable = {s["name"] for s in index["skills"] if s["installable"]}
         self.assertEqual(set(SKILLS), installable)
-        self.assertEqual(len(NATIVE_SKILLS), 9)
-        self.assertEqual(len(VENDOR_SKILLS), 25)
+        self.assertEqual(len(NATIVE_SKILLS), 34)
         self.assertEqual(len(SKILLS), 34)
+        self.assertEqual({s["source"] for s in index["skills"]}, {"native"})
         for skill in SKILLS:
             source = skill_source(skill)
             self.assertTrue((source / "SKILL.md").is_file(), skill)
-        # Vendored interview-me is reference-only: the name resolves to
-        # the NATIVE skill, and the vendor tuple never contains it.
-        self.assertNotIn("interview-me", VENDOR_SKILLS)
+        # interview-me is the single native skill of that name.
         self.assertEqual(
             skill_source("interview-me"),
             REPO_ROOT / "skills" / "interview-me")

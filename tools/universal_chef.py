@@ -1,14 +1,12 @@
-"""CHEF portable project adapter: rules + 34 Skills + four role definitions.
+"""CHEF portable project adapter: rules + 34 native Skills + four role definitions.
 
-Installs 9 native skills plus 25 vendored skills (Addy Osmani agent-skills,
-MIT, vendored by PR #66) through the same path; vendored interview-me is
-reference-only and never installed. Also installs the upstream slash
-commands for the two hosts that define a commands directory (Claude Code:
-.claude/commands/*.md, Gemini CLI: .gemini/commands/*.toml). Codex invokes
-skills directly (@skill) and ships no commands; OpenCode has no upstream
-command files; WorkBuddy/Hermes/generic have no upstream-defined command
-format. Hooks are never installed or wired. Node validator scripts are
-reference-only, never a runtime dependency.
+Installs all 34 native skills through the same path. Also installs the
+slash commands for the two hosts that define a commands directory
+(Claude Code: .claude/commands/*.md, Gemini CLI: .gemini/commands/*.toml),
+sourced from commands/claude/ and commands/gemini/ in this repo. Codex
+invokes skills directly (@skill) and ships no commands; OpenCode has no
+command files; WorkBuddy/Hermes/generic have no defined command format.
+Hooks are never installed or wired.
 
 An installed definition is NOT a live agent. Native host loading/dispatch require
 a real runtime and separate acceptance. Never overwrites unmanaged configuration.
@@ -27,15 +25,18 @@ from tools.fs_safety import checked_path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = quick_install.SKILLS
-VENDOR_DIRNAME = "addy-agent-skills"
-# Hosts with an upstream-defined commands directory: host -> relative path
-# used both under vendor/addy-agent-skills/ (source) and under the target
-# project (destination). Claude ships .md commands, Gemini ships .toml
-# commands; the plan-vs-planning naming difference is upstream's and is
-# kept as-is (see docs/host-adaptation.md).
+# Hosts with a commands directory: host -> destination relative path
+# under the target project. Claude ships .md commands, Gemini ships
+# .toml commands; the plan-vs-planning naming difference is kept
+# as-is (see docs/host-adaptation.md).
 COMMANDS = {
     "claude": ".claude/commands",
     "gemini": ".gemini/commands",
+}
+# Source directory per host, relative to the repo root.
+COMMAND_SOURCES = {
+    "claude": "commands/claude",
+    "gemini": "commands/gemini",
 }
 ROLES = ("research", "coding", "qa", "automation")
 HOSTS = ("codex", "workbuddy", "claude", "gemini", "opencode", "hermes", "generic")
@@ -71,26 +72,21 @@ def _safe(path):
     return checked_path(path, InstallError)
 
 
-def _vendor_root():
-    """Vendored upstream pack root (read ROOT at call time: bind_tools_to_root)."""
-    return ROOT / "vendor" / VENDOR_DIRNAME
-
-
 def _command_plans(host, project, state):
-    """Plan upstream slash-command files for hosts that define a commands dir.
+    """Plan slash-command files for hosts that define a commands dir.
 
     Returns {relative path: {"action", "sha256"}} using the same conflict
-    rules as rules/roles. Empty for hosts without an upstream commands
-    directory. Raises InstallError when the vendored commands directory
-    is missing (fail closed: a checkout without vendor/ must not silently
+    rules as rules/roles. Empty for hosts without a commands directory.
+    Raises InstallError when the commands source directory is missing
+    (fail closed: a checkout without commands/ must not silently
     install zero commands).
     """
     rel_dir = COMMANDS.get(host)
     if rel_dir is None:
         return {}
-    source_dir = _vendor_root() / rel_dir
+    source_dir = ROOT / COMMAND_SOURCES[host]
     if not source_dir.is_dir():
-        raise InstallError(f"vendored commands missing: {source_dir}")
+        raise InstallError(f"commands missing: {source_dir}")
     plans = {}
     for path in sorted(source_dir.iterdir()):
         if not path.is_file():
@@ -331,10 +327,9 @@ def install(host, project=None, apply=False, hermes_skills_root=None, scope="pro
                 new_state["rule"] = {"sha256": _digest(_rule_block(host))}
             else:
                 if host in COMMANDS and rel.startswith(COMMANDS[host] + "/"):
-                    # Upstream slash command: bytes come from the vendored
-                    # pack, never generated. rel doubles as the vendored
-                    # path under vendor/addy-agent-skills/.
-                    data = (_vendor_root() / rel).read_bytes()
+                    # Slash command: bytes come from commands/<host>/ in
+                    # this repo, never generated.
+                    data = (ROOT / COMMAND_SOURCES[host] / Path(rel).name).read_bytes()
                 else:
                     name = next((n for n in ROLES if rel.endswith("/aka_" + n + ".md")), None)
                     data = _rules() if rel == rule_rel else _role(name, host)

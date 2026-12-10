@@ -6,7 +6,7 @@
 
 `tools.release_package` 只打包指定的 40 位 Git commit 中已提交的普通文件，不读取未提交内容、Git 内部文件或用户家目录。固定文件顺序、1980 ZIP 时间戳、Unix 模式与 ZIP_STORED 字节格式，使相同提交与版本的输出可重复。清单记录版本、源提交、SHA-256、Python 要求与目标平台；平台字段表示源码工具的目标范围，不表示真实用户验收通过。
 
-打包时仅忽略上游 `vendor/addy-agent-skills/.opencode/skills` 中目标为 `../skills/` 的已提交符号链接。CHEF 从实际的 `vendor/addy-agent-skills/skills/` 目录读取技能，该目录完整保留。发现其他符号链接或该链接的目标变化时，打包失败。
+打包时不忽略任何符号链接：发现符号链接时打包失败。CHEF 从实际的 `skills/` 目录读取技能，该目录完整保留。
 
 公开仓库使用 GitHub 提供的免费 OIDC/Sigstore 来源证明。`.github/workflows/release-candidate.yml` 生成源码 ZIP 和清单，`.github/workflows/windows-gui-candidate.yml` 生成 Windows 候选产物。使用对应工作流明确允许的可信分支和已审查的完整提交。源码与 Windows 候选流程均限产出与验证，正式发布另有完整验收门槛。代码审查、安全检查、干净设备和独立验收均应保留各自的证据。 [GitHub 产物证明文档](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
 

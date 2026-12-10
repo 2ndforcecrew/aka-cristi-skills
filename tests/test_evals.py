@@ -6,11 +6,12 @@ Two layers:
    text prove the runner logic itself — section aliases, frontmatter
    parsing, routing matching, exit-code contract.
 
-2. Final-state gates for the real repo: 8 skills, each with all six
-   structure concepts, and every routing case resolved by
-   chef-orchestrator. These gates are green on main; a failure here
-   is a todo list, not a broken runner — do not weaken the
-   assertions to force green.
+2. Final-state gates for the real repo: 34 skills (9 format-standard
+   with all six structure concepts, 25 legacy-format with frontmatter
+   only), every routing case resolved by chef-orchestrator, and the
+   generated index covering all 34. These gates are green on main; a
+   failure here is a todo list, not a broken runner — do not weaken
+   the assertions to force green.
 """
 import json
 import subprocess
@@ -22,24 +23,33 @@ from pathlib import Path
 
 from evals.run_evals import (
     EXPECTED_FINAL_SKILLS,
+    LEGACY_FORMAT_SKILLS,
+    check_index_coverage,
+    check_legacy_frontmatter,
     check_routing,
     check_skill_structure,
     load_routing_cases,
     orchestrator_mentions_skill,
     run_all,
 )
-from evals.run_vendor_evals import (
-    check_index_coverage,
-    check_vendor_frontmatter,
-    run_vendor_all,
-)
 from tools.generate_skill_index import build_index, render
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CASES_PATH = REPO_ROOT / "evals" / "routing-cases.json"
-VENDOR_CASES_PATH = REPO_ROOT / "evals" / "vendor-routing-cases.json"
-VENDOR_SKILLS_DIR = REPO_ROOT / "vendor" / "addy-agent-skills" / "skills"
 INDEX_PATH = REPO_ROOT / "docs" / "skill-index.json"
+
+# Format-standard skills that carry routing cases (3 each). The other
+# three format-standard skills (awwwards-web-design, chef-control-center,
+# dual-engine-routing) have no routing cases yet — a known gap, not a
+# gate failure.
+FORMAT_STANDARD_WITH_CASES = (
+    "chef-orchestrator",
+    "verified-change-loop",
+    "feature-journey-map",
+    "skill-evaluation-gate",
+    "visual-design",
+    "interview-me",
+)
 
 CONFORMING_SKILL = """---
 name: demo-skill
@@ -121,14 +131,26 @@ def make_skill(root, name, body):
 
 
 class RoutingCasesTests(unittest.TestCase):
-    def test_cases_cover_all_six_skills_with_three_each(self):
+    def test_cases_cover_expected_skills(self):
         cases = load_routing_cases(CASES_PATH)
         by_skill = Counter(c["expected_skill"] for c in cases)
-        for skill in EXPECTED_FINAL_SKILLS:
-            self.assertGreaterEqual(by_skill.get(skill, 0), 3, skill)
+        # interview-me carries 4 cases: 3 native (route-im-*) plus the
+        # converted case (route-v-interview-001) merged in 2026-12-10.
+        for skill in FORMAT_STANDARD_WITH_CASES:
+            self.assertEqual(
+                by_skill.get(skill, 0), 4 if skill == "interview-me" else 3, skill
+            )
+        for skill in LEGACY_FORMAT_SKILLS:
+            self.assertEqual(by_skill.get(skill, 0), 1, skill)
         self.assertEqual(
-            sorted(by_skill), sorted(EXPECTED_FINAL_SKILLS), "no unexpected skills"
+            sorted(by_skill),
+            sorted(set(FORMAT_STANDARD_WITH_CASES) | set(LEGACY_FORMAT_SKILLS)),
+            "no unexpected skills",
         )
+
+    def test_routing_cases_total_44(self):
+        cases = load_routing_cases(CASES_PATH)
+        self.assertEqual(len(cases), 44)
 
     def test_bad_cases_file_is_rejected(self):
         with tempfile.TemporaryDirectory() as d:
@@ -236,9 +258,10 @@ class RoutingCheckFixtureTests(unittest.TestCase):
 
 class RunnerCliTests(unittest.TestCase):
     def _fixture_repo(self, d, with_red_flags=True):
-        # A complete fixture repo: all six final skills, each fully
-        # conforming. run_all hard-fails on an expected skill that is
-        # absent, so a partial fixture would (correctly) exit 1.
+        # A complete fixture repo: all 34 final skills, each fully
+        # conforming, plus a generated index. run_all hard-fails on an
+        # expected skill that is absent and on a missing/stale index,
+        # so a partial fixture would (correctly) exit 1.
         root = Path(d)
         skills_dir = root / "skills"
         for name in EXPECTED_FINAL_SKILLS:
@@ -258,6 +281,9 @@ class RunnerCliTests(unittest.TestCase):
         cases_path = root / "evals" / "routing-cases.json"
         cases_path.parent.mkdir(parents=True, exist_ok=True)
         cases_path.write_text(json.dumps({"cases": cases}), encoding="utf-8")
+        index_path = root / "docs" / "skill-index.json"
+        index_path.parent.mkdir(parents=True, exist_ok=True)
+        index_path.write_text(render(build_index(root)), encoding="utf-8")
         return root, cases_path
 
     def _run_cli(self, root, cases_path):
@@ -308,52 +334,56 @@ class RepoFinalStateTests(unittest.TestCase):
         ]
         self.assertEqual(failures, [], msg=f"routing gaps: {failures}")
 
+    def test_repo_index_final_state(self):
+        report = run_all(REPO_ROOT)
+        self.assertTrue(report["index"]["ok"], msg=f"index gaps: {report['index']['problems']}")
 
-# A vendored skill body with frontmatter only — no standard sections
-# at all. The vendor adapter evals check frontmatter, not sections:
+
+# A legacy-format skill body with frontmatter only — no standard
+# sections at all. The evals check frontmatter, not sections:
 # that is the Option A exemption (docs/dedup-decisions.md §4).
-VENDOR_MINIMAL_SKILL = """---
+LEGACY_MINIMAL_SKILL = """---
 name: vdemo-skill
-description: Do vendor demo work. Use when a vendor demo is needed.
+description: Do legacy demo work. Use when a legacy demo is needed.
 ---
 
-# Vendor Demo Skill
+# Legacy Demo Skill
 
 Some prose, no standard sections.
 """
 
 
-class VendorFrontmatterFixtureTests(unittest.TestCase):
+class LegacyFrontmatterFixtureTests(unittest.TestCase):
     def test_frontmatter_only_skill_passes(self):
         with tempfile.TemporaryDirectory() as d:
-            result = check_vendor_frontmatter(
-                make_skill(d, "vdemo-skill", VENDOR_MINIMAL_SKILL)
+            result = check_legacy_frontmatter(
+                make_skill(d, "vdemo-skill", LEGACY_MINIMAL_SKILL)
             )
         self.assertTrue(result["ok"], result)
         self.assertEqual(result["problems"], [])
         self.assertTrue(result["frontmatter"]["description_has_use_when"])
 
     def test_name_must_match_directory(self):
-        body = VENDOR_MINIMAL_SKILL.replace("name: vdemo-skill", "name: other-skill")
+        body = LEGACY_MINIMAL_SKILL.replace("name: vdemo-skill", "name: other-skill")
         with tempfile.TemporaryDirectory() as d:
-            result = check_vendor_frontmatter(make_skill(d, "vdemo-skill", body))
+            result = check_legacy_frontmatter(make_skill(d, "vdemo-skill", body))
         self.assertFalse(result["ok"])
         self.assertIn("!= directory", result["problems"][0])
 
     def test_missing_use_when_is_soft_only(self):
-        body = VENDOR_MINIMAL_SKILL.replace(
-            "description: Do vendor demo work. Use when a vendor demo is needed.",
-            "description: Do vendor demo work.",
+        body = LEGACY_MINIMAL_SKILL.replace(
+            "description: Do legacy demo work. Use when a legacy demo is needed.",
+            "description: Do legacy demo work.",
         )
         with tempfile.TemporaryDirectory() as d:
-            result = check_vendor_frontmatter(make_skill(d, "vdemo-skill", body))
+            result = check_legacy_frontmatter(make_skill(d, "vdemo-skill", body))
         self.assertTrue(result["ok"], result)
         self.assertEqual(len(result["recommendations"]), 1)
 
 
-class VendorIndexFixtureTests(unittest.TestCase):
-    # Fixture skills use real PHASES-covered names (native interview-me,
-    # vendored test-driven-development): generate_skill_index raises on
+class IndexFixtureTests(unittest.TestCase):
+    # Fixture skills use real PHASES-covered names (native interview-me
+    # and test-driven-development): generate_skill_index raises on
     # any collected skill without a PHASES entry, so demo names that
     # are not in the taxonomy cannot be used to build an index.
     def _fixture_repo(self, d):
@@ -363,11 +393,10 @@ class VendorIndexFixtureTests(unittest.TestCase):
             "interview-me",
             CONFORMING_SKILL.replace("demo-skill", "interview-me"),
         )
-        vendor_dir = root / "vendor" / "addy-agent-skills" / "skills"
         make_skill(
-            vendor_dir,
+            root / "skills",
             "test-driven-development",
-            VENDOR_MINIMAL_SKILL.replace(
+            LEGACY_MINIMAL_SKILL.replace(
                 "vdemo-skill", "test-driven-development"
             ),
         )
@@ -382,9 +411,6 @@ class VendorIndexFixtureTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             make_skill(root / "skills", "demo-skill", CONFORMING_SKILL)
-            (root / "vendor" / "addy-agent-skills" / "skills").mkdir(
-                parents=True, exist_ok=True
-            )
             with self.assertRaises(ValueError) as ctx:
                 build_index(root)
         self.assertIn("no routing phase", str(ctx.exception))
@@ -395,24 +421,19 @@ class VendorIndexFixtureTests(unittest.TestCase):
             root, index_path = self._fixture_repo(d)
             result = check_index_coverage(root, index_path)
         self.assertTrue(result["ok"], result["problems"])
-        self.assertEqual(result["counts"], {"native": 1, "vendor": 1, "index_entries": 2})
+        self.assertEqual(result["counts"], {"native": 2, "index_entries": 2})
 
     def test_crlf_line_endings_do_not_break_hash_check(self):
         # Windows checkout converts LF to CRLF (git autocrlf). The index
         # records hashes of LF-normalised text (generate_skill_index reads
         # in text mode), so the verifier must hash the same normalised
         # content, not raw disk bytes — otherwise every skill mismatches
-        # on Windows (CI: test (windows-latest) failed on all 32 skills).
+        # on Windows (CI: test (windows-latest) failed on all skills).
         with tempfile.TemporaryDirectory() as d:
             root, index_path = self._fixture_repo(d)
             for skill_path in (
                 root / "skills" / "interview-me" / "SKILL.md",
-                root
-                / "vendor"
-                / "addy-agent-skills"
-                / "skills"
-                / "test-driven-development"
-                / "SKILL.md",
+                root / "skills" / "test-driven-development" / "SKILL.md",
             ):
                 # Read via read_text first: on Windows the fixture files
                 # are already CRLF on disk (text-mode writes), so a raw
@@ -431,16 +452,9 @@ class VendorIndexFixtureTests(unittest.TestCase):
     def test_tampered_skill_file_fails_hash_check(self):
         with tempfile.TemporaryDirectory() as d:
             root, index_path = self._fixture_repo(d)
-            vendor_skill = (
-                root
-                / "vendor"
-                / "addy-agent-skills"
-                / "skills"
-                / "test-driven-development"
-                / "SKILL.md"
-            )
-            vendor_skill.write_text(
-                vendor_skill.read_text(encoding="utf-8") + "\nTampered.\n",
+            skill = root / "skills" / "test-driven-development" / "SKILL.md"
+            skill.write_text(
+                skill.read_text(encoding="utf-8") + "\nTampered.\n",
                 encoding="utf-8",
             )
             result = check_index_coverage(root, index_path)
@@ -462,41 +476,15 @@ class VendorIndexFixtureTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertTrue(
             any(
-                "index missing vendored skill: test-driven-development" in p
+                "index missing skill: test-driven-development" in p
                 for p in result["problems"]
             ),
             result["problems"],
         )
 
 
-class VendorEvalsFinalStateTests(unittest.TestCase):
-    """Final-state gates for the vendored skill set (PR #66 WP2).
-
-    Same rule as the native gates: a failure here is a todo list,
-    not a broken runner — do not weaken the assertions to force green.
-    """
-
-    def test_vendor_evals_final_state(self):
-        report = run_vendor_all(REPO_ROOT)
-        frontmatter_failures = {
-            s["skill"]: s["problems"] for s in report["frontmatter"] if not s["ok"]
-        }
-        routing_failures = [
-            (r["id"], r["expected_skill"], r["reason"])
-            for r in report["routing"]
-            if not r["ok"]
-        ]
-        self.assertEqual(frontmatter_failures, {}, msg=f"frontmatter gaps: {frontmatter_failures}")
-        self.assertEqual(routing_failures, [], msg=f"routing gaps: {routing_failures}")
-        self.assertTrue(report["index"]["ok"], msg=f"index gaps: {report['index']['problems']}")
-
-    def test_vendor_cases_cover_all_26_vendored_skills_once_each(self):
-        cases = load_routing_cases(VENDOR_CASES_PATH)
-        vendored = {p.name for p in VENDOR_SKILLS_DIR.iterdir() if p.is_dir()}
-        by_skill = Counter(c["expected_skill"] for c in cases)
-        self.assertEqual(sorted(by_skill), sorted(vendored), "one case per vendored skill")
-        for skill, count in by_skill.items():
-            self.assertEqual(count, 1, skill)
+class IndexFinalStateTests(unittest.TestCase):
+    """Final-state gates for the generated index and routing table."""
 
     def test_chef_routing_names_all_34_skills(self):
         index = json.loads(INDEX_PATH.read_text(encoding="utf-8"))
@@ -514,9 +502,9 @@ class VendorEvalsFinalStateTests(unittest.TestCase):
         # PHASES coverage lock (WP4 issue 2): every collected skill
         # must carry a non-empty routing phase; a missing entry raises
         # in build_index (see test_missing_phase_raises), this gate
-        # pins the real repo at 35/35.
+        # pins the real repo at 34/34.
         index = build_index(REPO_ROOT)
-        self.assertEqual(len(index["skills"]), 35)
+        self.assertEqual(len(index["skills"]), 34)
         missing = [
             f"{e['source']}/{e['name']}"
             for e in index["skills"]
@@ -533,13 +521,6 @@ class VendorEvalsFinalStateTests(unittest.TestCase):
             timeout=60,
         )
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-
-    def test_combined_routing_cases_total_44(self):
-        native = load_routing_cases(CASES_PATH)
-        vendor = load_routing_cases(VENDOR_CASES_PATH)
-        self.assertEqual(len(native), 18)
-        self.assertEqual(len(vendor), 26)
-        self.assertEqual(len(native) + len(vendor), 44)
 
 
 if __name__ == "__main__":

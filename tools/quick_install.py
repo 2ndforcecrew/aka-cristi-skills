@@ -1,12 +1,8 @@
 """Unified Codex install entry; read-only by default, --apply writes local files.
 
-Installs 34 Skills: 9 native skills from ``skills/`` plus 25 vendored skills
-from ``vendor/addy-agent-skills/skills/`` (Addy Osmani agent-skills, MIT,
-vendored by PR #66). The vendored ``interview-me`` is reference-only
-(native ``interview-me`` wins per docs/dedup-decisions.md) and is never
-installed. Hooks (``vendor/.../hooks/*.sh``) are never installed or wired
-by this installer. Upstream Node validator scripts are reference-only and
-are not a runtime dependency of this installer.
+Installs 34 native Skills from ``skills/``. All skills are native and
+installable; there is no vendored set and no reference-only skill.
+Hooks are never installed or wired by this installer.
 """
 import argparse
 import json
@@ -18,27 +14,17 @@ from pathlib import Path
 from tools import chef_global_rules, codex_subagents, skill_installer
 from tools.prereq_check import check_all, check_python, format_guidance
 
-# Native skills shipped in skills/ (alphabetical).
+# Native skills shipped in skills/ (alphabetical). All 34 skills are
+# native. Must stay in sync with the installable set in
+# docs/skill-index.json (see
+# tests/test_quick_install.py::test_skills_match_skill_index).
 NATIVE_SKILLS = (
-    "awwwards-web-design",
-    "chef-control-center",
-    "chef-orchestrator",
-    "dual-engine-routing",
-    "feature-journey-map",
-    "interview-me",
-    "skill-evaluation-gate",
-    "verified-change-loop",
-    "visual-design",
-)
-# Vendored skills shipped in vendor/addy-agent-skills/skills/ (alphabetical).
-# Must stay in sync with the installable set in docs/skill-index.json
-# (see tests/test_quick_install.py::test_skills_match_skill_index).
-# Vendored interview-me is intentionally absent: reference-only, the
-# native interview-me wins (docs/dedup-decisions.md).
-VENDOR_SKILLS = (
     "accessibility-engineering",
     "api-and-interface-design",
+    "awwwards-web-design",
     "browser-testing-with-devtools",
+    "chef-control-center",
+    "chef-orchestrator",
     "ci-cd-and-automation",
     "code-review-and-quality",
     "code-simplification",
@@ -48,22 +34,27 @@ VENDOR_SKILLS = (
     "deprecation-and-migration",
     "documentation-and-adrs",
     "doubt-driven-development",
+    "dual-engine-routing",
+    "feature-journey-map",
     "frontend-ui-engineering",
     "git-workflow-and-versioning",
     "idea-refine",
     "incremental-implementation",
+    "interview-me",
     "observability-and-instrumentation",
     "performance-optimization",
     "planning-and-task-breakdown",
     "security-and-hardening",
     "shipping-and-launch",
+    "skill-evaluation-gate",
     "source-driven-development",
     "spec-driven-development",
     "test-driven-development",
     "using-agent-skills",
+    "verified-change-loop",
+    "visual-design",
 )
-SKILLS = NATIVE_SKILLS + VENDOR_SKILLS
-VENDOR_DIRNAME = "addy-agent-skills"
+SKILLS = NATIVE_SKILLS
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "templates" / "AGENTS.global.md"
 
@@ -71,16 +62,13 @@ TEMPLATE = ROOT / "templates" / "AGENTS.global.md"
 def skill_source(name):
     """Return the source directory of an installable skill by name.
 
-    Native skills live in ``<ROOT>/skills/<name>``; vendored skills in
-    ``<ROOT>/vendor/addy-agent-skills/skills/<name>``. Reads the current
+    All skills live in ``<ROOT>/skills/<name>``. Reads the current
     module-global ROOT at call time so repo.bind_tools_to_root rebinding
     (installed-wheel layout) is honoured. Raises ValueError for names
-    that are not installable (including vendored interview-me).
+    that are not installable.
     """
     if name in NATIVE_SKILLS:
         return ROOT / "skills" / name
-    if name in VENDOR_SKILLS:
-        return ROOT / "vendor" / VENDOR_DIRNAME / "skills" / name
     raise ValueError(f"skill is not installable: {name}")
 
 
@@ -273,7 +261,7 @@ def _ensure_utf8_output():
 def main(argv=None):
     _ensure_utf8_output()
     p = argparse.ArgumentParser(description="AKA.CRISTI CHEF 一键本地安装（默认预览）："
-        "34 个 Skills（9 原生 + 25 vendored），不装 hooks")
+        "34 个原生 Skills，不装 hooks")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--apply", action="store_true", help="明确同意安装到当前用户")
     mode.add_argument("--interactive", action="store_true", help="先预览所有变更，再询问是否安装")

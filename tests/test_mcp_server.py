@@ -29,20 +29,14 @@ from aka_skills import repo as repo_mod  # noqa: E402
 from tools import repo_update  # noqa: E402
 
 EXPECTED_SKILLS = {
-    # Native (9).
-    "awwwards-web-design",
-    "chef-control-center",
-    "chef-orchestrator",
-    "dual-engine-routing",
-    "verified-change-loop",
-    "feature-journey-map",
-    "skill-evaluation-gate",
-    "visual-design",
-    "interview-me",
-    # Vendored (25). Vendored interview-me is reference-only and excluded.
+    # Native (34). All skills are native since the 2026-12-10
+    # conversion; there is no vendored set and no reference-only skill.
     "accessibility-engineering",
     "api-and-interface-design",
+    "awwwards-web-design",
     "browser-testing-with-devtools",
+    "chef-control-center",
+    "chef-orchestrator",
     "ci-cd-and-automation",
     "code-review-and-quality",
     "code-simplification",
@@ -52,19 +46,25 @@ EXPECTED_SKILLS = {
     "deprecation-and-migration",
     "documentation-and-adrs",
     "doubt-driven-development",
+    "dual-engine-routing",
+    "feature-journey-map",
     "frontend-ui-engineering",
     "git-workflow-and-versioning",
     "idea-refine",
     "incremental-implementation",
+    "interview-me",
     "observability-and-instrumentation",
     "performance-optimization",
     "planning-and-task-breakdown",
     "security-and-hardening",
     "shipping-and-launch",
+    "skill-evaluation-gate",
     "source-driven-development",
     "spec-driven-development",
     "test-driven-development",
     "using-agent-skills",
+    "verified-change-loop",
+    "visual-design",
 }
 EXPECTED_STYLES = {
     "glassmorphism",
@@ -253,7 +253,7 @@ class ToolFunctionTests(unittest.TestCase):
             try:
                 repo = link / "repo"
                 repo.mkdir()
-                for name in ("skills", "templates", "agents", "vendor"):
+                for name in ("skills", "templates", "agents"):
                     shutil.copytree(REPO_ROOT / name, repo / name)
                 shutil.copy2(REPO_ROOT / "pyproject.toml", repo / "pyproject.toml")
 
