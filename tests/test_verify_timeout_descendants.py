@@ -39,6 +39,15 @@ MODULE_PATH = (Path(__file__).resolve().parents[1] / "tools"
 ROOT_THREAD = "aaaaaaaa-1111-4111-8111-111111111111"
 
 
+def slow(fn):
+    """Mark a test as slow-gate (nightly): the fast gate runner
+    (tests/run_fast_gate.py, S5) skips it; the full suite still runs
+    it. Defined inline (no shared import) so the file stays runnable
+    under both unittest discover and pytest."""
+    fn.__slow__ = True
+    return fn
+
+
 def _fake_codex(mode):
     """Fake codex: --version / login status / exec.
 
@@ -311,6 +320,26 @@ class AssessTests(unittest.TestCase):
             **_assess_kwargs(previous_run_id="prev-run-9"))
         self.assertEqual(verdict["previous_run_id"], "prev-run-9")
 
+    def test_assess_verdict_independent_of_timeout_seconds(self):
+        # S1 proof: the waiting value does not affect the verdict
+        # logic. assess_timeout_run is pure; the same evidence must
+        # give the same verdict for every admissible timeout, so the
+        # fast (2s) mechanism test and the 60s nightly test prove the
+        # same property. (Timeout *firing* is a different input --
+        # timeout_triggered=False -- and is covered by
+        # test_ended_before_timeout_is_inconclusive.)
+        verdicts = [assess_timeout_run(**_assess_kwargs(timeout_seconds=t))
+                    for t in (2, 5, 60, 120, 600)]
+        first = verdicts[0]
+        for verdict in verdicts[1:]:
+            self.assertEqual(verdict["status"], first["status"])
+            self.assertEqual(verdict["reason"], first["reason"])
+            self.assertEqual(verdict["marker_roles"],
+                             first["marker_roles"])
+            self.assertEqual(verdict["retry_policy"],
+                             first["retry_policy"])
+        self.assertEqual(first["status"], "PASS")
+
 
 class NoSecondAttemptTests(unittest.TestCase):
     def test_module_has_no_second_attempt_machinery(self):
@@ -347,14 +376,16 @@ class PreflightTests(unittest.TestCase):
         self.assertIn("missing", verdict["reason"])
 
     def test_run_timeout_range_is_enforced(self):
+        # S1: the floor moved 60 -> 2 (see TIMEOUT_MIN); the range
+        # check itself is unchanged, only its lower bound moved.
         with self.assertRaises(ValueError):
-            run(timeout=30)
+            run(timeout=1)
         with self.assertRaises(ValueError):
             run(timeout=601)
 
     def test_main_timeout_range_is_rejected(self):
         with self.assertRaises(SystemExit):
-            main(["--timeout", "30"])
+            main(["--timeout", "1"])
         with self.assertRaises(SystemExit):
             main(["--timeout", "601"])
 
@@ -391,14 +422,18 @@ class DryRunTests(unittest.TestCase):
 
 @unittest.skipUnless(os.name == "posix", "POSIX process group timeout")
 class FakeCodexRunTests(unittest.TestCase):
-    def test_timeout_with_descendants_is_pass(self):
+    def _run_timeout_pass(self, timeout):
+        # Shared body: the same assertions for the fast mechanism
+        # test (timeout=2) and the nightly 60s test. Only the waiting
+        # value differs; the verdict logic is timeout-independent
+        # (see test_assess_verdict_independent_of_timeout_seconds).
         with tempfile.TemporaryDirectory() as tmp:
             home = _make_probe_home(tmp)
             fake = _make_fake_codex(tmp, "timeout")
             events_path = Path(tmp) / "run.events.jsonl"
             with patch.dict(os.environ,
                             {"AKA_CODEX_PROBE_HOME": str(home)}):
-                verdict = run(timeout=60, codex_bin=str(fake),
+                verdict = run(timeout=timeout, codex_bin=str(fake),
                               events_file=events_path)
             self.assertEqual(verdict["status"], "PASS")
             self.assertTrue(verdict["descendants_verified_terminated"])
@@ -412,13 +447,28 @@ class FakeCodexRunTests(unittest.TestCase):
             self.assertIn("thread.started",
                           events_path.read_text(encoding="utf-8"))
 
+    def test_timeout_with_descendants_is_pass(self):
+        # S1: mechanism test with a 2s timeout. The synthetic
+        # descendant tree is fully built in well under 1s, so the
+        # timeout -> kill tree -> verify all dead path is exercised
+        # identically to the old 60s run, ~58s faster.
+        self._run_timeout_pass(timeout=2)
+
+    @slow
+    def test_timeout_with_descendants_is_pass_nightly_60s(self):
+        # S1: the one 60s test kept as the nightly gate. Same
+        # assertions as the fast test; covers the long-wait case the
+        # mechanism test no longer exercises. Skipped by the PR fast
+        # gate (S5), still run by the full suite.
+        self._run_timeout_pass(timeout=60)
+
     def test_early_exit_is_inconclusive(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = _make_probe_home(tmp)
             fake = _make_fake_codex(tmp, "early-exit")
             with patch.dict(os.environ,
                             {"AKA_CODEX_PROBE_HOME": str(home)}):
-                verdict = run(timeout=60, codex_bin=str(fake))
+                verdict = run(timeout=2, codex_bin=str(fake))
         self.assertEqual(verdict["status"], "INCONCLUSIVE")
         self.assertIn("ENDED_BEFORE_TIMEOUT", verdict["reason"])
 

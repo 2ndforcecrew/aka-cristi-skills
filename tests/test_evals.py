@@ -38,12 +38,15 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 CASES_PATH = REPO_ROOT / "evals" / "routing-cases.json"
 INDEX_PATH = REPO_ROOT / "docs" / "skill-index.json"
 
-# Format-standard skills that carry routing cases (3 each). The other
-# three format-standard skills (awwwards-web-design, chef-control-center,
-# dual-engine-routing) have no routing cases yet — a known gap, not a
-# gate failure.
+# Format-standard skills that carry routing cases (3 each, except
+# interview-me which carries a 4th: its converted case merged in
+# 2026-12-10). The gap is closed: awwwards-web-design,
+# chef-control-center and dual-engine-routing now have cases too.
 FORMAT_STANDARD_WITH_CASES = (
+    "awwwards-web-design",
+    "chef-control-center",
     "chef-orchestrator",
+    "dual-engine-routing",
     "verified-change-loop",
     "feature-journey-map",
     "skill-evaluation-gate",
@@ -148,9 +151,9 @@ class RoutingCasesTests(unittest.TestCase):
             "no unexpected skills",
         )
 
-    def test_routing_cases_total_44(self):
+    def test_routing_cases_total_53(self):
         cases = load_routing_cases(CASES_PATH)
-        self.assertEqual(len(cases), 44)
+        self.assertEqual(len(cases), 53)
 
     def test_bad_cases_file_is_rejected(self):
         with tempfile.TemporaryDirectory() as d:

@@ -18,6 +18,15 @@ from aka_skills import repo as repo_mod  # noqa: E402
 from tools import quick_install, repo_update, universal_chef  # noqa: E402
 
 
+def slow(fn):
+    """Mark a test as slow-gate (nightly): the fast gate runner
+    (tests/run_fast_gate.py, S5) skips it; the full suite still runs
+    it. Defined inline (no shared import) so the file stays runnable
+    under both unittest discover and pytest."""
+    fn.__slow__ = True
+    return fn
+
+
 def _git(*args, cwd):
     cp = subprocess.run(["git", *args], cwd=str(cwd), capture_output=True,
                         text=True, timeout=120)
@@ -41,6 +50,47 @@ def _init_repo(path):
 
 
 class RepoUpdateTests(unittest.TestCase):
+    # S3 (perf): one template fixture (upstream.git + seed + local)
+    # is built once in setUpClass with real git; each test copies it
+    # (copytree, no git spawns for the build) and re-points the
+    # origins at its own upstream copy. The tool under test still
+    # shells out to real git in every test; only fixture construction
+    # is shared. test_apply_pull_updated rebuilds from scratch (see
+    # below) so the full git init -> clone -> push -> pull chain is
+    # still exercised end-to-end on nightly runs.
+    @classmethod
+    def setUpClass(cls):
+        if shutil.which("git") is None:
+            return
+        cls._template_temp = tempfile.TemporaryDirectory()
+        cls._template_base = Path(cls._template_temp.name).resolve()
+        cls._build_fixture(cls._template_base)
+
+    @classmethod
+    def tearDownClass(cls):
+        temp = getattr(cls, "_template_temp", None)
+        if temp is not None:
+            temp.cleanup()
+
+    @classmethod
+    def _build_fixture(cls, base):
+        """Build upstream.git + seed + local under base with real git.
+        Used once for the template (setUpClass) and by the one
+        from-scratch nightly test."""
+        upstream = base / "upstream.git"
+        _git("init", "--bare", "-b", "main", str(upstream), cwd=base)
+        seed = base / "seed"
+        seed.mkdir()
+        _copy_repo_content(seed)
+        _init_repo(seed)
+        _git("remote", "add", "origin", str(upstream), cwd=seed)
+        _git("push", "-u", "origin", "main", cwd=seed)
+        local = base / "local"
+        _git("clone", str(upstream), str(local), cwd=base)
+        _git("config", "user.email", "test@example.com", cwd=local)
+        _git("config", "user.name", "Test", cwd=local)
+        return upstream, seed, local
+
     def setUp(self):
         if shutil.which("git") is None:
             self.skipTest("git unavailable")
@@ -50,22 +100,30 @@ class RepoUpdateTests(unittest.TestCase):
         self.base = Path(self.temp.name).resolve()
         self.home = self.base / "home"
         self.home.mkdir()
-        # upstream bare repo + seed clone + local clone
+        # S3: copy the class template instead of rebuilding it with
+        # git (init/clone/push) per test; re-point the origins at
+        # this test's own upstream copy so seed/local never touch
+        # the shared template or each other.
+        template = type(self)._template_base
         self.upstream = self.base / "upstream.git"
-        _git("init", "--bare", "-b", "main", str(self.upstream), cwd=self.base)
         self.seed = self.base / "seed"
-        self.seed.mkdir()
-        _copy_repo_content(self.seed)
-        _init_repo(self.seed)
-        _git("remote", "add", "origin", str(self.upstream), cwd=self.seed)
-        _git("push", "-u", "origin", "main", cwd=self.seed)
         self.local = self.base / "local"
-        _git("clone", str(self.upstream), str(self.local), cwd=self.base)
-        _git("config", "user.email", "test@example.com", cwd=self.local)
-        _git("config", "user.name", "Test", cwd=self.local)
+        shutil.copytree(template / "upstream.git", self.upstream)
+        shutil.copytree(template / "seed", self.seed)
+        shutil.copytree(template / "local", self.local)
+        _git("remote", "set-url", "origin", str(self.upstream), cwd=self.seed)
+        _git("remote", "set-url", "origin", str(self.upstream), cwd=self.local)
         self.home_patch = patch("pathlib.Path.home", return_value=self.home)
         self.home_patch.start()
         self.addCleanup(self.home_patch.stop)
+
+    def _rebuild_from_scratch(self):
+        # S3: rebuild this test's fixture with real git from
+        # nothing (used by the one nightly true-git e2e test).
+        shutil.rmtree(self.upstream)
+        shutil.rmtree(self.seed)
+        shutil.rmtree(self.local)
+        self.upstream, self.seed, self.local = type(self)._build_fixture(self.base)
 
     def _tree(self, root):
         if not root.exists():
@@ -96,7 +154,13 @@ class RepoUpdateTests(unittest.TestCase):
         self.assertEqual(report["status"], "NO_CHANGE")
         self.assertEqual(repo_update.exit_for_report(report), 0)
 
+    @slow
     def test_apply_pull_updated(self):
+        # S3: the one nightly true-git e2e test: rebuild the fixture
+        # from scratch with real git (init -> clone -> push) instead
+        # of the shared template copy, so the full git chain is still
+        # exercised end-to-end. Skipped by the PR fast gate (S5).
+        self._rebuild_from_scratch()
         skill = self.seed / "skills" / "chef-orchestrator" / "SKILL.md"
         skill.write_text(skill.read_text(encoding="utf-8") + "\n<!-- upstream change -->\n",
                          encoding="utf-8")

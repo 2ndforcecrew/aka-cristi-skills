@@ -69,7 +69,17 @@ except ModuleNotFoundError:
     from codex_permission_profiles import _strip_toml_comments
 
 TIMEOUT_DEFAULT = 120
-TIMEOUT_MIN = 60
+# S1 (perf): the floor is 2s, not 60s. The floor exists only so the
+# descendant tree has time to start before the kill: the synthetic
+# fixture writes its marker and spawns the next role immediately, so
+# the 3-process tree is fully built in well under 1s and a 2s timeout
+# exercises exactly the same mechanism (timeout -> kill tree ->
+# verify all dead) as a 60s one. The default stays 120s and the 60s
+# case is still covered by the nightly test
+# (test_timeout_with_descendants_is_pass_nightly_60s); a short timeout
+# can only yield INCONCLUSIVE (descendants not started yet), never a
+# false PASS, because assess_timeout_run requires the markers.
+TIMEOUT_MIN = 2
 TIMEOUT_MAX = 600
 TOKEN_PREFIX = "aka-chef-descendant-"
 PROFILE_NAME = "minimal"

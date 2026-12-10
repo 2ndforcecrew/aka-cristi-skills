@@ -79,12 +79,50 @@ def _key(path, roots):
     raise TransactionError("Unexpected transaction path")
 
 
-def _snapshot_entry(path):
-    _safe(path)
-    try:
-        info = path.stat()
-    except FileNotFoundError:
-        return None, 0
+def _snapshot_entry(path, _scope_root=None):
+    """Snapshot one path (bytes + mode, or a directory marker).
+
+    When _scope_root is given, it is the absolute scope directory this
+    entry was found under, already fully verified by _snapshot(). On
+    POSIX the entry is then checked with a single lstat instead of the
+    full _safe() parent walk: rglob never descends into symlinked
+    directories (verified on CPython 3.12; a symlinked directory is
+    yielded as its own entry), so any link on the path from the scope
+    root to the entry is either the entry itself or an intermediate
+    directory yielded as its own entry -- both are caught by the
+    entry's own lstat, raising the same TransactionError for the same
+    conditions. lstat == stat for non-links, so mode/size/bytes are
+    identical, and a vanished entry still returns (None, 0). Windows
+    keeps the full _safe() walk (junction semantics under rglob are
+    not verified on this box). Any path outside the scope root falls
+    back to _safe(). Only redundant syscalls are removed; the check
+    itself is unchanged.
+    """
+    if _scope_root is None or os.name == "nt":
+        _safe(path)
+        try:
+            info = path.stat()
+        except FileNotFoundError:
+            return None, 0
+    else:
+        text = os.fspath(path)
+        root_text = os.fspath(_scope_root)
+        if root_text == os.sep or (text != root_text
+                                   and not text.startswith(root_text + os.sep)):
+            _safe(path)
+            try:
+                info = path.stat()
+            except FileNotFoundError:
+                return None, 0
+        else:
+            try:
+                info = path.lstat()
+            except FileNotFoundError:
+                return None, 0
+            if stat.S_ISLNK(info.st_mode) or getattr(
+                    info, "st_file_attributes", 0) & 0x400:
+                raise TransactionError(
+                    "Linked filesystem paths are not supported")
     mode = stat.S_IMODE(info.st_mode)
     if stat.S_ISDIR(info.st_mode):
         return {"directory": True, "mode": mode}, 0
@@ -100,6 +138,24 @@ def _snapshot_entry(path):
 def _snapshot(roots):
     files = {}
     total = 0
+    # S2 (perf): the journal key for an entry is computed from its
+    # root by string slicing instead of _key()'s is_relative_to /
+    # relative_to loop -- exact for absolute normalized paths (roots
+    # are absolute via _safe(), entries come from rglob under them).
+    # Anything without a matching root falls back to _key(),
+    # preserving its TransactionError for unexpected paths.
+    root_texts = {name: os.fspath(roots[name]) for name in ("home", "skills")}
+
+    def _fast_key(path):
+        text = os.fspath(path)
+        for name in ("home", "skills"):
+            root = root_texts[name]
+            if text == root:
+                return name + "/."
+            if root != os.sep and text.startswith(root + os.sep):
+                return name + text[len(root):].replace(os.sep, "/")
+        return _key(path, roots)
+
     stages = (path for parent, prefix in _config_stage_parents(roots)
               for path in _safe(parent).glob(prefix + "*") if _is_config_stage(path, roots))
     for scope in itertools.chain(_scopes(roots), stages):
@@ -108,7 +164,7 @@ def _snapshot(roots):
             continue
         paths = itertools.chain((scope,), scope.rglob("*") if scope.is_dir() else ())
         for path in paths:
-            entry, size = _snapshot_entry(path)
+            entry, size = _snapshot_entry(path, _scope_root=scope)
             total += size
             if total > MAX_BYTES or len(files) >= MAX_FILES:
                 raise TransactionError("Configuration backup exceeds safe size limits")
@@ -116,7 +172,7 @@ def _snapshot(roots):
                 raise TransactionError("Configuration disappeared during snapshot")
             if path == scope and _is_config_stage(path, roots) and entry.get("directory"):
                 raise TransactionError("Configuration staging path is not a file")
-            files[_key(path, roots)] = entry
+            files[_fast_key(path)] = entry
     return files
 
 

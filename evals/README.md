@@ -8,7 +8,7 @@ that in CI instead of by feel.
 
 | File | What it is |
 |---|---|
-| `evals/routing-cases.json` | 44 intent → expected-skill cases: 3 per format-standard skill (18) plus 1 per converted skill (26) |
+| `evals/routing-cases.json` | 53 intent → expected-skill cases: 3 per format-standard skill (27) plus 1 per converted skill (26) |
 | `evals/run_evals.py` | The runner (structure + routing + index coverage), also the CLI |
 | `tests/test_evals.py` | unittest wiring: fixture tests + final-state repo gates |
 
@@ -95,7 +95,7 @@ python3 tools/generate_skill_index.py --check  # fail when the index is stale
 ```
 
 Current state: structure 34/34 (9 format-standard + 25 legacy
-frontmatter — `interview-me` is format-standard) + routing 44/44 +
+frontmatter — `interview-me` is format-standard) + routing 53/53 +
 index ok.
 
 ## Known red — closed in this PR (history)
@@ -117,7 +117,7 @@ catch real problems:
   Closed by updating their EXPECTED_SKILLS to 6.
 
 Current state: no known red. `python3 -m evals.run_evals` exits 0
-(skills 34/34 ok; routing 44/44 ok; index ok). 0 soft
+(skills 34/34 ok; routing 53/53 ok; index ok). 0 soft
 recommendations: all nine format-standard skill descriptions carry
 `Use when` trigger language, and the structure gate enforces the
 literal titles in `docs/skill-format.md`.
