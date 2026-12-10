@@ -19,7 +19,7 @@ AKA.CRISTI n'est pas seulement une collection de Skills. C'est un système de co
 
 ### Release publiée et branche Main
 
-La version stable publiée est **v1.0.0**. La branche Main contient des évolutions intégrées après cette Release ; les capacités les plus récentes de Main ne sont donc pas nécessairement présentes dans l'archive v1.0.0. Consultez les [GitHub Releases](https://github.com/2ndforcecrew/aka-cristi-skills/releases) avant de choisir une version.
+La version stable publiée est **v1.2.0**. La branche Main contient des évolutions intégrées après cette Release ; les capacités les plus récentes de Main ne sont donc pas nécessairement présentes dans l'archive v1.2.0. Consultez les [GitHub Releases](https://github.com/2ndforcecrew/aka-cristi-skills/releases) avant de choisir une version.
 
 **Limites à connaître :** une Skill ou une règle guide le travail d'un Agent ; ce n'est pas une IA autonome et cela ne fournit pas automatiquement des identifiants tiers. Une installation réussie ne prouve pas le démarrage réel d'un Agent. Les tests CI, Mock et hors ligne ne remplacent pas une validation E2E sur un hôte externe. Voir le [catalogue des fonctionnalités](docs/FEATURE_CATALOG.md) et les dossiers de validation associés.
 

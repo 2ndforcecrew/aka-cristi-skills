@@ -10,7 +10,7 @@
 
 `DESIGN` × `CODE` × `AI` × `AUTOMATION` × `BUSINESS`
 
-[![Public Skill Installer Tests](https://github.com/2ndforcecrew/aka-cristi-skills/actions/workflows/tests.yml/badge.svg)](https://github.com/2ndforcecrew/aka-cristi-skills/actions/workflows/tests.yml) [![Release v1.0.0](https://img.shields.io/github/v/release/2ndforcecrew/aka-cristi-skills)](https://github.com/2ndforcecrew/aka-cristi-skills/releases) [![License: MIT](https://img.shields.io/github/license/2ndforcecrew/aka-cristi-skills)](LICENSE)
+[![Public Skill Installer Tests](https://github.com/2ndforcecrew/aka-cristi-skills/actions/workflows/tests.yml/badge.svg)](https://github.com/2ndforcecrew/aka-cristi-skills/actions/workflows/tests.yml) [![Release v1.2.0](https://img.shields.io/github/v/release/2ndforcecrew/aka-cristi-skills)](https://github.com/2ndforcecrew/aka-cristi-skills/releases) [![License: MIT](https://img.shields.io/github/license/2ndforcecrew/aka-cristi-skills)](LICENSE)
 
 [安装](#install) · [Visual Design](#visual-design) · [全部功能](#features) · [系统架构](#system) · [兼容平台](#hosts) · [真实状态](#status) · [文档](#resources)
 
@@ -454,8 +454,8 @@ Factory 负责工程、稳定性、代码与测试；Studio 负责视觉语言�
 | PR #64：Skill 格式统一 | 已合并（10 节固定顺序、字面标题、格式标准 docs/skill-format.md） |
 | PR #66：26 个工程 skill 全量引入 + Hybrid Agent System | 已合并（merge 97e4a25，2026-11-26；2026-12-10 已全部转为原生）；全树扫描 235 项（180 误报、55 真问题为未 pin 版本 npx，低风险）；六道门禁仍 BLOCKED；真机加载 NOT_RUN |
 | 全量测试 | 1163 个全过（33 跳过）；evals：skills 34/34、路由 53/53、index ok；0 软建议 |
-| 稳定版 | v1.0.0 已发布（2026-11-28，Latest）；独立用户 UAT 与 Windows 代码签名尚未完成（1.0.0 发布时由 owner 豁免，见 GitHub Release 说明） |
-| 历史 Beta 安装包 | v1.0.0-beta.3／beta.2／beta.1（均为 2026-11-16，Pre-release）已被 v1.0.0 稳定版取代 |
+| 稳定版 | v1.2.0 已发布（2026-12-06，Latest）；独立用户 UAT 与 Windows 代码签名尚未完成；main 此后又合入 #122、#123、#124、#126、#125，未发新版 |
+| 历史 Beta 安装包 | v1.0.0-beta.3／beta.2／beta.1（均为 2026-11-16，Pre-release）已被 v1.2.0 稳定版取代 |
 
 ### 未验证 / 待完成
 

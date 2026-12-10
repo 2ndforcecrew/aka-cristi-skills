@@ -19,7 +19,7 @@ AKA.CRISTI は単なる Skills 集ではありません。**CHEF Orchestrator** 
 
 ### リリースと Main の違い
 
-公開済みの正式 Release は **v1.0.0** です。Main ブランチにはその後の開発更新が含まれるため、Main の最新機能が v1.0.0 の配布物に含まれるとは限りません。利用前に [GitHub Releases](https://github.com/2ndforcecrew/aka-cristi-skills/releases) を確認してください。
+公開済みの正式 Release は **v1.2.0** です。Main ブランチにはその後の開発更新が含まれるため、Main の最新機能が v1.2.0 の配布物に含まれるとは限りません。利用前に [GitHub Releases](https://github.com/2ndforcecrew/aka-cristi-skills/releases) を確認してください。
 
 **機能の境界：** Skill とルールは Agent の作業指針であり、自律した AI そのものではありません。第三者サービスの認証権限を自動取得することもありません。インストール成功は Agent の実起動を意味せず、CI・Mock・オフラインテストも外部ホストでの E2E 検証とは異なります。詳細は [機能カタログ](docs/FEATURE_CATALOG.md) と各検証資料を参照してください。
 

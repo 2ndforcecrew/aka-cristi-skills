@@ -19,7 +19,7 @@ AKA.CRISTI 不只是一組 Skills，而是一套以 **CHEF Orchestrator** 為核
 
 ### 發佈版本與 Main 開發狀態
 
-**v1.0.0** 是目前已發佈的正式 Release；Main 分支包含其後持續整合的更新，不能把 Main 的最新能力視為已包含在 v1.0.0 安裝包內。請查看 [GitHub Releases](https://github.com/2ndforcecrew/aka-cristi-skills/releases)，再按需要選擇正式 Release 或 Main 原始碼。
+**v1.2.0** 是目前已發佈的正式 Release；Main 分支包含其後持續整合的更新，不能把 Main 的最新能力視為已包含在 v1.2.0 安裝包內。請查看 [GitHub Releases](https://github.com/2ndforcecrew/aka-cristi-skills/releases)，再按需要選擇正式 Release 或 Main 原始碼。
 
 **重要能力邊界：** Skill 與規則是 Agent 的工作指引，不是獨立 AI 大腦，也不會自動取得第三方登入權限。安裝成功不等於 Agent 已真實啟動；CI、Mock、離線測試亦不等於外部宿主端到端驗收。各模組狀態以 [完整功能目錄](docs/FEATURE_CATALOG.md) 及對應驗收文件為準。
 

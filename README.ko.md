@@ -19,7 +19,7 @@ AKA.CRISTI는 단순한 Skills 모음이 아닙니다. **CHEF Orchestrator**를 
 
 ### 릴리스 버전과 Main 브랜치 구분
 
-현재 공개된 정식 Release는 **v1.0.0**입니다. Main 브랜치에는 이후 개발 업데이트가 포함되므로 Main의 최신 기능이 v1.0.0 배포물에 포함된다고 볼 수 없습니다. 사용 전에 [GitHub Releases](https://github.com/2ndforcecrew/aka-cristi-skills/releases)를 확인하세요.
+현재 공개된 정식 Release는 **v1.2.0**입니다. Main 브랜치에는 이후 개발 업데이트가 포함되므로 Main의 최신 기능이 v1.2.0 배포물에 포함된다고 볼 수 없습니다. 사용 전에 [GitHub Releases](https://github.com/2ndforcecrew/aka-cristi-skills/releases)를 확인하세요.
 
 **기능 범위:** Skill과 규칙은 Agent의 작업 지침이지 독립적인 AI 자체가 아닙니다. 외부 서비스 로그인 권한을 자동으로 얻지 않습니다. 설치 성공은 Agent의 실제 실행을 의미하지 않으며, CI·Mock·오프라인 테스트도 외부 호스트의 E2E 검증과 다릅니다. 자세한 상태는 [기능 카탈로그](docs/FEATURE_CATALOG.md)와 각 검증 문서를 확인하세요.
 
