@@ -193,13 +193,12 @@ def _rel(root: Path, path: Path) -> str:
 
 
 def list_skills(repo_root: str | Path | None = None) -> dict[str, object]:
-    """Enumerate installable skills (native + vendored) with frontmatter.
+    """Enumerate installable native skills with frontmatter.
 
-    Delegates to ``aka_skills.repo.list_skills`` (34 installable: 9 native
-    + 25 vendored; vendored interview-me is reference-only and excluded)
-    and maps each entry to the MCP shape (``path`` is the SKILL.md file,
-    relative to the repo root). Falls back to the legacy native-only scan
-    when ``repo`` is not importable.
+    Delegates to ``aka_skills.repo.list_skills`` (34 installable, all
+    native) and maps each entry to the MCP shape (``path`` is the
+    SKILL.md file, relative to the repo root). Falls back to the legacy
+    native-only scan when ``repo`` is not importable.
     """
     root = _require_root(repo_root)
     if isinstance(root, dict):
@@ -244,7 +243,7 @@ def list_skills(repo_root: str | Path | None = None) -> dict[str, object]:
 
 
 def _resolve_skill_file(name: str, root: Path) -> Path:
-    """Resolve a skill name to its SKILL.md (native first, then vendored)."""
+    """Resolve a skill name to its SKILL.md (under skills/)."""
     try:
         from aka_skills.repo import resolve_skill_dir as _resolve_dir
     except ImportError:

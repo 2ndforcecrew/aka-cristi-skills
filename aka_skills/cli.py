@@ -165,8 +165,7 @@ def _cmd_list_skills(args: argparse.Namespace) -> int:
         print(json.dumps(skills, ensure_ascii=False, indent=2))
     else:
         for skill in skills:
-            source = f" [{skill['source']}]" if skill.get("source") == "vendor" else ""
-            print(f"{skill['name']} — {skill['description']}{source}")
+            print(f"{skill['name']} — {skill['description']}")
     return 0
 
 
@@ -298,14 +297,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_install = sub.add_parser(
         "install",
-        help="preview (default) or install the 34 Skills (9 native + "
-        "25 vendored from Addy Osmani agent-skills; vendored "
-        "interview-me excluded), global rules and 4 roles",
-        description="Preview (default) or install the 34 Skills (9 native "
-        "+ 25 vendored from Addy Osmani agent-skills; vendored "
-        "interview-me is reference-only and excluded), global rules "
-        "and 4 roles. Hooks are never installed. Non-Codex hosts also "
-        "install their upstream slash commands where one is defined "
+        help="preview (default) or install the 34 native Skills, "
+        "global rules and 4 roles",
+        description="Preview (default) or install the 34 native Skills, "
+        "global rules and 4 roles. Hooks are never installed. Non-Codex "
+        "hosts also install their slash commands where one is defined "
         "(Claude Code .md, Gemini CLI .toml).",
     )
     mode = p_install.add_mutually_exclusive_group()
@@ -339,11 +335,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_status.set_defaults(func=_cmd_status)
 
     p_list = sub.add_parser(
-        "list-skills", help="list the 34 installable Skills shipped in "
-        "this repo (9 native + 25 vendored",
-        description="List the 34 installable Skills shipped in this repo "
-        "(9 native + 25 vendored from Addy Osmani agent-skills; "
-        "vendored interview-me is reference-only and excluded).",
+        "list-skills", help="list the 34 installable native Skills shipped in "
+        "this repo",
+        description="List the 34 installable native Skills shipped in this repo.",
     )
     _add_shared_flags(p_list)
     p_list.set_defaults(func=_cmd_list_skills)

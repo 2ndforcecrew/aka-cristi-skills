@@ -13,7 +13,7 @@ AKA.CRISTI n'est pas seulement une collection de Skills. C'est un système de co
 ### Aperçu des capacités de la branche Main
 
 - 22 règles de formation partagées + 12 chapitres de règles globales
-- 35 Skills (9 natives + 26 intégrées) : 34 installables et 1 de référence
+- 34 Skills (toutes natives) : 34 installables
 - 4 rôles d'agents spécialisés, 7 sous-commandes CLI et 7 outils MCP
 - CHEF Orchestrator, Factory × Studio, création et validation de Skills, installateur, adaptateurs d'hôtes et modules Runtime en développement
 

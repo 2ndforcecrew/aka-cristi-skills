@@ -9,7 +9,8 @@ Resolution order (PLAN.md §5) — first match wins, fail closed:
    directory containing both ``skills/`` and ``pyproject.toml``.
 3. Bundled data: ``importlib.resources`` ``aka_skills/data`` — populated at
    build time by the hatchling ``force-include`` rules in ``pyproject.toml``
-   (``skills``/``agents``/``templates``/``shared-training``).
+   (``skills``/``agents``/``templates``/``shared-training``/``commands``/
+   ``references``).
 4. Nothing resolved → :class:`RepoRootError`. Callers must surface this as
    an error result, never guess a path.
 
@@ -24,11 +25,6 @@ from typing import Any
 
 ENV_VAR = "AKA_SKILLS_REPO_ROOT"
 _MAX_DISCOVERY_LEVELS = 6
-# Vendored skills that are reference-only and never installed/listed as
-# installable (native skill of the same name wins; docs/dedup-decisions.md).
-VENDOR_REFERENCE_ONLY = frozenset({"interview-me"})
-VENDOR_DIRNAME = "addy-agent-skills"
-
 _NAME_RE = re.compile(r"^(name|description):\s*(.*)$")
 
 
@@ -164,28 +160,17 @@ def parse_skill_frontmatter(text: str) -> dict[str, str]:
     return fields
 
 
-def vendor_skills_dir(root: str | Path) -> Path:
-    """Return the vendored skills directory under a resolved repo root."""
-    return Path(root) / "vendor" / VENDOR_DIRNAME / "skills"
-
-
 def list_skills(root: str | Path) -> list[dict[str, str]]:
-    """Enumerate installable skills: native ``skills/*/SKILL.md`` plus
-    vendored ``vendor/addy-agent-skills/skills/*/SKILL.md``.
+    """Enumerate installable skills: native ``skills/*/SKILL.md``.
 
-    Returns ``[{"name", "description", "path", "source"}]`` sorted by name;
-    ``source`` is ``"native"`` or ``"vendor"``. Reference-only vendored
-    skills (see VENDOR_REFERENCE_ONLY) are excluded. Directories without
-    a readable SKILL.md frontmatter are skipped.
+    Returns ``[{"name", "description", "path", "source"}]`` sorted by
+    name; ``source`` is always ``"native"``. Directories without a
+    readable SKILL.md frontmatter are skipped.
     """
     found: list[dict[str, str]] = []
-    for base, source in ((skills_dir(root), "native"),
-                         (vendor_skills_dir(root), "vendor")):
-        if not base.is_dir():
-            continue
+    base = skills_dir(root)
+    if base.is_dir():
         for skill_dir in sorted(p for p in base.iterdir() if p.is_dir()):
-            if source == "vendor" and skill_dir.name in VENDOR_REFERENCE_ONLY:
-                continue
             entry = skill_dir / "SKILL.md"
             if not entry.is_file():
                 continue
@@ -200,7 +185,7 @@ def list_skills(root: str | Path) -> list[dict[str, str]]:
                     "name": fields["name"],
                     "description": fields.get("description", ""),
                     "path": str(skill_dir),
-                    "source": source,
+                    "source": "native",
                 }
             )
     found.sort(key=lambda item: item["name"])
@@ -210,20 +195,13 @@ def list_skills(root: str | Path) -> list[dict[str, str]]:
 def resolve_skill_dir(root: str | Path, value: str | Path) -> Path:
     """Resolve a ``validate`` argument to a skill directory.
 
-    ``value`` may be a skill directory name (``visual-design``) or a path
-    to a skill directory. Native names resolve under ``skills/`` first;
-    vendored installable names resolve under
-    ``vendor/addy-agent-skills/skills/``. Unknown names resolve to
-    ``<root>/skills/<value>`` so the validator reports ``INVALID_ROOT``
-    instead of the CLI guessing.
+    ``value`` may be a skill directory name (``visual-design``) or a
+    path to a skill directory. Names resolve under ``skills/``.
+    Unknown names resolve to ``<root>/skills/<value>`` so the
+    validator reports ``INVALID_ROOT`` instead of the CLI guessing.
     """
     given = Path(value)
     if given.is_dir():
         return given
     by_name = skills_dir(root) / given.name
-    if by_name.is_dir():
-        return by_name
-    vendor = vendor_skills_dir(root) / given.name
-    if vendor.is_dir() and given.name not in VENDOR_REFERENCE_ONLY:
-        return vendor
     return by_name

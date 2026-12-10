@@ -125,8 +125,7 @@ def _fingerprint(files):
 
 
 def _skill_source(source, name):
-    native = source / "skills" / name
-    return native if native.is_dir() else source / "vendor" / "addy-agent-skills" / "skills" / name
+    return source / "skills" / name
 
 
 def _names(names):

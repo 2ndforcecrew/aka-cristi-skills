@@ -13,7 +13,7 @@ AKA.CRISTI 不只是一組 Skills，而是一套以 **CHEF Orchestrator** 為核
 ### Main 目前能力概覽
 
 - **22 項共享訓練規則** + **12 章全局工作規範**
-- **34 個 Skills**：8 個原生 + 26 個引入；其中 33 個可安裝、1 個為參考項目
+- **34 個 Skills**：全部原生；34 個可安裝
 - **4 個專業 Agent 角色**、**7 個 CLI 子命令**、**7 個 MCP 工具**
 - CHEF Orchestrator、Factory × Studio、Skill 建立與驗證、安裝器、跨宿主適配及 Runtime 開發模組
 

@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
-"""Generate the hybrid skill index (docs/skill-index.json).
+"""Generate the skill index (docs/skill-index.json).
 
-Reads the frontmatter of every SKILL.md under skills/ (native) and
-vendor/addy-agent-skills/skills/ (vendored, pinned revision
-e997ac5b9a74eab332d5e9793bb38a38c8cfdd74 / v0.6.18), and writes one
-lightweight entry per skill: name, source, installable verdict,
-one-sentence description, trigger keywords, routing phase, and the
-sha256 of the SKILL.md (integrity anchor — the vendor evals compare
-the recorded hash against the working tree so an accidental edit to
-a vendored SKILL.md is caught without needing the upstream clone).
+Reads the frontmatter of every SKILL.md under skills/ (all 34 skills
+are native) and writes one lightweight entry per skill: name, source,
+installable verdict, one-sentence description, trigger keywords,
+routing phase, and the sha256 of the SKILL.md (integrity anchor — the
+evals compare the recorded hash against the working tree so an
+accidental edit to a SKILL.md is caught).
 
 Deterministic: entries are sorted by name, JSON keys are sorted,
 output ends with a single newline. Re-running produces a
@@ -18,12 +16,10 @@ installed Skills do not depend on the repository layout. Use --check
 to verify all default outputs are fresh (CI guard); exit 1 on any
 difference. An explicit --output only reads/writes that output.
 
-Stdlib only, no network. The single installability exception is
-vendored interview-me (reference only — the native interview-me
-takes priority; see docs/dedup-decisions.md). The phase taxonomy
-mirrors the discovery flowchart in
-vendor/addy-agent-skills/skills/using-agent-skills/SKILL.md, with
-the eight native skills slotted into their phases.
+Stdlib only, no network. Every skill is installable. The phase
+taxonomy mirrors the discovery flowchart in
+skills/using-agent-skills/SKILL.md, with the nine format-standard
+skills slotted into their phases.
 """
 
 from __future__ import annotations
@@ -35,24 +31,16 @@ import re
 import sys
 from pathlib import Path
 
-VENDOR_REVISION = "e997ac5b9a74eab332d5e9793bb38a38c8cfdd74"
-VENDOR_VERSION = "0.6.18"
-
 FRONTMATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n", re.DOTALL)
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
-# Vendored skills that are reference-only (not installed). Everything
-# else is installable. Keys are "vendor/<name>".
-REFERENCE_ONLY = {
-    "vendor/interview-me": "reference only — native interview-me takes priority",
-}
-
-# Routing phase per skill (key: "native/<name>" or "vendor/<name>").
-# Phases follow the using-agent-skills discovery flowchart; native
-# skills slot into the phase where they fire. Every collected skill
-# MUST have an entry here: collect_skills() raises on a missing key
-# (fail loud, never a silent empty phase — a new skill without a
-# phase must be classified before the index can be generated).
+# Routing phase per skill (key: "native/<name>").
+# Phases follow the using-agent-skills discovery flowchart; the nine
+# format-standard skills slot into the phase where they fire. Every
+# collected skill MUST have an entry here: collect_skills() raises on
+# a missing key (fail loud, never a silent empty phase — a new skill
+# without a phase must be classified before the index can be
+# generated).
 PHASES = {
     "native/chef-orchestrator": "Orchestrate",
     "native/dual-engine-routing": "Orchestrate",
@@ -63,44 +51,42 @@ PHASES = {
     "native/skill-evaluation-gate": "Review",
     "native/visual-design": "Build",
     "native/awwwards-web-design": "Build",
-    "vendor/accessibility-engineering": "Review",
-    "vendor/api-and-interface-design": "Build",
-    "vendor/browser-testing-with-devtools": "Verify",
-    "vendor/ci-cd-and-automation": "Ship",
-    "vendor/code-review-and-quality": "Review",
-    "vendor/code-simplification": "Review",
-    "vendor/constraint-driven-development": "Define",
-    "vendor/context-engineering": "Build",
-    "vendor/debugging-and-error-recovery": "Verify",
-    "vendor/deprecation-and-migration": "Ship",
-    "vendor/documentation-and-adrs": "Ship",
-    "vendor/doubt-driven-development": "Build",
-    "vendor/frontend-ui-engineering": "Build",
-    "vendor/git-workflow-and-versioning": "Ship",
-    "vendor/idea-refine": "Define",
-    "vendor/incremental-implementation": "Build",
-    "vendor/interview-me": "Define",
-    "vendor/observability-and-instrumentation": "Ship",
-    "vendor/performance-optimization": "Review",
-    "vendor/planning-and-task-breakdown": "Plan",
-    "vendor/security-and-hardening": "Review",
-    "vendor/shipping-and-launch": "Ship",
-    "vendor/source-driven-development": "Build",
-    "vendor/spec-driven-development": "Define",
-    "vendor/test-driven-development": "Verify",
-    "vendor/using-agent-skills": "Meta",
+    "native/accessibility-engineering": "Review",
+    "native/api-and-interface-design": "Build",
+    "native/browser-testing-with-devtools": "Verify",
+    "native/ci-cd-and-automation": "Ship",
+    "native/code-review-and-quality": "Review",
+    "native/code-simplification": "Review",
+    "native/constraint-driven-development": "Define",
+    "native/context-engineering": "Build",
+    "native/debugging-and-error-recovery": "Verify",
+    "native/deprecation-and-migration": "Ship",
+    "native/documentation-and-adrs": "Ship",
+    "native/doubt-driven-development": "Build",
+    "native/frontend-ui-engineering": "Build",
+    "native/git-workflow-and-versioning": "Ship",
+    "native/idea-refine": "Define",
+    "native/incremental-implementation": "Build",
+    "native/observability-and-instrumentation": "Ship",
+    "native/performance-optimization": "Review",
+    "native/planning-and-task-breakdown": "Plan",
+    "native/security-and-hardening": "Review",
+    "native/shipping-and-launch": "Ship",
+    "native/source-driven-development": "Build",
+    "native/spec-driven-development": "Define",
+    "native/test-driven-development": "Verify",
+    "native/using-agent-skills": "Meta",
 }
 
 # Short routing notes, only where the default trigger text is not
-# enough to disambiguate. Keys are "native/<name>" or "vendor/<name>".
+# enough to disambiguate. Keys are "native/<name>".
 ROUTE_NOTES = {
-    "vendor/interview-me": "reference only — route to native interview-me",
-    "vendor/using-agent-skills": "meta — discovery flowchart reference, not a task skill",
-    "vendor/doubt-driven-development": (
+    "native/using-agent-skills": "meta — discovery flowchart reference, not a task skill",
+    "native/doubt-driven-development": (
         "cross-model second opinion only with explicit user "
         "authorization per invocation; read-only sandbox"
     ),
-    "vendor/constraint-driven-development": (
+    "native/constraint-driven-development": (
         "interview needs a live user; non-interactive contexts apply the floor only"
     ),
     "native/visual-design": (
@@ -111,10 +97,10 @@ ROUTE_NOTES = {
         "Awwwards-style web direction from the case library; general web "
         "direction goes to visual-design"
     ),
-    "vendor/frontend-ui-engineering": (
+    "native/frontend-ui-engineering": (
         "engineering UI implementation; design direction goes to visual-design"
     ),
-    "vendor/test-driven-development": (
+    "native/test-driven-development": (
         "new logic or behaviour goes TDD first; a reported defect or CI "
         "failure goes to verified-change-loop"
     ),
@@ -122,13 +108,13 @@ ROUTE_NOTES = {
         "reported defect, CI failure, or change needing independent "
         "verification; new logic goes to test-driven-development"
     ),
-    "vendor/code-review-and-quality": (
+    "native/code-review-and-quality": (
         "reviews code diffs; reviewing a Skill goes to skill-evaluation-gate"
     ),
     "native/skill-evaluation-gate": (
         "reviews candidate Skills; reviewing code goes to code-review-and-quality"
     ),
-    "vendor/planning-and-task-breakdown": (
+    "native/planning-and-task-breakdown": (
         "spec goes to ordered tasks; mapping a real user journey goes to "
         "feature-journey-map"
     ),
@@ -177,72 +163,61 @@ def trigger_text(description, limit=300):
 
 
 def collect_skills(repo_root):
-    """Read every native + vendored SKILL.md; return entry dicts."""
+    """Read every native SKILL.md under skills/; return entry dicts."""
     entries = []
-    for source, skills_dir in (
-        ("native", repo_root / "skills"),
-        ("vendor", repo_root / "vendor" / "addy-agent-skills" / "skills"),
-    ):
-        for skill_dir in sorted(skills_dir.iterdir()):
-            path = skill_dir / "SKILL.md"
-            if not skill_dir.is_dir() or not path.is_file():
-                continue
-            text = path.read_text(encoding="utf-8")
-            frontmatter = parse_frontmatter(text)
-            if frontmatter is None:
-                raise ValueError(f"{path}: missing frontmatter")
-            name = frontmatter.get("name", "")
-            description = frontmatter.get("description", "")
-            if not NAME_RE.match(name or ""):
-                raise ValueError(f"{path}: bad frontmatter name {name!r}")
-            if name != skill_dir.name:
-                raise ValueError(
-                    f"{path}: frontmatter name {name!r} != directory {skill_dir.name!r}"
-                )
-            if not description.strip():
-                raise ValueError(f"{path}: empty frontmatter description")
-            key = f"{source}/{name}"
-            phase = PHASES.get(key)
-            if phase is None:
-                raise ValueError(
-                    f"{path}: no routing phase for {key!r} — add it to PHASES"
-                )
-            entries.append(
-                {
-                    "name": name,
-                    "source": source,
-                    "installable": key not in REFERENCE_ONLY,
-                    "phase": phase,
-                    "description": first_sentence(description),
-                    "triggers": trigger_text(description),
-                    "route_note": ROUTE_NOTES.get(
-                        key, REFERENCE_ONLY.get(key, "")
-                    ),
-                    "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
-                }
+    skills_dir = repo_root / "skills"
+    for skill_dir in sorted(skills_dir.iterdir()):
+        path = skill_dir / "SKILL.md"
+        if not skill_dir.is_dir() or not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        frontmatter = parse_frontmatter(text)
+        if frontmatter is None:
+            raise ValueError(f"{path}: missing frontmatter")
+        name = frontmatter.get("name", "")
+        description = frontmatter.get("description", "")
+        if not NAME_RE.match(name or ""):
+            raise ValueError(f"{path}: bad frontmatter name {name!r}")
+        if name != skill_dir.name:
+            raise ValueError(
+                f"{path}: frontmatter name {name!r} != directory {skill_dir.name!r}"
             )
-    entries.sort(key=lambda e: (e["source"], e["name"]))
+        if not description.strip():
+            raise ValueError(f"{path}: empty frontmatter description")
+        key = f"native/{name}"
+        phase = PHASES.get(key)
+        if phase is None:
+            raise ValueError(
+                f"{path}: no routing phase for {key!r} — add it to PHASES"
+            )
+        entries.append(
+            {
+                "name": name,
+                "source": "native",
+                "installable": True,
+                "phase": phase,
+                "description": first_sentence(description),
+                "triggers": trigger_text(description),
+                "route_note": ROUTE_NOTES.get(key, ""),
+                "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            }
+        )
+    entries.sort(key=lambda e: e["name"])
     return entries
 
 
 def build_index(repo_root):
     """Build the full index document."""
     entries = collect_skills(repo_root)
-    native = [e for e in entries if e["source"] == "native"]
-    vendor = [e for e in entries if e["source"] == "vendor"]
     return {
         "generated_by": "tools/generate_skill_index.py",
         "generated_from": {
             "native": "skills/",
-            "vendor": "vendor/addy-agent-skills/skills/",
-            "vendor_revision": VENDOR_REVISION,
-            "vendor_version": VENDOR_VERSION,
         },
         "counts": {
-            "native": len(native),
-            "vendor": len(vendor),
-            "installable": sum(1 for e in entries if e["installable"]),
-            "reference_only": sum(1 for e in entries if not e["installable"]),
+            "native": len(entries),
+            "installable": len(entries),
+            "reference_only": 0,
         },
         "skills": entries,
     }

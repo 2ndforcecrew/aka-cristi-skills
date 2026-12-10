@@ -27,7 +27,7 @@ def _git(*args, cwd):
 
 
 def _copy_repo_content(dest):
-    for name in ("skills", "templates", "agents", "vendor"):
+    for name in ("skills", "templates", "agents", "commands", "references"):
         shutil.copytree(REPO_ROOT / name, dest / name)
     shutil.copy2(REPO_ROOT / "pyproject.toml", dest / "pyproject.toml")
 
@@ -296,7 +296,7 @@ class RepoUpdateTests(unittest.TestCase):
         # Fixture repo at 4 skills: install workbuddy with the OLD
         # 4-skill installer (SKILLS patched for the install step only),
         # then add visual-design back, commit, and update to the full
-        # current set (native + vendored skills).
+        # current set (native skills).
         old_skills = (
             "chef-orchestrator", "verified-change-loop",
             "feature-journey-map", "skill-evaluation-gate",

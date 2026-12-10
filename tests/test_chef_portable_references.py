@@ -33,7 +33,6 @@ class ChefPortableReferencesTests(unittest.TestCase):
             "---\nname: chef-orchestrator\ndescription: Lead scoped tasks.\n---\n",
             encoding="utf-8",
         )
-        (root / "vendor" / "addy-agent-skills" / "skills").mkdir(parents=True)
         (root / "docs").mkdir()
         (root / "docs" / "dedup-decisions.md").write_text("# Decisions\n", encoding="utf-8")
 

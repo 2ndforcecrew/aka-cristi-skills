@@ -13,7 +13,7 @@ AKA.CRISTI는 단순한 Skills 모음이 아닙니다. **CHEF Orchestrator**를 
 ### Main 브랜치 기능 개요
 
 - 공유 학습 규칙 22개 + 글로벌 작업 규칙 12개 장
-- Skills 34개(네이티브 8 + 외부 도입 26), 설치 가능 33개 + 참조 1개
+- Skills 34개(모두 네이티브), 설치 가능 34개
 - 전문 Agent 역할 4개, CLI 하위 명령 7개, MCP 도구 7개
 - CHEF Orchestrator, Factory × Studio, Skill 생성·검증, 설치 프로그램, 호스트 어댑터 및 Runtime 개발 모듈
 

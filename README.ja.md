@@ -13,7 +13,7 @@ AKA.CRISTI は単なる Skills 集ではありません。**CHEF Orchestrator** 
 ### Main ブランチの能力概要
 
 - 共有トレーニングルール 22 項目 + グローバル作業規範 12 章
-- Skills 34 件（ネイティブ 8 + 外部導入 26）。33 件がインストール可能、1 件は参照用
+- Skills 34 件（すべてネイティブ）。34 件がインストール可能
 - 専門 Agent ロール 4 種、CLI サブコマンド 7 種、MCP ツール 7 種
 - CHEF Orchestrator、Factory × Studio、Skill の作成・検証、インストーラー、ホストアダプター、Runtime 開発モジュール
 
