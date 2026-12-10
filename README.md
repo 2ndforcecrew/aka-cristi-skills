@@ -318,7 +318,7 @@ Visual Design Skill 提供视觉设计全流程方法、QA 与设计参考案例
 
 ### Hybrid Agent System（PR #66，已合併）
 
-34 个原生 skill 走同一安装器、同一 CHEF 路由表、同一渐进式载入索引（`docs/skill-index.json`，脚本生成）。没有参考 skill；hooks 不存在、不接线。文件级验证已过：测试 521 个全过、evals skills 34/34 + 路由 44/44 + index ok、隔离安装演练 34 个 skill 落盘。但**没有一个真机宿主加载过**——7 宿主加载 / 调用一律 NOT_RUN，六道门禁仍 BLOCKED。详见 [去重裁决](docs/dedup-decisions.md) · [载入索引](docs/skill-index.json) · [跨宿主适配](docs/host-adaptation.md)。
+34 个原生 skill 走同一安装器、同一 CHEF 路由表、同一渐进式载入索引（`docs/skill-index.json`，脚本生成）。没有参考 skill；hooks 不存在、不接线。文件级验证已过：测试 1034 个全过、evals skills 34/34 + 路由 44/44 + index ok、隔离安装演练 34 个 skill 落盘。但**没有一个真机宿主加载过**——7 宿主加载 / 调用一律 NOT_RUN，六道门禁仍 BLOCKED。详见 [去重裁决](docs/dedup-decisions.md) · [载入索引](docs/skill-index.json) · [跨宿主适配](docs/host-adaptation.md)。
 
 ### 训练、标准与验收框架
 
@@ -453,7 +453,7 @@ Factory 负责工程、稳定性、代码与测试；Studio 负责视觉语言�
 | PR #63：4 项核心机制 | 已合并（Rationalizations + Red Flags、interview-me、evals 框架） |
 | PR #64：Skill 格式统一 | 已合并（10 节固定顺序、字面标题、格式标准 docs/skill-format.md） |
 | PR #66：26 个工程 skill 全量引入 + Hybrid Agent System | 已合并（merge 97e4a25，2026-11-26；2026-12-10 已全部转为原生）；全树扫描 235 项（180 误报、55 真问题为未 pin 版本 npx，低风险）；六道门禁仍 BLOCKED；真机加载 NOT_RUN |
-| 全量测试 | 521 个全过（31 跳过）；evals：skills 34/34、路由 44/44、index ok；0 软建议 |
+| 全量测试 | 1034 个全过（34 跳过）；evals：skills 34/34、路由 44/44、index ok；0 软建议 |
 | 稳定版 | v1.0.0 已发布（2026-11-28，Latest）；独立用户 UAT 与 Windows 代码签名尚未完成（1.0.0 发布时由 owner 豁免，见 GitHub Release 说明） |
 | 历史 Beta 安装包 | v1.0.0-beta.3／beta.2／beta.1（均为 2026-11-16，Pre-release）已被 v1.0.0 稳定版取代 |
 
