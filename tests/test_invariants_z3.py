@@ -78,20 +78,19 @@ def _range_set(n):
 # --- README (I10) count-claim extractors (Chinese forms) -----------------
 # C's comparator covers the English "<N> native skills" forms; the
 # README states the same counts in Chinese, so these live here.
-# NOTE: README.md:328 ("路由 53 条（原生 27 + vendored 26）") is
+# NOTE: README.md:328 ("路由 53 条（格式标准 27 + 转换 26）") is
 # deliberately NOT extracted here -- it states the same routing
 # total the extractors below already cover from the README counts
-# table/prose (27 native + 26 vendored), so it is a second statement
+# table/prose (34 native, 0 vendored), so it is a second statement
 # of one claim, not a separate claim. (It used to read 44/18+26 and
 # was fixed by f2db28b; see tests/test_invariants.py I14 note.)
 _README_TABLE_RE = re.compile(
     r"\*\*(?P<total>\d+)\*\*\s*\|\s*\*\*(?P<installable>\d+)\*\*"
-    r"（(?P<native>\d+) 原生 \+ (?P<vendored>\d+) vendored）")
+    r"（全部原生）")
 _README_PROSE_RE = re.compile(
-    r"(?P<native>\d+) 个原生 skill \+ (?P<vendored>\d+) 个 vendored skill")
+    r"(?P<native>\d+) 个原生 skill\b")
 _README_INSTALLABLE_RE = re.compile(
-    r"(?P<installable>\d+) 个可安装 Skills"
-    r"（(?P<native>\d+) 原生 \+ (?P<vendored>\d+) vendored）")
+    r"(?P<installable>\d+) 个可安装 Skills")
 
 
 class I12RuleNumbersZ3Tests(unittest.TestCase):
@@ -183,42 +182,36 @@ class I10I11CountsZ3Tests(unittest.TestCase):
     def test_i10_readme_counts_proved(self):
         counts = load_index_counts()
         text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-        table = [(int(m.group("total")), int(m.group("installable")),
-                  int(m.group("native")), int(m.group("vendored")))
+        table = [(int(m.group("total")), int(m.group("installable")))
                  for m in _README_TABLE_RE.finditer(text)]
-        prose = [(int(m.group("native")), int(m.group("vendored")))
+        prose = [int(m.group("native"))
                  for m in _README_PROSE_RE.finditer(text)]
-        installable = [(int(m.group("installable")),
-                        int(m.group("native")), int(m.group("vendored")))
+        installable = [int(m.group("installable"))
                        for m in _README_INSTALLABLE_RE.finditer(text)]
         # Teeth: each form must actually occur, or the proof is vacuous.
         self.assertTrue(table, msg="README table count claim not found")
         self.assertTrue(prose, msg="README prose count claim not found")
         self.assertTrue(installable,
                         msg="README installable count claim not found")
-        for total, inst, native, vendor in table:
+        # The table row says "全部原生": total == installable == native
+        # and nothing vendored.
+        for total, inst in table:
             _prove_unsat(
                 z3.Not(z3.And(z3.IntVal(total) == counts.total,
                               z3.IntVal(inst) == counts.installable,
-                              z3.IntVal(native) == counts.native,
-                              z3.IntVal(vendor)
-                              == counts.vendored_installable)),
-                "README table claim %s != index" % ((total, inst, native,
-                                                      vendor),))
-        for native, vendor in prose:
+                              counts.native == counts.total,
+                              counts.vendored_installable == 0)),
+                "README table claim %s != index" % ((total, inst),))
+        for native in prose:
             _prove_unsat(
-                z3.Not(z3.And(z3.IntVal(native) == counts.native,
-                              z3.IntVal(vendor)
-                              == counts.vendored_installable)),
-                "README prose claim (%d, %d) != index" % (native, vendor))
-        for inst, native, vendor in installable:
+                z3.Not(z3.IntVal(native) == counts.native),
+                "README prose claim %d != index %d"
+                % (native, counts.native))
+        for inst in installable:
             _prove_unsat(
-                z3.Not(z3.And(z3.IntVal(inst) == counts.installable,
-                              z3.IntVal(native) == counts.native,
-                              z3.IntVal(vendor)
-                              == counts.vendored_installable)),
-                "README installable claim (%d, %d, %d) != index"
-                % (inst, native, vendor))
+                z3.Not(z3.IntVal(inst) == counts.installable),
+                "README installable claim %d != index %d"
+                % (inst, counts.installable))
 
     def test_i11_plugin_json_counts_proved(self):
         counts = load_index_counts()
@@ -227,18 +220,16 @@ class I10I11CountsZ3Tests(unittest.TestCase):
         native_claims = extract_count_claims(desc, _NATIVE_RE)
         vendored_claims = extract_count_claims(desc, _VENDORED_RE)
         self.assertTrue(native_claims, msg="plugin.json native claim missing")
-        self.assertTrue(vendored_claims,
-                        msg="plugin.json vendored claim missing")
+        # No vendored claim exists (there is no vendored set); the
+        # index must agree that nothing is vendored-installable.
+        self.assertEqual(vendored_claims, [],
+                         msg="plugin.json must not claim vendored skills")
+        self.assertEqual(counts.vendored_installable, 0)
         for claimed in native_claims:
             _prove_unsat(
                 z3.Not(z3.IntVal(claimed) == counts.native),
                 "plugin.json native claim %d != index %d"
                 % (claimed, counts.native))
-        for claimed in vendored_claims:
-            _prove_unsat(
-                z3.Not(z3.IntVal(claimed) == counts.vendored_installable),
-                "plugin.json vendored claim %d != index %d"
-                % (claimed, counts.vendored_installable))
         # Teeth: the E5 shape (8 native) is refuted by the same proof.
         _prove_unsat(z3.IntVal(8) == counts.native,
                      "E5 shape (8 native) still satisfied the index")

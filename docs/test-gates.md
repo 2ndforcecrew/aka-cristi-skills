@@ -4,11 +4,11 @@
 
 | Gate | What runs | When | Measured (2026-12-10, this box) |
 |---|---|---|---|
-| PR fast gate | 1,037 fast tests (`python tests/run_fast_gate.py`) | every pull request | 246.9s / 91.5s, avg **169.2s** |
-| Nightly full suite | all 1,166 tests (`python -m unittest discover -s tests`) | 03:00 UTC daily + every push to main | avg **~876s** (post-S3, 3 runs) |
+| PR fast gate | 1,036 fast tests (`python tests/run_fast_gate.py`) | every pull request | 41.7s (2026-12-10 rebase re-run; prior runs 246.9s / 91.5s, avg **169.2s** under load) |
+| Nightly full suite | all 1,163 tests (`python -m unittest discover -s tests`) | 03:00 UTC daily + every push to main | 629.5s (2026-12-10 rebase re-run, 0 failures, 33 skipped; prior 3-run avg **~876s**) |
 
 The fast gate is a *subset*, not a replacement: the nightly runs
-everything, including the 128 slow tests.
+everything, including the 127 slow tests.
 
 ## What counts as slow
 
@@ -74,5 +74,5 @@ nightly problem — it is a merge blocker.
 
 pytest-xdist is an optional developer lane for faster local
 feedback, not a CI switch: see `docs/parallel-testing.md`
-(~2.5x wall on this box, `-n 4`, 1,166 tests). unittest remains the
+(~2.5x wall on this box, `-n 4`, 1,163 tests). unittest remains the
 CI authority.

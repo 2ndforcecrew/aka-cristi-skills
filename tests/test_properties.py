@@ -105,7 +105,10 @@ class IndexCounts:
             (Path(path) if path else REPO_ROOT / "docs" / "skill-index.json")
             .read_text(encoding="utf-8"))
         counts = index["counts"]
-        return cls(len(index["skills"]), counts["native"], counts["vendor"],
+        # The index no longer carries a "vendor" key (all 34 skills are
+        # native since PR #126); default it to 0.
+        return cls(len(index["skills"]), counts["native"],
+                   counts.get("vendor", 0),
                    counts["installable"], counts["reference_only"])
 
     def as_dict(self):
@@ -250,8 +253,8 @@ def classify_npx_invocations(text):
 
 class NumericClaimComparatorTests(unittest.TestCase):
     def test_capabilities_checker_accepts_true_claim(self):
-        counts = IndexCounts(35, 9, 26, 34, 1)
-        text = "covers all 35 capabilities (9 native + 26 vendored), 34 installable."
+        counts = IndexCounts(34, 34, 0, 34, 0)
+        text = "covers all 34 capabilities (34 native + 0 vendored), 34 installable."
         self.assertEqual(check_capabilities_claims(text, counts), [])
         self.assertEqual(check_count_claims(text, _INSTALLABLE_RE, 34,
                                             "installable"), [])
@@ -262,19 +265,19 @@ class NumericClaimComparatorTests(unittest.TestCase):
            vendor=st.integers(min_value=0, max_value=60))
     def test_capabilities_checker_verdict_matches_oracle(self, total, native,
                                                          vendor):
-        counts = IndexCounts(35, 9, 26, 34, 1)
+        counts = IndexCounts(34, 34, 0, 34, 0)
         text = "covers all %d capabilities (%d native + %d vendored)." % (
             total, native, vendor)
         problems = check_capabilities_claims(text, counts)
-        self.assertEqual(not problems, (total, native, vendor) == (35, 9, 26))
+        self.assertEqual(not problems, (total, native, vendor) == (34, 34, 0))
 
     @SETTINGS
-    @given(native=st.integers(min_value=0, max_value=20))
+    @given(native=st.integers(min_value=0, max_value=40))
     def test_native_claim_checker_verdict_matches_oracle(self, native):
-        counts = IndexCounts(35, 9, 26, 34, 1)
-        text = "%d native skills plus 25 vendored engineering skills." % native
-        problems = check_count_claims(text, _NATIVE_RE, 9, "native skills")
-        self.assertEqual(not problems, native == 9)
+        counts = IndexCounts(34, 34, 0, 34, 0)
+        text = "%d native skills plus 0 vendored engineering skills." % native
+        problems = check_count_claims(text, _NATIVE_RE, 34, "native skills")
+        self.assertEqual(not problems, native == 34)
 
     @SETTINGS
     @given(word=st.sampled_from(sorted(NUMBER_WORDS)))
@@ -286,12 +289,12 @@ class NumericClaimComparatorTests(unittest.TestCase):
     @SETTINGS
     @given(n=st.integers(min_value=0, max_value=99))
     def test_mutating_a_true_claim_is_flagged(self, n):
-        counts = IndexCounts(35, 9, 26, 34, 1)
-        assume = (n != 35)
+        counts = IndexCounts(34, 34, 0, 34, 0)
+        assume = (n != 34)
         if not assume:
             return
         text = mutate_first_number(
-            "covers all 35 capabilities (9 native + 26 vendored).", n)
+            "covers all 34 capabilities (34 native + 0 vendored).", n)
         self.assertTrue(check_capabilities_claims(text, counts))
 
     def test_fraction_status_checker_ignores_scores_and_targets(self):
@@ -391,7 +394,7 @@ _NATIVE_SKILL_DIRS = sorted(
 
 
 def _module_refs_in_skill_docs():
-    """{skill: [referenced tools.<mod>]} for all 9 native SKILL.md."""
+    """{skill: [referenced tools.<mod>]} for all 34 native SKILL.md."""
     refs = {}
     for name in _NATIVE_SKILL_DIRS:
         text = (REPO_ROOT / "skills" / name / "SKILL.md").read_text(
@@ -446,8 +449,8 @@ class E1SkillEventsReferenceTests(unittest.TestCase):
 
 class E2OrchestratorCountsTests(unittest.TestCase):
     """E2 (text audit section 6-2): orchestrator SKILL.md numbers must
-    match the index (35 total / 9 native / 26 vendored / 34 installable)
-    and the routing table must have 35 rows."""
+    match the index (34 total / 34 native / 0 vendored / 34 installable)
+    and the routing table must have 34 rows."""
 
     def _orchestrator_text(self):
         return (REPO_ROOT / "skills" / "chef-orchestrator" / "SKILL.md"
@@ -498,50 +501,67 @@ class E2OrchestratorCountsTests(unittest.TestCase):
 
 
 # --- E3 prose-row comparators: README evals row + evals/README routing row
-# The data files are the oracle: routing-cases.json (native cases),
-# vendor-routing-cases.json (vendored cases), EXPECTED_FINAL_SKILLS
-# (native skills). The two prose rows below restate those numbers and
-# must agree with the data; the stale 44/18/6 values D found were
-# outside every comparator's coverage, which is what these close.
+# The data file is the oracle: routing-cases.json (single file since
+# PR #126 merged the vendored cases in). The 9 format-standard skills
+# carry 3 cases each (27); the 25 converted skills carry 1 each plus
+# interview-me's converted case (26); 53 total. The two prose rows
+# below restate those numbers and must agree with the data; the stale
+# 44/18/6 values D found were outside every comparator's coverage,
+# which is what these close.
 
 _EVALS_ROW_RE = re.compile(
-    r"路由\s*(?P<total>\d+)\s*条（\s*原生\s*(?P<native>\d+)\s*\+\s*"
-    r"vendored\s*(?P<vendor>\d+)\s*）")
+    r"路由\s*(?P<total>\d+)\s*条（\s*格式标准\s*(?P<format_standard>\d+)"
+    r"\s*\+\s*转换\s*(?P<converted>\d+)\s*）")
 _ROUTING_CASES_ROW_RE = re.compile(
-    r"(?P<total>\d+)\s+intent\s*→\s*expected-skill cases,\s*"
-    r"(?P<per_skill>\d+)\s+per skill,\s*(?P<native>\d+)\s+native skills")
+    r"(?P<total>\d+)\s+intent\s*→\s*expected-skill cases:\s*"
+    r"(?P<per_format>\d+)\s+per format-standard skill\s*"
+    r"\((?P<format_standard>\d+)\)\s*plus\s*"
+    r"(?P<per_converted>\d+)\s+per converted skill\s*"
+    r"\((?P<converted>\d+)\)")
 
 
 def evals_route_totals():
-    """(native_cases, native_skills, vendor_cases) from the data files."""
-    native_cases = len(load_routing_cases(
-        REPO_ROOT / "evals" / "routing-cases.json"))
-    vendor_cases = len(load_routing_cases(
-        REPO_ROOT / "evals" / "vendor-routing-cases.json"))
-    return native_cases, len(EXPECTED_FINAL_SKILLS), vendor_cases
+    """(total_cases, format_standard_cases, converted_cases,
+    format_standard_skills, converted_skills) from the data file.
+
+    A format-standard skill carries 3 routing cases; interview-me
+    carries a 4th (its converted case, merged 2026-12-10), so >= 3
+    marks the format-standard set and exactly 3 of each such skill's
+    cases are format-standard.
+    """
+    cases = load_routing_cases(REPO_ROOT / "evals" / "routing-cases.json")
+    by_skill = Counter(c["expected_skill"] for c in cases)
+    format_standard = {s for s, n in by_skill.items() if n >= 3}
+    format_standard_cases = 3 * len(format_standard)
+    return (len(cases), format_standard_cases,
+            len(cases) - format_standard_cases,
+            len(format_standard), len(by_skill) - len(format_standard))
 
 
-def check_readme_evals_row(text, native_cases, vendor_cases):
-    """Mismatch strings for the README '路由 N 条（原生 A + vendored B）' row."""
+def check_readme_evals_row(text, format_standard_cases, converted_cases):
+    """Mismatch strings for the README '路由 N 条（格式标准 A + 转换 B）' row."""
     problems = []
     for m in _EVALS_ROW_RE.finditer(text):
-        got = (int(m.group("total")), int(m.group("native")),
-               int(m.group("vendor")))
-        expected = (native_cases + vendor_cases, native_cases, vendor_cases)
+        got = (int(m.group("total")), int(m.group("format_standard")),
+               int(m.group("converted")))
+        expected = (format_standard_cases + converted_cases,
+                    format_standard_cases, converted_cases)
         if got != expected:
             problems.append("README evals row %s != data %s"
                             % (got, expected))
     return problems
 
 
-def check_evals_readme_routing_row(text, native_cases, native_skills,
-                                   per_skill=3):
+def check_evals_readme_routing_row(text, total_cases,
+                                   format_standard_cases, converted_cases):
     """Mismatch strings for the evals/README 'N intent -> ...' row."""
     problems = []
     for m in _ROUTING_CASES_ROW_RE.finditer(text):
-        got = (int(m.group("total")), int(m.group("per_skill")),
-               int(m.group("native")))
-        expected = (native_cases, per_skill, native_skills)
+        got = (int(m.group("total")), int(m.group("per_format")),
+               int(m.group("format_standard")),
+               int(m.group("per_converted")), int(m.group("converted")))
+        expected = (total_cases, 3, format_standard_cases, 1,
+                    converted_cases)
         if got != expected:
             problems.append("evals/README routing row %s != data %s"
                             % (got, expected))
@@ -550,20 +570,29 @@ def check_evals_readme_routing_row(text, native_cases, native_skills,
 
 class E3ExpectedSkillsTests(unittest.TestCase):
     """E3 (text audit section 6-3): EXPECTED_FINAL_SKILLS == native
-    skill dirs (9); routing-cases cover each native skill exactly 3
-    times (27 total); test_evals.py docstring says 9 skills."""
+    skill dirs (34); routing cases: 9 format-standard skills carry 3
+    each (27), 25 converted skills carry 1 each, interview-me carries
+    a 4th (its converted case) -- 53 total; test_evals.py docstring
+    says 34 skills."""
 
     def test_e3_expected_final_skills_match_disk(self):
         self.assertEqual(sorted(EXPECTED_FINAL_SKILLS),
                          _NATIVE_SKILL_DIRS)
         cases = load_routing_cases(REPO_ROOT / "evals" / "routing-cases.json")
         by_skill = Counter(c["expected_skill"] for c in cases)
-        self.assertEqual(len(cases), 3 * len(EXPECTED_FINAL_SKILLS))
-        for skill in EXPECTED_FINAL_SKILLS:
-            self.assertEqual(by_skill[skill], 3, skill)
+        self.assertEqual(len(cases), 53)
+        format_standard = {s for s, n in by_skill.items() if n >= 3}
+        self.assertEqual(len(format_standard), 9)
+        for skill in format_standard:
+            self.assertEqual(
+                by_skill[skill], 4 if skill == "interview-me" else 3,
+                skill)
+        for skill in by_skill:
+            if skill not in format_standard:
+                self.assertEqual(by_skill[skill], 1, skill)
         doc = (REPO_ROOT / "tests" / "test_evals.py").read_text(
             encoding="utf-8")
-        # Module docstring (before the first import) must say 9 skills.
+        # Module docstring (before the first import) must say 34 skills.
         docstring = doc.split('"""')[1]
         for claim in re.findall(r"(\d+)\s+skills", docstring):
             self.assertEqual(int(claim), len(EXPECTED_FINAL_SKILLS))
@@ -585,62 +614,87 @@ class E3ExpectedSkillsTests(unittest.TestCase):
         self.assertEqual(sum(counts) == 27, sum(counts) == 27)
 
     def test_e3_readme_evals_row_matches_routing_data(self):
-        native_cases, native_skills, vendor_cases = evals_route_totals()
+        total, format_standard_cases, converted_cases, _, _ = (
+            evals_route_totals())
         text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
         self.assertEqual(len(_EVALS_ROW_RE.findall(text)), 1,
                          msg="README evals row missing or duplicated")
         self.assertEqual(
-            check_readme_evals_row(text, native_cases, vendor_cases), [])
+            check_readme_evals_row(text, format_standard_cases,
+                                   converted_cases), [])
 
     def test_e3_evals_readme_routing_row_matches_routing_data(self):
-        native_cases, native_skills, vendor_cases = evals_route_totals()
+        total, format_standard_cases, converted_cases, _, _ = (
+            evals_route_totals())
         text = (REPO_ROOT / "evals" / "README.md").read_text(
             encoding="utf-8")
         self.assertEqual(len(_ROUTING_CASES_ROW_RE.findall(text)), 1,
                          msg="evals/README routing row missing or duplicated")
         self.assertEqual(
-            check_evals_readme_routing_row(text, native_cases,
-                                           native_skills), [])
+            check_evals_readme_routing_row(text, total,
+                                           format_standard_cases,
+                                           converted_cases), [])
 
     @SETTINGS
     @given(total=st.integers(min_value=0, max_value=80),
-           native=st.integers(min_value=0, max_value=60),
-           vendor=st.integers(min_value=0, max_value=60))
-    def test_e3_mutated_readme_evals_row_is_flagged(self, total, native,
-                                                    vendor):
-        native_cases, _, vendor_cases = evals_route_totals()
-        text = ("结构 + 路由 %d 条（原生 %d + vendored %d）"
-                % (total, native, vendor))
-        flagged = bool(check_readme_evals_row(text, native_cases,
-                                              vendor_cases))
-        expected = (native_cases + vendor_cases, native_cases, vendor_cases)
-        self.assertEqual(flagged, (total, native, vendor) != expected)
+           format_standard=st.integers(min_value=0, max_value=60),
+           converted=st.integers(min_value=0, max_value=60))
+    def test_e3_mutated_readme_evals_row_is_flagged(
+            self, total, format_standard, converted):
+        _, format_standard_cases, converted_cases, _, _ = (
+            evals_route_totals())
+        text = ("结构 + 路由 %d 条（格式标准 %d + 转换 %d）"
+                % (total, format_standard, converted))
+        flagged = bool(check_readme_evals_row(text, format_standard_cases,
+                                              converted_cases))
+        expected = (format_standard_cases + converted_cases,
+                    format_standard_cases, converted_cases)
+        self.assertEqual(flagged,
+                         (total, format_standard, converted) != expected)
 
     @SETTINGS
     @given(total=st.integers(min_value=0, max_value=60),
-           per_skill=st.integers(min_value=0, max_value=6),
-           native=st.integers(min_value=0, max_value=20))
+           per_format=st.integers(min_value=0, max_value=6),
+           format_standard=st.integers(min_value=0, max_value=40),
+           per_converted=st.integers(min_value=0, max_value=6),
+           converted=st.integers(min_value=0, max_value=40))
     def test_e3_mutated_evals_readme_routing_row_is_flagged(
-            self, total, per_skill, native):
-        native_cases, native_skills, _ = evals_route_totals()
-        text = ("%d intent → expected-skill cases, %d per skill, "
-                "%d native skills" % (total, per_skill, native))
+            self, total, per_format, format_standard, per_converted,
+            converted):
+        total_cases, format_standard_cases, converted_cases, _, _ = (
+            evals_route_totals())
+        text = ("%d intent → expected-skill cases: %d per format-standard "
+                "skill (%d) plus %d per converted skill (%d)"
+                % (total, per_format, format_standard, per_converted,
+                   converted))
         flagged = bool(check_evals_readme_routing_row(
-            text, native_cases, native_skills))
+            text, total_cases, format_standard_cases, converted_cases))
         self.assertEqual(
             flagged,
-            (total, per_skill, native) != (native_cases, 3, native_skills))
+            (total, per_format, format_standard, per_converted,
+             converted) != (total_cases, 3, format_standard_cases, 1,
+                            converted_cases))
 
-    def test_e3_stale_numbers_44_18_6_are_flagged(self):
-        # The exact stale values D found (44 total / 18 native / 6 skills)
-        # must turn the comparators red, not silently pass.
-        native_cases, native_skills, vendor_cases = evals_route_totals()
+    def test_e3_stale_numbers_44_18_26_are_flagged(self):
+        # The stale values D found (44 total / 18 format-standard /
+        # 26 converted), restated in the current formats, must turn the
+        # comparators red, not silently pass. The pre-#126 formats
+        # ("原生 A + vendored B", "N per skill, M native skills") no
+        # longer match the comparators at all.
+        total, format_standard_cases, converted_cases, _, _ = (
+            evals_route_totals())
         self.assertTrue(check_readme_evals_row(
-            "结构 + 路由 44 条（原生 18 + vendored 26）",
-            native_cases, vendor_cases))
+            "结构 + 路由 44 条（格式标准 18 + 转换 26）",
+            format_standard_cases, converted_cases))
         self.assertTrue(check_evals_readme_routing_row(
-            "18 intent → expected-skill cases, 3 per skill, 6 native skills",
-            native_cases, native_skills))
+            "44 intent → expected-skill cases: 3 per format-standard "
+            "skill (18) plus 1 per converted skill (26)",
+            total, format_standard_cases, converted_cases))
+        self.assertEqual(_EVALS_ROW_RE.findall(
+            "结构 + 路由 44 条（原生 18 + vendored 26）"), [])
+        self.assertEqual(_ROUTING_CASES_ROW_RE.findall(
+            "18 intent → expected-skill cases, 3 per skill, "
+            "6 native skills"), [])
 
 
 class E4TrainingRuleNumbersTests(unittest.TestCase):
@@ -700,7 +754,7 @@ class E4TrainingRuleNumbersTests(unittest.TestCase):
 
 class E5PluginJsonTests(unittest.TestCase):
     """E5 (found in perf planning): plugin.json description numbers
-    must match the index (9 native, 25 vendored installable)."""
+    must match the index (34 native, 0 vendored installable)."""
 
     def test_e5_plugin_json_counts_match_index(self):
         counts = load_index_counts()
@@ -713,7 +767,7 @@ class E5PluginJsonTests(unittest.TestCase):
                                             "vendored"), [])
 
     @SETTINGS
-    @given(native=st.integers(min_value=0, max_value=20),
+    @given(native=st.integers(min_value=0, max_value=40),
            vendored=st.integers(min_value=0, max_value=40))
     def test_e5_mutated_plugin_numbers_are_flagged(self, native, vendored):
         counts = load_index_counts()
@@ -730,7 +784,7 @@ class E5PluginJsonTests(unittest.TestCase):
 
 class E6GeneratorDocstringTests(unittest.TestCase):
     """E6 (found in perf planning): 'N native skills' claims in
-    tools/*.py docstrings must say 9 (digit or word form)."""
+    tools/*.py docstrings must say 34 (digit or word form)."""
 
     def test_e6_generate_skill_index_docstring_counts(self):
         counts = load_index_counts()
@@ -753,7 +807,7 @@ class E6GeneratorDocstringTests(unittest.TestCase):
 
 class E7TestNameTests(unittest.TestCase):
     """E7 (found in perf planning): a test named ..._all_<N>_skills must
-    assert the count N (renamed ..._all_34_skills -> ..._all_35_skills)."""
+    assert the count N (renamed ..._all_35_skills -> ..._all_34_skills)."""
 
     _NAME_RE = re.compile(r"def (test_\w*?_all_(\d+)_\w*?)\(")
 
@@ -769,7 +823,7 @@ class E7TestNameTests(unittest.TestCase):
 
     def test_e7_test_names_match_asserted_counts(self):
         # The test covers every index skill (it iterates index["skills"]);
-        # the number in its name must equal the index size, 35.
+        # the number in its name must equal the index size, 34.
         index = json.loads((REPO_ROOT / "docs" / "skill-index.json")
                            .read_text(encoding="utf-8"))
         total = len(index["skills"])
@@ -782,8 +836,8 @@ class E7TestNameTests(unittest.TestCase):
                 self.assertEqual(named, total,
                                  msg="%s names %d but the index holds %d"
                                      % (name, named, total))
-        self.assertIn("test_chef_routing_names_all_35_skills", text)
-        self.assertNotIn("all_34_skills", text)
+        self.assertIn("test_chef_routing_names_all_34_skills", text)
+        self.assertNotIn("all_35_skills", text)
 
     @SETTINGS
     @given(named=st.integers(min_value=0, max_value=60),
@@ -1164,20 +1218,20 @@ class E12CrlfTests(unittest.TestCase):
 
 
 # Five priority skills from docs/command02-skill-remediation.md (E13).
+# All five are native now (PR #126 moved the three Addy skills into
+# skills/); the list keeps the same five skill names.
 _FIVE_PRIORITY_SKILLS = [
-    ("skills", "chef-orchestrator"),
-    ("skills", "visual-design"),
-    ("vendor", "browser-testing-with-devtools"),
-    ("vendor", "security-and-hardening"),
-    ("vendor", "shipping-and-launch"),
+    "chef-orchestrator",
+    "visual-design",
+    "browser-testing-with-devtools",
+    "security-and-hardening",
+    "shipping-and-launch",
 ]
 
 
 def _priority_skill_files():
-    for area, name in _FIVE_PRIORITY_SKILLS:
-        base = (REPO_ROOT / "skills" / name if area == "skills"
-                else REPO_ROOT / "vendor" / "addy-agent-skills"
-                / "skills" / name)
+    for name in _FIVE_PRIORITY_SKILLS:
+        base = REPO_ROOT / "skills" / name
         for path in sorted(base.rglob("*.md")):
             yield path
 

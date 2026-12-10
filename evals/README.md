@@ -95,7 +95,7 @@ python3 tools/generate_skill_index.py --check  # fail when the index is stale
 ```
 
 Current state: structure 34/34 (9 format-standard + 25 legacy
-frontmatter — `interview-me` is format-standard) + routing 44/44 +
+frontmatter — `interview-me` is format-standard) + routing 53/53 +
 index ok.
 
 ## Known red — closed in this PR (history)
@@ -117,7 +117,7 @@ catch real problems:
   Closed by updating their EXPECTED_SKILLS to 6.
 
 Current state: no known red. `python3 -m evals.run_evals` exits 0
-(skills 34/34 ok; routing 44/44 ok; index ok). 0 soft
+(skills 34/34 ok; routing 53/53 ok; index ok). 0 soft
 recommendations: all nine format-standard skill descriptions carry
 `Use when` trigger language, and the structure gate enforces the
 literal titles in `docs/skill-format.md`.

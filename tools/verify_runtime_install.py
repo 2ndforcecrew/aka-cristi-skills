@@ -60,7 +60,10 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-# Spot-check skills for the model-level listing: 5 native skills.
+# Spot-check skills for the model-level listing: 5 skills.
+# (Wording avoids "N native skills": the E6 comparator treats any
+# such phrase as a claim about the total native count, and 5 is only
+# the spot-check sample size.)
 SPOT_CHECK_SKILLS = (
     "visual-design",
     "verified-change-loop",

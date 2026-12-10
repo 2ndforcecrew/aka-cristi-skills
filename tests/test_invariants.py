@@ -3,16 +3,18 @@
 Status table (the verdict for each invariant; "?" is a real verdict,
 not a placeholder -- see the notes):
 
-    I1  ✓  index holds 35 skills (9 native + 26 vendor)
+    I1  ✓  index holds 34 skills (34 native)
     I2  ✓  count equations (Z3 proof in tests/test_invariants_z3.py)
     I3  ✓  index rendering is deterministic; --check is the CI guard
     I4  ✓  sha256 anchors; Z3 N/A (hashes are outside SMT scope) --
             proved by byte-mutation instead (a changed byte must fail)
-    I5  ✓  vendor revision pinned; Z3 N/A (same reason as I4)
+    I5  ✓  index provenance declares the native source only (no
+            vendored set to pin since PR #126); Z3 N/A (same reason
+            as I4)
     I6  ✓  missing phase raises (property + test_evals.py:379)
     I7  ✓  frontmatter name classifier == NAME_RE
     I8  ✓  quick_install.SKILLS == index installable set
-    I9  ✓  routing table 35 rows == index 35 (text E2 fixed f2db28b)
+    I9  ✓  routing table 34 rows == index 34 (text E2 fixed f2db28b)
     I10 ✓  README counts == index (Z3 proof in test_invariants_z3.py)
     I11 ✓  plugin.json counts == index (E5 fixed f2db28b; Z3 proof)
     I12 ✓  TRAINING numbers 01..N (E4 fixed f2db28b; Z3 proof)
@@ -49,12 +51,12 @@ not a placeholder -- see the notes):
             or upstream names the authority for the phase taxonomy.
 
 I14 note (closed -- E3 fixed f2db28b, see below): the routing-case
-DATA is correct (27 native cases, 3 per skill; 26 vendored; 53
-combined), and the two prose claims that used to state the pre-fix
+DATA is correct (27 format-standard cases, 3 per skill; 26 converted;
+53 combined), and the two prose claims that used to state the pre-fix
 numbers were fixed by the same commit:
-  - README.md:328 now reads "路由 53 条（原生 27 + vendored 26）"
-  - evals/README.md:12 now reads "27 intent → expected-skill cases,
-    3 per skill, 9 native skills"
+  - README.md:328 now reads "路由 53 条（格式标准 27 + 转换 26）"
+  - evals/README.md:11 now reads "53 intent → expected-skill cases,
+    3 per format-standard skill (27) plus 1 per converted skill (26)"
 No test here asserts on those lines: they are prose, and the I14
 tests below assert the data files only. The data and the prose now
 agree.
@@ -146,32 +148,23 @@ def _write_skill_md(path, name, description="Test skill."):
         encoding="utf-8")
 
 
-def _synthetic_repo(root, native_names, vendor_names):
+def _synthetic_repo(root, native_names):
     """A minimal repo skeleton build_index() can read.
 
-    Both skill dirs are always created: collect_skills() iterdir()s
-    them unconditionally and a missing one raises FileNotFoundError.
-    Returns the PHASES patch for the synthetic skills (all "Build").
+    Only the skills/ dir is created: collect_skills() reads native
+    skills only (there is no vendored set since PR #126). Returns the
+    PHASES patch for the synthetic skills (all "Build").
     """
     (root / "skills").mkdir(parents=True, exist_ok=True)
-    (root / "vendor" / "addy-agent-skills" / "skills").mkdir(
-        parents=True, exist_ok=True)
     phases = {}
     for name in native_names:
         _write_skill_md(root / "skills" / name, name)
         phases["native/" + name] = "Build"
-    for name in vendor_names:
-        _write_skill_md(
-            root / "vendor" / "addy-agent-skills" / "skills" / name, name)
-        phases["vendor/" + name] = "Build"
     return phases
 
 
 _NATIVE_SKILL_DIRS = sorted(
     p.name for p in (REPO_ROOT / "skills").iterdir() if p.is_dir())
-_VENDOR_SKILL_DIRS = sorted(
-    p.name for p in (REPO_ROOT / "vendor" / "addy-agent-skills"
-                     / "skills").iterdir() if p.is_dir())
 
 
 def _row_skill_slot(row):
@@ -201,46 +194,42 @@ def _name_ok(name):
 
 
 # ---------------------------------------------------------------------------
-# I1: index holds 35 skills (9 native + 26 vendor)
+# I1: index holds 34 skills (34 native)
 # ---------------------------------------------------------------------------
 
 class I1IndexSizeTests(unittest.TestCase):
-    def test_i1_index_holds_35_skills(self):
+    def test_i1_index_holds_34_skills(self):
         counts = load_index_counts()
-        self.assertEqual(counts.total, 35)
-        self.assertEqual(counts.native, 9)
-        self.assertEqual(counts.vendor, 26)
+        self.assertEqual(counts.total, 34)
+        self.assertEqual(counts.native, 34)
+        self.assertEqual(counts.vendor, 0)
         self.assertEqual(_NATIVE_SKILL_DIRS, sorted(EXPECTED_FINAL_SKILLS))
         index = json.loads((REPO_ROOT / "docs" / "skill-index.json")
                            .read_text(encoding="utf-8"))
-        self.assertEqual(len(index["skills"]), 35)
+        self.assertEqual(len(index["skills"]), 34)
         self.assertEqual(
             sorted(e["name"] for e in index["skills"] if e["source"] == "native"),
             _NATIVE_SKILL_DIRS)
         self.assertEqual(
-            sorted(e["name"] for e in index["skills"] if e["source"] == "vendor"),
-            _VENDOR_SKILL_DIRS)
+            sorted(e["name"] for e in index["skills"]
+                   if e["source"] != "native"),
+            [])
 
     @SETTINGS
-    @given(n_native=st.integers(min_value=0, max_value=5),
-           n_vendor=st.integers(min_value=0, max_value=5))
-    def test_i1_counts_recompute_from_disk_for_any_subset(
-            self, n_native, n_vendor):
+    @given(n_native=st.integers(min_value=0, max_value=5))
+    def test_i1_counts_recompute_from_disk_for_any_subset(self, n_native):
         pool_n = ["alpha-skill", "beta-skill", "gamma-skill",
                   "delta-skill", "epsilon-skill"]
-        pool_v = ["vendor-a", "vendor-b", "vendor-c", "vendor-d", "vendor-e"]
-        native, vendor = pool_n[:n_native], pool_v[:n_vendor]
+        native = pool_n[:n_native]
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            phases = _synthetic_repo(root, native, vendor)
+            phases = _synthetic_repo(root, native)
             with patch.dict(gsi.PHASES, phases, clear=False):
                 index = gsi.build_index(root)
         self.assertEqual(index["counts"]["native"], n_native)
-        self.assertEqual(index["counts"]["vendor"], n_vendor)
-        self.assertEqual(index["counts"]["installable"],
-                         n_native + n_vendor)
+        self.assertEqual(index["counts"]["installable"], n_native)
         self.assertEqual(index["counts"]["reference_only"], 0)
-        self.assertEqual(len(index["skills"]), n_native + n_vendor)
+        self.assertEqual(len(index["skills"]), n_native)
 
 
 # ---------------------------------------------------------------------------
@@ -252,7 +241,8 @@ class I2CountsEquationTests(unittest.TestCase):
         counts = load_index_counts()
         rebuilt = gsi.build_index(REPO_ROOT)
         self.assertEqual(rebuilt["counts"]["native"], counts.native)
-        self.assertEqual(rebuilt["counts"]["vendor"], counts.vendor)
+        # The rebuilt index carries no "vendor" key (all native now).
+        self.assertEqual(rebuilt["counts"].get("vendor", 0), counts.vendor)
         self.assertEqual(rebuilt["counts"]["installable"], counts.installable)
         self.assertEqual(rebuilt["counts"]["reference_only"],
                          counts.reference_only)
@@ -304,7 +294,7 @@ class I3DeterminismTests(unittest.TestCase):
             for label in ("a", "b"):
                 root = Path(d) / label
                 names = order if label == "a" else list(reversed(order))
-                phases = _synthetic_repo(root, names, [])
+                phases = _synthetic_repo(root, names)
                 roots.append((root, phases))
             rendered = []
             for root, phases in roots:
@@ -319,10 +309,8 @@ class I3DeterminismTests(unittest.TestCase):
 
 class I4ShaAnchorsTests(unittest.TestCase):
     def _skill_path(self, entry):
-        if entry["source"] == "native":
-            return REPO_ROOT / "skills" / entry["name"] / "SKILL.md"
-        return (REPO_ROOT / "vendor" / "addy-agent-skills" / "skills"
-                / entry["name"] / "SKILL.md")
+        # Every index entry is native now (no vendored set since PR #126).
+        return REPO_ROOT / "skills" / entry["name"] / "SKILL.md"
 
     def test_i4_every_index_sha_matches_its_file(self):
         index = json.loads((REPO_ROOT / "docs" / "skill-index.json")
@@ -351,7 +339,7 @@ class I4ShaAnchorsTests(unittest.TestCase):
     def test_i4_mutated_skill_fails_check(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            phases = _synthetic_repo(root, ["alpha-skill"], [])
+            phases = _synthetic_repo(root, ["alpha-skill"])
             out = root / "index.json"
             with patch.dict(gsi.PHASES, phases, clear=False):
                 self.assertEqual(
@@ -377,34 +365,24 @@ class I4ShaAnchorsTests(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# I5: vendor revision pinned (Z3 N/A -- same hash reason as I4)
+# I5: index provenance declares the native source only (Z3 N/A --
+# same hash reason as I4). The vendored Addy set was converted to
+# native by PR #126, so there is no vendor revision left to pin; the
+# per-skill sha256 anchors (I4) are now the only pinning.
 # ---------------------------------------------------------------------------
 
-class I5VendorRevisionTests(unittest.TestCase):
-    def test_i5_vendor_revision_and_version_pinned(self):
+class I5NativeProvenanceTests(unittest.TestCase):
+    def test_i5_generated_from_declares_native_only(self):
         index = json.loads((REPO_ROOT / "docs" / "skill-index.json")
                            .read_text(encoding="utf-8"))
-        generated_from = index["generated_from"]
-        self.assertEqual(generated_from["vendor_revision"],
-                         gsi.VENDOR_REVISION)
-        self.assertEqual(generated_from["vendor_revision"],
-                         "e997ac5b9a74eab332d5e9793bb38a38c8cfdd74")
-        self.assertEqual(generated_from["vendor_version"],
-                         gsi.VENDOR_VERSION)
-        self.assertEqual(generated_from["vendor_version"], "0.6.18")
-
-    @SETTINGS
-    @given(name=st.sampled_from(_VENDOR_SKILL_DIRS))
-    def test_i5_random_vendor_skill_sha_matches_its_file(self, name):
-        index = json.loads((REPO_ROOT / "docs" / "skill-index.json")
-                           .read_text(encoding="utf-8"))
-        entry = next(e for e in index["skills"]
-                     if e["source"] == "vendor" and e["name"] == name)
-        path = (REPO_ROOT / "vendor" / "addy-agent-skills" / "skills"
-                / name / "SKILL.md")
+        self.assertEqual(index["generated_from"], {"native": "skills/"})
         self.assertEqual(
-            entry["sha256"],
-            hashlib.sha256(path.read_bytes()).hexdigest())
+            {e["source"] for e in index["skills"]}, {"native"})
+        # The generator no longer defines a vendor revision/version to
+        # pin (they left with the vendored set); if they come back,
+        # this test must be revisited, not weakened.
+        self.assertFalse(hasattr(gsi, "VENDOR_REVISION"))
+        self.assertFalse(hasattr(gsi, "VENDOR_VERSION"))
 
 
 # ---------------------------------------------------------------------------
@@ -416,7 +394,7 @@ class I6PhaseRequiredTests(unittest.TestCase):
         # Existing gate, cited not duplicated:
         # tests/test_evals.py:379 test_missing_phase_raises.
         entries = gsi.collect_skills(REPO_ROOT)
-        self.assertEqual(len(entries), 35)
+        self.assertEqual(len(entries), 34)
         for entry in entries:
             self.assertTrue(entry["phase"], msg=entry["name"])
             self.assertIn(entry["phase"], set(gsi.PHASES.values()))
@@ -428,7 +406,7 @@ class I6PhaseRequiredTests(unittest.TestCase):
         name = "zzsynth-" + suffix
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            _synthetic_repo(root, [name], [])
+            _synthetic_repo(root, [name])
             with self.assertRaises(ValueError) as caught:
                 gsi.collect_skills(root)
             self.assertIn("no routing phase", str(caught.exception))
@@ -461,7 +439,7 @@ class I7NameClassifierTests(unittest.TestCase):
         name = "Bad_" + bad.replace(" ", "_")
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            phases = _synthetic_repo(root, [], [])
+            phases = _synthetic_repo(root, [])
             # Write the bad name directly (the helper would use it as
             # the directory name too, so craft the files by hand).
             skill_dir = root / "skills" / name
@@ -490,7 +468,7 @@ class I8InstallerSkillSetTests(unittest.TestCase):
         self.assertEqual(len(quick_install.SKILLS), 34)
         self.assertEqual(set(quick_install.NATIVE_SKILLS),
                          set(_NATIVE_SKILL_DIRS))
-        self.assertEqual(len(quick_install.NATIVE_SKILLS), 9)
+        self.assertEqual(len(quick_install.NATIVE_SKILLS), 34)
 
     @SETTINGS
     @given(drop=st.sampled_from(sorted(set(quick_install.SKILLS))))
@@ -504,7 +482,7 @@ class I8InstallerSkillSetTests(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# I9: routing table 35 rows == index 35 (E2's text counterexample fixed)
+# I9: routing table 34 rows == index 34 (E2's text counterexample fixed)
 # ---------------------------------------------------------------------------
 
 class I9RoutingTableTests(unittest.TestCase):
@@ -527,23 +505,23 @@ class I9RoutingTableTests(unittest.TestCase):
         self.assertEqual(missing, [])
 
     @SETTINGS
-    @given(drop=st.integers(min_value=0, max_value=34))
+    @given(drop=st.integers(min_value=0, max_value=33))
     def test_i9_dropping_any_routing_row_is_detected(self, drop):
         # The row's skill is the first backticked token; rows
         # cross-reference each other in prose, so "the skill is no
         # longer mentioned anywhere" is the WRONG property (most
         # skills are mentioned by other rows too). The real property
-        # is multiset coverage: the 35 row-slots are exactly the 35
-        # index skills (interview-me occurs twice: native + vendor).
+        # is multiset coverage: the 34 row-slots are exactly the 34
+        # index skills (one row per skill).
         text = self._orchestrator_text()
         rows = _routing_table_rows(text)
-        self.assertEqual(len(rows), 35)
+        self.assertEqual(len(rows), 34)
         index = json.loads((REPO_ROOT / "docs" / "skill-index.json")
                            .read_text(encoding="utf-8"))
         full = Counter(_row_skill_slot(row) for row in rows)
         self.assertEqual(full, Counter(e["name"] for e in index["skills"]))
         kept = [row for i, row in enumerate(rows) if i != drop]
-        self.assertEqual(len(kept), 34)
+        self.assertEqual(len(kept), 33)
         self.assertNotEqual(Counter(_row_skill_slot(row) for row in kept),
                             full,
                             msg="dropping row %d changed nothing" % drop)
@@ -557,43 +535,35 @@ class I10ReadmeCountsTests(unittest.TestCase):
     def test_i10_readme_counts_match_index(self):
         counts = load_index_counts()
         text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-        for total, inst, native, vendor in (
-                (int(m.group("total")), int(m.group("installable")),
-                 int(m.group("native")), int(m.group("vendored")))
+        # Table row "| **34** | **34**（全部原生） |": total + installable,
+        # and "全部原生" means native == total and nothing vendored.
+        for total, inst in (
+                (int(m.group("total")), int(m.group("installable")))
                 for m in _README_TABLE_RE.finditer(text)):
-            self.assertEqual((total, inst, native, vendor),
-                             (counts.total, counts.installable,
-                              counts.native, counts.vendored_installable))
-        for native, vendor in (
-                (int(m.group("native")), int(m.group("vendored")))
-                for m in _README_PROSE_RE.finditer(text)):
-            self.assertEqual((native, vendor),
-                             (counts.native, counts.vendored_installable))
-        for inst, native, vendor in (
-                (int(m.group("installable")), int(m.group("native")),
-                 int(m.group("vendored")))
-                for m in _README_INSTALLABLE_RE.finditer(text)):
-            self.assertEqual((inst, native, vendor),
-                             (counts.installable, counts.native,
-                              counts.vendored_installable))
+            self.assertEqual((total, inst),
+                             (counts.total, counts.installable))
+        self.assertEqual(counts.native, counts.total)
+        self.assertEqual(counts.vendored_installable, 0)
+        for native in (int(m.group("native"))
+                       for m in _README_PROSE_RE.finditer(text)):
+            self.assertEqual(native, counts.native)
+        for inst in (int(m.group("installable"))
+                     for m in _README_INSTALLABLE_RE.finditer(text)):
+            self.assertEqual(inst, counts.installable)
 
     @SETTINGS
     @given(total=st.integers(min_value=0, max_value=60),
-           native=st.integers(min_value=0, max_value=60),
-           vendor=st.integers(min_value=0, max_value=60))
-    def test_i10_mutated_readme_numbers_are_flagged(self, total, native,
-                                                    vendor):
+           installable=st.integers(min_value=0, max_value=60))
+    def test_i10_mutated_readme_numbers_are_flagged(self, total,
+                                                    installable):
         counts = load_index_counts()
-        text = ("| **%d** | **34**（%d 原生 + %d vendored） |"
-                % (total, native, vendor))
-        found = [(int(m.group("total")), int(m.group("installable")),
-                  int(m.group("native")), int(m.group("vendored")))
+        text = ("| **%d** | **%d**（全部原生） |" % (total, installable))
+        found = [(int(m.group("total")), int(m.group("installable")))
                  for m in _README_TABLE_RE.finditer(text)]
         self.assertEqual(len(found), 1)
         self.assertEqual(
-            found[0] == (counts.total, counts.installable, counts.native,
-                         counts.vendored_installable),
-            (total, native, vendor) == (35, 9, 25))
+            found[0] == (counts.total, counts.installable),
+            (total, installable) == (34, 34))
 
 
 # ---------------------------------------------------------------------------
@@ -616,7 +586,7 @@ class I11PluginJsonTests(unittest.TestCase):
                                             "vendored"), [])
 
     @SETTINGS
-    @given(native=st.integers(min_value=0, max_value=20),
+    @given(native=st.integers(min_value=0, max_value=40),
            vendored=st.integers(min_value=0, max_value=40))
     def test_i11_mutated_plugin_numbers_are_flagged(self, native, vendored):
         counts = load_index_counts()
@@ -702,19 +672,22 @@ class I14ExpectedSkillsTests(unittest.TestCase):
         # Counterexample E3 (6 vs 9 skills, 18 vs 27 cases) was fixed
         # by commit f2db28b; primary evidence is C's E3 test
         # (test_e3_expected_final_skills_match_disk). This is the
-        # invariant framing, extended to the vendored cases.
+        # invariant framing: the single routing-cases.json now holds
+        # all 53 cases (27 format-standard + 26 converted).
         self.assertEqual(sorted(EXPECTED_FINAL_SKILLS), _NATIVE_SKILL_DIRS)
-        self.assertEqual(len(EXPECTED_FINAL_SKILLS), 9)
+        self.assertEqual(len(EXPECTED_FINAL_SKILLS), 34)
         cases = load_routing_cases(REPO_ROOT / "evals" / "routing-cases.json")
-        self.assertEqual(len(cases), 27)
+        self.assertEqual(len(cases), 53)
         by_skill = Counter(c["expected_skill"] for c in cases)
-        for skill in EXPECTED_FINAL_SKILLS:
-            self.assertEqual(by_skill[skill], 3, skill)
-        vendor = json.loads(
-            (REPO_ROOT / "evals" / "vendor-routing-cases.json").read_text(
-                encoding="utf-8"))
-        self.assertEqual(len(vendor["cases"]), 26)
-        self.assertEqual(len(cases) + len(vendor["cases"]), 53)
+        format_standard = {s for s, n in by_skill.items() if n >= 3}
+        self.assertEqual(len(format_standard), 9)
+        for skill in format_standard:
+            self.assertEqual(
+                by_skill[skill], 4 if skill == "interview-me" else 3,
+                skill)
+        for skill in by_skill:
+            if skill not in format_standard:
+                self.assertEqual(by_skill[skill], 1, skill)
 
     @SETTINGS
     @given(drop=st.sampled_from(sorted(EXPECTED_FINAL_SKILLS)))
@@ -1128,22 +1101,20 @@ class I20PrereqInstallerTests(unittest.TestCase):
 
 class I21FrontmatterCompleteTests(unittest.TestCase):
     def test_i21_every_skill_dir_has_named_described_skill_md(self):
-        for area, base in (("native", REPO_ROOT / "skills"),
-                           ("vendor", REPO_ROOT / "vendor"
-                            / "addy-agent-skills" / "skills")):
-            for skill_dir in sorted(base.iterdir()):
-                if not skill_dir.is_dir():
-                    continue
-                path = skill_dir / "SKILL.md"
-                self.assertTrue(path.is_file(),
-                                msg="%s has no SKILL.md" % skill_dir)
-                frontmatter = gsi.parse_frontmatter(
-                    path.read_text(encoding="utf-8"))
-                self.assertIsNotNone(frontmatter, msg=str(path))
-                self.assertEqual(frontmatter.get("name"), skill_dir.name)
-                self.assertTrue(
-                    frontmatter.get("description", "").strip(),
-                    msg=str(path))
+        # Every skill dir is native now (no vendored set since PR #126).
+        for skill_dir in sorted((REPO_ROOT / "skills").iterdir()):
+            if not skill_dir.is_dir():
+                continue
+            path = skill_dir / "SKILL.md"
+            self.assertTrue(path.is_file(),
+                            msg="%s has no SKILL.md" % skill_dir)
+            frontmatter = gsi.parse_frontmatter(
+                path.read_text(encoding="utf-8"))
+            self.assertIsNotNone(frontmatter, msg=str(path))
+            self.assertEqual(frontmatter.get("name"), skill_dir.name)
+            self.assertTrue(
+                frontmatter.get("description", "").strip(),
+                msg=str(path))
 
     @SETTINGS
     @given(field=st.sampled_from(["name", "description"]))

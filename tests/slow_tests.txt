@@ -96,8 +96,6 @@ test_repo_update.RepoUpdateTests.test_dirty_tree_refused
 test_host_dual_engine.HostDualEngineTests.test_three_separate_read_only_host_turns
 # 3.03s
 test_install_skill_crash.SkillCrashTests.test_hard_kill_restores_known_skill_mutations
-# 2.98s
-test_universal_chef.UniversalChefTests.test_vendored_skill_references_and_scripts_land_with_skill
 # 2.97s
 test_universal_chef.UniversalChefTests.test_workbuddy_user_scope_writes_to_dot_workbuddy_not_codebuddy
 # 2.87s
@@ -106,8 +104,6 @@ test_quick_install.QuickInstallTests.test_git_missing_only_warns_and_still_verif
 test_chef_recovery_delivery.RecoveryDeliveryTests.test_node_profile_runs_real_tests_and_delivers
 # 2.80s
 test_chef_recovery_delivery.RecoveryDeliveryTests.test_resume_budget_and_delivery
-# 2.66s
-test_release.ReleaseTests.test_only_exact_vendored_opencode_alias_is_omitted
 # 2.64s
 test_quick_install.QuickInstallTests.test_verify_not_run_exits_2
 # 2.59s
