@@ -55,7 +55,7 @@
       "name": "chef-control-center",
       "phase": "Verify",
       "route_note": "",
-      "sha256": "cd5791e027f63386d441aebf2387fd417433659a0141cf653941c52a5ddcff6a",
+      "sha256": "9ec7462c9b15041c10b7265e8fb00bb0095f2e38685bbe36cc612792f2538687",
       "source": "native",
       "triggers": "Use when a user asks which Agent is working, what step it reached, why it failed, how long it took, whether it was tested, or requests retry/approval tracking."
     },
@@ -65,7 +65,7 @@
       "name": "chef-orchestrator",
       "phase": "Orchestrate",
       "route_note": "",
-      "sha256": "fad6c9ccb0fdaf6974a821c4525bfd574270fc0e91f5f3c4a6d4b54571d4f4f8",
+      "sha256": "f01b4df49b43964cff95e91be7ad37abf78b473cec8347fe8d903394c22c070f",
       "source": "native",
       "triggers": "Use when a task spans research, creative design, programming, automation, or multiple agents, or when the user asks CHEF to own the outcome rather than teach implementation."
     },
@@ -335,7 +335,7 @@
       "name": "verified-change-loop",
       "phase": "Verify",
       "route_note": "reported defect, CI failure, or change needing independent verification; new logic goes to test-driven-development",
-      "sha256": "4aab1c6f301a57235ed030655488d9749bd601eb3dd49f8560df61c61ac5a6bb",
+      "sha256": "4302ec4bb6b12feae668d22227c0d9c085811b1e15925c6e692c648a37a3b976",
       "source": "native",
       "triggers": "Use when a user reports a defect, a CI failure, a broken workflow, or requests a code change whose outcome must be independently verified."
     },
