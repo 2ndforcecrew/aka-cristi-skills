@@ -5,6 +5,8 @@ All tests use temp git repos plus a mocked home; never touch the real
 skipTest. Style: stdlib unittest only.
 """
 import json
+import os
+import stat
 import shutil
 import subprocess
 import tempfile
@@ -120,9 +122,14 @@ class RepoUpdateTests(unittest.TestCase):
     def _rebuild_from_scratch(self):
         # S3: rebuild this test's fixture with real git from
         # nothing (used by the one nightly true-git e2e test).
-        shutil.rmtree(self.upstream)
-        shutil.rmtree(self.seed)
-        shutil.rmtree(self.local)
+        def _remove_readonly(func, path, exc_info):
+            # Git pack/index files may be read-only on Windows checkouts.
+            os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
+            func(path)
+
+        shutil.rmtree(self.upstream, onerror=_remove_readonly)
+        shutil.rmtree(self.seed, onerror=_remove_readonly)
+        shutil.rmtree(self.local, onerror=_remove_readonly)
         self.upstream, self.seed, self.local = type(self)._build_fixture(self.base)
 
     def _tree(self, root):
