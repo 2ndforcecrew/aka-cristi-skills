@@ -55,7 +55,7 @@ A user reports a defect, a CI failure, a broken workflow, or requests a code cha
 | "One passing check proves the fix." | One passing dimension does not prove the others. Compare behavior, performance and quality separately. |
 | "The patch is urgent; I will add the test later." | Reproduce → patch → replay is the loop. Skipping replay breaks the contract this skill exists to enforce. |
 | "The reviewer is busy; my own check is enough." | Handoff requires review by someone other than the executor before verified status. No exception for urgency. |
-| "Same failure, same fix — just retry harder." | The same failure without a new hypothesis means stop. The retry budget is bounded; escalate instead. |
+| "Same failure, same fix — just retry harder." | Never repeat an unchanged fix blindly. Inspect new evidence, revise the hypothesis and switch strategy; the cap applies to one approach, not the overall task. |
 
 ## Red Flags
 
@@ -63,7 +63,7 @@ A user reports a defect, a CI failure, a broken workflow, or requests a code cha
 - Replay run with different inputs or a different scenario than the baseline.
 - `evidence.json` validates structurally, but no real reviewer inspected the artifacts.
 - Checks reported PASS that were never run.
-- The repair loop exceeds its retry budget without escalation or a new hypothesis.
+- The same repair strategy is repeated beyond its per-strategy cap without new evidence, a revised hypothesis or a changed approach.
 - A regression in an unrelated area dismissed without before/after evidence.
 
 ## Verification
