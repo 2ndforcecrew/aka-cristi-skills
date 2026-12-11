@@ -1021,15 +1021,22 @@ class E9WindowsCanaryTests(unittest.TestCase):
                     workspace, environ=env)
                 self.assertEqual(got_home, home.resolve())
             else:
-                # A non-elevated sandbox is refused only on Windows;
-                # POSIX probe_environment leaves it alone.
-                got_home, _ = probe_iso.probe_environment(
-                    workspace, environ=env)
-                self.assertEqual(got_home, home.resolve())
-                with self.assertRaises(probe_iso.IsolationError):
-                    probe_iso.ensure_elevated_sandbox_config(
-                        home, {"windows": {"sandbox": sandbox}},
-                        platform="win32")
+                if sys.platform == "win32":
+                    # On Windows, probe_environment itself refuses a
+                    # non-elevated sandbox (ensure_elevated_sandbox_config
+                    # runs inside probe); assert that directly.
+                    with self.assertRaises(probe_iso.IsolationError):
+                        probe_iso.probe_environment(workspace, environ=env)
+                else:
+                    # A non-elevated sandbox is refused only on Windows;
+                    # POSIX probe_environment leaves it alone.
+                    got_home, _ = probe_iso.probe_environment(
+                        workspace, environ=env)
+                    self.assertEqual(got_home, home.resolve())
+                    with self.assertRaises(probe_iso.IsolationError):
+                        probe_iso.ensure_elevated_sandbox_config(
+                            home, {"windows": {"sandbox": sandbox}},
+                            platform="win32")
 
 
 class E10LoginDetectionTests(unittest.TestCase):
@@ -1207,10 +1214,23 @@ class E12CrlfTests(unittest.TestCase):
         prog = ("import sys\n"
                 "sys.stdout.buffer.write(b'line-one\\r\\nline-two\\r\\n')\n"
                 "sys.stdout.buffer.flush()\n")
-        proc = chef_dual_engine.run_in_process_group(
-            [sys.executable, "-c", prog], tempfile.gettempdir(), 30,
-            line_sink=lambda line, stream: seen.append((stream, line))
-            if stream == "stdout" else None)
+        sink = lambda line, stream: seen.append((stream, line)) \
+            if stream == "stdout" else None
+        if sys.platform == "win32":
+            # run_in_process_group is POSIX-only; the Windows
+            # equivalent is run_in_job (same CompletedProcess
+            # contract, CRLF normalized to LF at the sink).
+            # Lazily imported: tools.aka_windows_job_runner
+            # executes ctypes.WinDLL("kernel32") at module level,
+            # which explodes on POSIX.
+            from tools.aka_windows_job_runner import run_in_job
+            proc = run_in_job(
+                [sys.executable, "-c", prog], tempfile.gettempdir(), 30,
+                line_sink=sink)
+        else:
+            proc = chef_dual_engine.run_in_process_group(
+                [sys.executable, "-c", prog], tempfile.gettempdir(), 30,
+                line_sink=sink)
         self.assertEqual(proc.returncode, 0)
         self.assertEqual(proc.stdout, b"line-one\nline-two\n")
         self.assertEqual([line for _, line in seen],

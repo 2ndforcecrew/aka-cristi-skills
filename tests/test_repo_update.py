@@ -8,6 +8,7 @@ import json
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -25,6 +26,20 @@ def slow(fn):
     under both unittest discover and pytest."""
     fn.__slow__ = True
     return fn
+
+
+def _rmtree_retry(path, *, attempts=5, delay=0.25):
+    """rmtree with retries for Windows file locks (WinError 5/32):
+    git processes / antivirus briefly hold pack files. Last failure
+    still raises -- never silently ignore."""
+    for _ in range(attempts):
+        try:
+            shutil.rmtree(path)
+            return
+        except OSError:
+            time.sleep(delay)
+    # Final attempt surfaces the original error.
+    shutil.rmtree(path)
 
 
 def _git(*args, cwd):
@@ -120,9 +135,9 @@ class RepoUpdateTests(unittest.TestCase):
     def _rebuild_from_scratch(self):
         # S3: rebuild this test's fixture with real git from
         # nothing (used by the one nightly true-git e2e test).
-        shutil.rmtree(self.upstream)
-        shutil.rmtree(self.seed)
-        shutil.rmtree(self.local)
+        _rmtree_retry(self.upstream)
+        _rmtree_retry(self.seed)
+        _rmtree_retry(self.local)
         self.upstream, self.seed, self.local = type(self)._build_fixture(self.base)
 
     def _tree(self, root):
