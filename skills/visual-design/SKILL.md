@@ -215,3 +215,19 @@ Analyze each supplied design reference according to its distinctive visual value
 
 A passing local Skill validation proves file structure only; CI proves automated checks only. This skill provides the method and process — no field validation is required. Never count a concept artifact, historical control, or CI result as proof of a real design outcome.
 
+
+
+## Mandatory web typography readability standard
+
+Typography must be comfortable at normal viewing distance and at 100% browser zoom. Aesthetic minimalism is not permission to make interface text tiny.
+
+- Default body copy: **16px minimum** on desktop and mobile.
+- Secondary descriptions and explanatory copy: **14px minimum**.
+- Metadata, labels, helper text, table captions and timestamps: **12px minimum**. Avoid text below 12px; use smaller type only for non-essential decorative texture that carries no information.
+- Navigation, filters and form controls: **14px minimum** where space permits; interactive targets remain at least 44px high/wide.
+- Chinese body copy: line-height **1.6–1.8** with an appropriate CJK fallback stack. Do not shrink Chinese text to fit a layout; reflow the layout instead.
+- Establish a deliberate type scale and contrast roles before implementation. Keep muted text readable; low contrast and small type must not be combined.
+- Verify at 100% zoom on desktop (including 1440px and 2K-width viewports) and at 390px mobile width. Inspect the smallest text in every section, navigation, cards, tables, dialogs and footers.
+- Acceptance fails if any meaningful text is difficult to read at normal viewing size, even when the page looks visually refined. Fix typography before release; do not ask the user to zoom in.
+
+Record measured font sizes and contrast results in the web hard-check matrix. If a browser or screenshot tool is unavailable, mark visual verification NOT_RUN rather than assuming readability.
