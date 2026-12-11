@@ -215,3 +215,13 @@ Analyze each supplied design reference according to its distinctive visual value
 
 A passing local Skill validation proves file structure only; CI proves automated checks only. This skill provides the method and process — no field validation is required. Never count a concept artifact, historical control, or CI result as proof of a real design outcome.
 
+## Visual Design Engine (MVP)
+
+For web-reference research, use the repository's Visual Design Engine rather than manually copying pages:
+- Register a public reference with: python -m tools.visual_design_engine add https://example.com --category portfolio --notes "Reason for reference".
+- Record license and reuse permissions separately. Unknown permissions remain reference-only.
+- Inspect bounded public HTML metadata with: python -m tools.visual_design_engine inspect SOURCE_ID. The inspector does not download scripts, stylesheets, images, fonts, videos, or page source for reuse; technology detections are heuristic hints only.
+- Generate a provenance-preserving case draft with: python -m tools.visual_design_engine new-case SOURCE_ID, then complete the visual analysis and update the case index.
+- Run python -m tools.visual_design_engine validate before committing registry changes.
+
+Do not treat public visibility as reuse permission. Do not copy distinctive layouts, text, brand assets, or media. A generated case draft is REFERENCE_ONLY and is not a field-validated implementation. The Engine MVP is a deterministic intake utility, not an autonomous visual-analysis model or website generator.
