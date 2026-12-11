@@ -217,6 +217,8 @@ A passing local Skill validation proves file structure only; CI proves automated
 
 ## Visual Design Engine (MVP)
 
+For real browser evidence, install Playwright once (`py -3 -m pip install playwright` and `py -3 -m playwright install chromium`), then run `py -3 -m tools.visual_design_capture https://example.com --output artifacts/example`. The capture produces mobile/tablet/desktop screenshots and a JSON observation report. Feed those artifacts into the visual-analysis stage; capture alone is not an AI design analysis.
+
 For web-reference research, use the repository's Visual Design Engine rather than manually copying pages:
 - Register a public reference with: python -m tools.visual_design_engine add https://example.com --category portfolio --notes "Reason for reference".
 - Record license and reuse permissions separately. Unknown permissions remain reference-only.
