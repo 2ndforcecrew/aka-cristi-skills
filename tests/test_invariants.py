@@ -858,7 +858,9 @@ class I18ReleaseDeterminismTests(unittest.TestCase):
         # (test_package_is_deterministic_and_uses_committed_bytes);
         # this is the property arm over arbitrary file contents.
         with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
+            # macOS exposes the temp root through /var -> /private/var.
+            # Use its canonical path so the filesystem safety guard sees no alias.
+            root = Path(d).resolve()
             repo, commit = self._fixture_repo(root, content)
             first = release_package.build(repo, commit, "0.3.0-rc.1",
                                           root / "one")
