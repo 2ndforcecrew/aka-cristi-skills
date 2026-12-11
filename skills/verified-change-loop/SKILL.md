@@ -19,7 +19,7 @@ A user reports a defect, a CI failure, a broken workflow, or requests a code cha
 4. **Patch**: apply the smallest cohesive reversible change using existing repository patterns. Do not replace unrelated code or data.
 5. **Replay**: rerun the **same** scenario with equivalent inputs and record outputs, screenshots or traces; execute relevant unit, lint, type, security and performance checks as applicable.
 6. **Compare**: evaluate before/after evidence and regressions, distinguish *behavior*, *performance* and *quality*; do not claim one passing dimension proves the others.
-7. **Repair loop**: on failure, inspect the new evidence, modify the hypothesis, make one targeted fix and repeat within a bounded retry budget.
+7. **Repair loop**: on failure, inspect the new evidence, revise the root-cause hypothesis, choose a materially different targeted fix and rerun. A retry budget limits repetition of an unchanged strategy, not the overall responsibility to resolve the defect.
 8. **Handoff**: report revision, changed paths, evidence references, individual checks as `PASS`, `FAIL` or `NOT RUN`, limitations, rollback and next steps; obtain review from someone other than the executor before `verified` status.
 
 ## Inputs and prerequisites
@@ -30,8 +30,21 @@ A user reports a defect, a CI failure, a broken workflow, or requests a code cha
 
 ## Stop conditions
 - Missing permission or necessary evidence; irreversible or production changes not explicitly approved.
-- Same failure persists without a new hypothesis; unsafe scope growth; retry budget exhausted.
+- Same failure persists and no new evidence-based hypothesis or safe alternative remains; unsafe scope growth; a genuine external permission/approval/dependency blocker.
 - Independent review or user-visible verification unavailable: mark `NOT RUN`, never `PASS`.
+
+## Mandatory repair-until-resolved policy
+
+**Do not stop at detection, diagnosis, a failed patch, or a red test.** The purpose of this Skill is to make the reported defect work again, not merely to produce an audit report.
+
+1. Read the real failure output and reproduce the same scenario before changing code where feasible.
+2. Trace the failure across the relevant code, configuration, workflow, permissions, dependency and runtime boundaries. Do not assume the first visible error is the root cause.
+3. Apply a minimal, reversible repair and rerun the exact failing scenario with equivalent inputs.
+4. If it fails again, inspect the changed logs/state and revise the hypothesis. Do not rerun the same failed fix without a reason. Research official documentation, inspect upstream behavior, or switch to another supported implementation when appropriate.
+5. Treat retry caps as per-strategy safeguards against blind repetition. Exhausting one strategy requires a new strategy, not abandonment of the task.
+6. Continue until the original failure is resolved and relevant regressions are addressed, or a genuine blocker makes further action impossible or unsafe.
+7. A genuine blocker must be specific and evidenced (for example: an owner-only permission, login, explicit approval, paid operation, unavailable upstream service, or destructive action). State what was attempted and the narrow user intervention needed. Do not call an ordinary debugging difficulty a blocker.
+8. Checks are internal feedback for the repair loop. They do not transfer routine testing work to the user and do not replace actually completing the fix.
 
 ## Common Rationalizations
 
