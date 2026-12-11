@@ -8,7 +8,6 @@ import json
 import shutil
 import subprocess
 import tempfile
-import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -28,20 +27,6 @@ def slow(fn):
     return fn
 
 
-def _rmtree_retry(path, *, attempts=5, delay=0.25):
-    """rmtree with retries for Windows file locks (WinError 5/32):
-    git processes / antivirus briefly hold pack files. Last failure
-    still raises -- never silently ignore."""
-    for _ in range(attempts):
-        try:
-            shutil.rmtree(path)
-            return
-        except OSError:
-            time.sleep(delay)
-    # Final attempt surfaces the original error.
-    shutil.rmtree(path)
-
-
 def _git(*args, cwd):
     cp = subprocess.run(["git", *args], cwd=str(cwd), capture_output=True,
                         text=True, timeout=120)
@@ -54,6 +39,14 @@ def _copy_repo_content(dest):
     for name in ("skills", "templates", "agents", "commands", "references"):
         shutil.copytree(REPO_ROOT / name, dest / name)
     shutil.copy2(REPO_ROOT / "pyproject.toml", dest / "pyproject.toml")
+    # Mirror the repo's line-ending policy in the fixture: without
+    # .gitattributes, a Windows fixture clone checks out CRLF while
+    # the real checkout (bound by *.md text eol=lf) is LF, so the
+    # byte-sha adoption check sees a phantom conflict. Copy it when
+    # present so fixture and checkout agree on every platform.
+    attrs = REPO_ROOT / ".gitattributes"
+    if attrs.is_file():
+        shutil.copy2(attrs, dest / ".gitattributes")
 
 
 def _init_repo(path):
@@ -109,7 +102,11 @@ class RepoUpdateTests(unittest.TestCase):
     def setUp(self):
         if shutil.which("git") is None:
             self.skipTest("git unavailable")
-        self.temp = tempfile.TemporaryDirectory()
+        # Tear down the temp dir even if Windows still holds a
+        # lock on a pack file (same environmental lock class as
+        # the _rebuild_from_scratch note above); cleanup is
+        # housekeeping, not an assertion.
+        self.temp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(self.temp.cleanup)
         self.addCleanup(lambda: repo_mod.bind_tools_to_root(REPO_ROOT))
         self.base = Path(self.temp.name).resolve()
@@ -135,10 +132,19 @@ class RepoUpdateTests(unittest.TestCase):
     def _rebuild_from_scratch(self):
         # S3: rebuild this test's fixture with real git from
         # nothing (used by the one nightly true-git e2e test).
-        _rmtree_retry(self.upstream)
-        _rmtree_retry(self.seed)
-        _rmtree_retry(self.local)
-        self.upstream, self.seed, self.local = type(self)._build_fixture(self.base)
+        # Build in a fresh subdirectory instead of deleting the
+        # setUp copies: on Windows the copied upstream.git pack
+        # files can still be locked (antivirus/indexer scan) right
+        # after copytree, and rmtree then fails with WinError 5
+        # even after retries -- the same run showed 13 other
+        # WinError 5/32 races, so the lock is environmental and
+        # its duration is not ours to guess. The old copies stay
+        # in the temp dir and are removed with it at teardown.
+        # (The previous _rmtree_retry helper is removed with this
+        # change: nothing calls it anymore.)
+        scratch = self.base / "scratch"
+        scratch.mkdir()
+        self.upstream, self.seed, self.local = type(self)._build_fixture(scratch)
 
     def _tree(self, root):
         if not root.exists():
