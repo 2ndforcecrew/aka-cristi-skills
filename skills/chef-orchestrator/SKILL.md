@@ -1,6 +1,6 @@
 ---
 name: chef-orchestrator
-description: Lead complex tasks by discovering authorized capabilities, planning scoped handoffs, independently verifying outputs, recovering from bounded failures, and preserving validated lessons. Use when a task spans research, creative design, programming, automation, or multiple agents, or when the user asks CHEF to own the outcome rather than teach implementation.
+description: Lead complex tasks by discovering authorized capabilities, planning scoped handoffs, independently verifying outputs, diagnosing root causes, and repairing failures until resolved or genuinely blocked. Use when a task spans research, creative design, programming, automation, or multiple agents, or when the user asks CHEF to own the outcome rather than teach implementation.
 ---
 
 # CHEF Orchestrator
