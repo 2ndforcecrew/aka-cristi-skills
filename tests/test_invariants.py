@@ -317,8 +317,11 @@ class I4ShaAnchorsTests(unittest.TestCase):
                            .read_text(encoding="utf-8"))
         for entry in index["skills"]:
             with self.subTest(skill=entry["name"]):
+                # The index generator reads UTF-8 text, normalizing CRLF to LF.
+                # Hash the same canonical text bytes on Windows and POSIX.
                 digest = hashlib.sha256(
-                    self._skill_path(entry).read_bytes()).hexdigest()
+                    self._skill_path(entry).read_text(encoding="utf-8").encode("utf-8")
+                ).hexdigest()
                 self.assertEqual(entry["sha256"], digest)
 
     @SETTINGS
