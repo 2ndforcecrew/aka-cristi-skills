@@ -229,6 +229,18 @@ For web-reference research, use the repository's Visual Design Engine rather tha
 Do not treat public visibility as reuse permission. Do not copy distinctive layouts, text, brand assets, or media. A generated case draft is REFERENCE_ONLY and is not a field-validated implementation. The Engine MVP is a deterministic intake utility, not an autonomous visual-analysis model or website generator.
 
 
+## Motion-design reference and implementation routing
+
+For every website request involving animation, motion, interaction or cinematic presentation, consult `references/motion-design-taxonomy.md` and the source registry. Select references by effect category (scroll, typography, page transitions, cursor, 3D/WebGL, micro-interaction, SVG, media or system motion), then inspect the specific reference rather than treating a gallery thumbnail as evidence.
+
+For every motion-heavy website request:
+1. Identify the intended purpose of motion: explain, orient, provide feedback, tell a story or create atmosphere.
+2. Select only a few compatible references and record the exact effect being borrowed at the principle level.
+3. Define trigger, sequence, duration, easing, stagger, responsive behavior and reduced-motion alternative. Mark anything not observed as UNKNOWN.
+4. Choose implementation based on the project: CSS/Web Animations API for simple motion; GSAP/ScrollTrigger for complex timelines and scroll choreography; Motion/Anime.js for component and DOM animation; Rive/Lottie for authored animation assets; Three.js/React Three Fiber/Spline/WebGL for interactive 3D and shader effects. Do not add a heavy library for a simple effect.
+5. Implement original code and assets; do not copy proprietary code or branded visual assets.
+6. Verify keyboard/focus behavior, touch equivalents, prefers-reduced-motion, mobile performance and real browser execution.
+
 ## Website-request automatic dispatch
 
 When a user asks to create or build a website, landing page, portfolio, ecommerce site, dashboard or web application, activate this Visual Design Skill as part of the request — do not wait for the user to name a Skill or issue a slash command.
