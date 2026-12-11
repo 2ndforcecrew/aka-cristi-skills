@@ -40,6 +40,11 @@ jobs:
         with:
           enablement: true
 
+      - name: Configure custom domain
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "/repos/${GITHUB_REPOSITORY}/pages" -f cname=cristi.kz.ci
+
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
