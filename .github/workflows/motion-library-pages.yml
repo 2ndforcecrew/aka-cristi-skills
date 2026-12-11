@@ -33,6 +33,9 @@ jobs:
           test -s apps/motion-library/styles.css
           test -s apps/motion-library/app.js
           test -s apps/motion-library/sources.js
+          test -s apps/motion-library/premium.js
+          node --check apps/motion-library/app.js
+          node --check apps/motion-library/premium.js
           grep -q 'Motion Library' apps/motion-library/index.html
 
       - name: Configure GitHub Pages
