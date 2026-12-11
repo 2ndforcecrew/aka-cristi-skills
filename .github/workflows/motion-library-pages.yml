@@ -1,0 +1,48 @@
+name: Publish Motion Library to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/motion-library/**"
+      - ".github/workflows/motion-library-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: motion-library-pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate site files
+        run: |
+          test -s apps/motion-library/index.html
+          test -s apps/motion-library/styles.css
+          test -s apps/motion-library/app.js
+          test -s apps/motion-library/sources.js
+          grep -q 'Motion Library' apps/motion-library/index.html
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/motion-library
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
