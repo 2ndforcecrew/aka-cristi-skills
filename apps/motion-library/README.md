@@ -21,4 +21,9 @@ Open `index.html` in a browser. No build step or package install is required.
 Public availability does not grant permission to reuse third-party code, layouts, media, fonts or brand assets. The demo snippets are original learning prototypes. They have not yet passed full cross-browser, mobile, accessibility or performance acceptance.
 
 ## Deployment
-Cloudflare Pages Direct Upload. Source is tracked in the AKA.CRISTI skills repository under `apps/motion-library/`.
+Published with GitHub Pages from the repository's `main` branch by `.github/workflows/motion-library-pages.yml`.
+
+After the workflow succeeds, the site is available at:
+`https://2ndforcecrew.github.io/aka-cristi-skills/`
+
+The workflow publishes the contents of `apps/motion-library/` as the Pages site root.
