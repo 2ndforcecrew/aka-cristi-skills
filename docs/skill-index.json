@@ -55,17 +55,17 @@
       "name": "chef-control-center",
       "phase": "Verify",
       "route_note": "",
-      "sha256": "7956ce40bf35873eaffdaa303ed6d7500d794eb4214586233a564b789e237c62",
+      "sha256": "cd5791e027f63386d441aebf2387fd417433659a0141cf653941c52a5ddcff6a",
       "source": "native",
       "triggers": "Use when a user asks which Agent is working, what step it reached, why it failed, how long it took, whether it was tested, or requests retry/approval tracking."
     },
     {
-      "description": "Lead complex tasks by discovering authorized capabilities, planning scoped handoffs, independently verifying outputs, recovering from bounded failures, and preserving validated lessons.",
+      "description": "Lead complex tasks by discovering authorized capabilities, planning scoped handoffs, independently verifying outputs, diagnosing root causes, and repairing failures until resolved or genuinely blocked.",
       "installable": true,
       "name": "chef-orchestrator",
       "phase": "Orchestrate",
       "route_note": "",
-      "sha256": "8b9d75867dd3928f4bde21adb7deb5eece13de584751a98c7279f801cee911cf",
+      "sha256": "fad6c9ccb0fdaf6974a821c4525bfd574270fc0e91f5f3c4a6d4b54571d4f4f8",
       "source": "native",
       "triggers": "Use when a task spans research, creative design, programming, automation, or multiple agents, or when the user asks CHEF to own the outcome rather than teach implementation."
     },
@@ -335,7 +335,7 @@
       "name": "verified-change-loop",
       "phase": "Verify",
       "route_note": "reported defect, CI failure, or change needing independent verification; new logic goes to test-driven-development",
-      "sha256": "2d2c10c0b613be2e70fbc017e0ce75d28de76e5e480c442175a519c7a719a7a9",
+      "sha256": "4aab1c6f301a57235ed030655488d9749bd601eb3dd49f8560df61c61ac5a6bb",
       "source": "native",
       "triggers": "Use when a user reports a defect, a CI failure, a broken workflow, or requests a code change whose outcome must be independently verified."
     },
