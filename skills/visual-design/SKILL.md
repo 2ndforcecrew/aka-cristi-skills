@@ -1,6 +1,6 @@
 ---
 name: visual-design
-description: Evaluate, design and independently review visual work across illustration, character and environment design, photography, brand identity, packaging, campaigns, editorial layouts, digital interfaces and motion graphics. Use when a user asks for visual direction, redesign, layout, typography, style analysis, or visual quality assurance. Also use when a Chinese brief mentions poster styles such as 巨字排版, 螢光色, 黑底, 古典雕像拼貼, 液態金屬, 賽博龐克, 塗鴉, or 黑金.
+description: Automatically use when a user asks to create, build, develop, redesign, or improve any website, landing page, portfolio, ecommerce site, dashboard, or web app interface, as well as for visual direction, layout, typography, motion, style analysis, and visual QA. Also use for illustration, character/environment design, photography, brand identity, packaging, campaigns, editorial layouts, and motion graphics. Trigger for Chinese requests such as 做網站、設計網站、網頁設計、網站改版、網頁動效, or poster styles such as 巨字排版、螢光色、黑底、古典雕像拼貼、液態金屬、賽博龐克、塗鴉、黑金.
 ---
 
 # Visual Design Skill
@@ -227,3 +227,21 @@ For web-reference research, use the repository's Visual Design Engine rather tha
 - Run python -m tools.visual_design_engine validate before committing registry changes.
 
 Do not treat public visibility as reuse permission. Do not copy distinctive layouts, text, brand assets, or media. A generated case draft is REFERENCE_ONLY and is not a field-validated implementation. The Engine MVP is a deterministic intake utility, not an autonomous visual-analysis model or website generator.
+
+
+## Website-request automatic dispatch
+
+When a user asks to create or build a website, landing page, portfolio, ecommerce site, dashboard or web application, activate this Visual Design Skill as part of the request — do not wait for the user to name a Skill or issue a slash command.
+
+1. Read the user's brief and identify the site's purpose, audience, brand constraints and requested experience.
+2. Retrieve a small, relevant subset from the observed case index and style index. Load case files only when they match the brief; never dump the whole library into the prompt.
+3. Use the user's preferred reference cases as the primary art-direction signal. Combine compatible principles; do not force unrelated styles together or impose an AKA.CRISTI house style on another brand.
+4. Produce a compact design direction and component/state plan, then hand the implementation requirements to the available website creation/build capability. If a dedicated Website Creation Skill is installed, invoke it for project structure, code generation and build verification. If it is unavailable, continue with the host's available coding tools and state the limitation; never pretend a handoff occurred.
+5. Verify the actual running website, not a static approximation. Record build and browser evidence, responsive checks and known limitations.
+6. Record the case IDs and transferable principles used. When a new reusable result is produced, save it as a case candidate; promote it into a reusable Skill or component only after independent validation and human approval.
+
+Activation acceptance:
+- Natural-language website requests trigger this Skill without requiring a Skill name or slash command.
+- The chosen cases and styles are relevant to the user's brief and are named in the design decision record.
+- The resulting site is implemented and verified by the available build capability; design analysis alone is not reported as a completed website.
+- When the dedicated website builder is absent, report that blocker rather than claiming an automated website-generation handoff.
