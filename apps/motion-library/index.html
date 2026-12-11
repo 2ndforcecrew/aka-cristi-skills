@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="description" content="AKA.CRISTI Motion Library — a curated index of web motion principles, interaction patterns and original CSS prototypes.">
+<title>Motion Library — AKA.CRISTI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="#top">AKA<span>.</span>CRISTI <i>/ MOTION LIBRARY</i></a><nav><a href="#library">动效库</a><a href="#sources">研究来源</a><a href="#updates">更新记录</a></nav><div class="topmeta"><span class="live-dot"></span><span>FIELD NOTES  /  001</span><button id="themeToggle" class="icon-btn" aria-label="切换显示模式">◐</button></div></header>
+<main id="top">
+<section class="hero">
+<div class="eyebrow"><span>INDEPENDENT MOTION INDEX</span><span>VOL. 01 — 2026</span></div>
+<div class="hero-title"><h1>MOTION<br><em>LIBRARY</em><sup>®</sup></h1><div class="hero-side"><p>动效不是装饰。<br>它是界面与人的行为关系。</p><a href="#library" class="round-link">EXPLORE <b>↘</b></a></div></div>
+<div class="hero-bottom"><p>研究网页动效、交互逻辑与视觉节奏。<br>从观察、拆解，到原创实现与验证。</p><div class="hero-index"><span>01</span><span>—</span><span>CURATED / BUILT / TESTED</span></div></div>
+<div class="hero-rule"></div>
+</section>
+<section class="metrics" aria-label="资料统计">
+<div><strong id="demoCount">10</strong><span>ORIGINAL DEMOS</span></div><div><strong id="sourceCount">46</strong><span>REFERENCE SOURCES</span></div><div><strong id="observedCount">0</strong><span>OBSERVED CASES</span></div><div><strong id="verifiedCount">0</strong><span>VERIFIED COMPONENTS</span></div>
+</section>
+<section id="library" class="section">
+<div class="section-head"><div><div class="kicker">01 / EXPERIMENTS</div><h2>动效实验<span>。</span></h2></div><p>原创 CSS / JavaScript 原型。<br>可交互预览，不代表已完成跨设备验收。</p></div>
+<div class="toolbar"><div class="filters" id="filters"><button class="filter active" data-filter="all">全部 <small>10</small></button><button class="filter" data-filter="scroll">滚动</button><button class="filter" data-filter="type">字体</button><button class="filter" data-filter="hover">悬停</button><button class="filter" data-filter="loop">循环</button><button class="filter" data-filter="depth">空间</button></div><label class="search"><span>⌕</span><input id="demoSearch" placeholder="搜索动效 / Search demos" autocomplete="off"></label></div>
+<div id="demoGrid" class="demo-grid"></div>
+</section>
+<section class="manifesto"><div class="kicker">MOTION PRINCIPLE / 001</div><p>每一个动效都必须回答一个问题：</p><h2>它让体验<br><em>变得更清楚了吗？</em></h2><div class="manifesto-foot"><span>UTILITY BEFORE SPECTACLE</span><span>LESS, BUT BETTER ↗</span></div></section>
+<section id="sources" class="section source-section">
+<div class="section-head"><div><div class="kicker">02 / RESEARCH DIRECTORY</div><h2>研究来源<span>。</span></h2></div><p>来源目录不等于已研究案例。<br>所有来源默认仅供参考，授权未知时不复用代码或素材。</p></div>
+<div class="source-roles"><article><span>01 / IMPLEMENTATION</span><h3>Codrops</h3><p>研究实现方法、代码结构与实验技术。</p><a href="https://tympanus.net/codrops/" target="_blank" rel="noreferrer">VISIT SOURCE ↗</a></article><article><span>02 / ART DIRECTION</span><h3>Awwwards</h3><p>观察视觉方向、动效节奏与沉浸式叙事。</p><a href="https://www.awwwards.com/websites/animation/" target="_blank" rel="noreferrer">VISIT SOURCE ↗</a></article><article><span>03 / PRODUCT UX</span><h3>Mobbin</h3><p>观察真实产品流程、状态变化与交互反馈。</p><a href="https://www.mobbin.com/" target="_blank" rel="noreferrer">VISIT SOURCE ↗</a></article></div>
+<div class="source-toolbar"><div><span class="kicker">SOURCE REGISTER</span><span class="source-total" id="sourceTotal">46 SOURCES</span></div><label class="search"><span>⌕</span><input id="sourceSearch" placeholder="搜索来源 / Search sources" autocomplete="off"></label></div>
+<div id="sourceList" class="source-list"></div>
+</section>
+<section id="updates" class="section updates-section">
+<div class="section-head"><div><div class="kicker">03 / CHANGELOG</div><h2>研究更新<span>。</span></h2></div><p>记录来源目录、原创演示与验证状态的变化。<br>不把导入目录误报为已完成研究。</p></div>
+<div class="timeline"><article><time>2026.12.12</time><div><b>Motion Library 初始版本</b><p>建立独立动效索引、10 个原创交互原型及 46 条来源目录。46 条来源目前全部为 NOT RUN，尚无外部观察案例或已验证组件。</p><span class="status">REGISTRY IMPORTED / NOT FIELD-VERIFIED</span></div></article><article><time>NEXT</time><div><b>实地观察与案例拆解</b><p>优先研究 Codrops、Awwwards、Mobbin。逐项记录页面证据、触发方式、节奏、响应式表现与可迁移原则。</p><span class="status pending">PLANNED</span></div></article></div>
+</section>
+<footer><a class="brand" href="#top">AKA<span>.</span>CRISTI</a><span>MOTION LIBRARY / BUILT TO OBSERVE, NOT TO COPY.</span><a href="#top">BACK TO TOP ↑</a></footer>
+</main>
+<dialog id="detailDialog"><button class="dialog-close" id="dialogClose" aria-label="关闭">×</button><div id="detailContent"></div></dialog>
+<script src="./sources.js"></script><script src="./app.js"></script>
+</body></html>
