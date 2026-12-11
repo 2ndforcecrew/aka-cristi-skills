@@ -11,7 +11,7 @@ function initPremiumMotion(){
  const ribbon=document.querySelector('.ribbon-stage');
  if(ribbon&&!reduce){
   const text=ribbon.querySelector('textPath');let target=0,current=0,blur=0,raf=0,lastY=scrollY;
-  const move=e=>{const r=ribbon.getBoundingClientRect();target+=(e.clientX-r.left-r.width/2)*.0008};
+  const move=e=>{const r=ribbon.getBoundingClientRect();target=(e.clientX-r.left-r.width/2)*.005};
   ribbon.addEventListener('pointermove',move);
   addEventListener('scroll',()=>{const y=scrollY;target+=(y-lastY)*.012;lastY=y;target=Math.max(-2.5,Math.min(2.5,target));if(!raf)raf=requestAnimationFrame(tick)},{passive:true});
   function tick(){current+=(target-current)*.075;blur+=(Math.min(7,Math.abs(target-current)*5)-blur)*.12;text.setAttribute('startOffset',(50+Math.sin(current)*19)+'%');ribbon.style.setProperty('--ribbon-blur',blur.toFixed(2)+'px');target*=.965;if(Math.abs(target-current)>.002){raf=requestAnimationFrame(tick)}else raf=0}
@@ -19,7 +19,7 @@ function initPremiumMotion(){
  }
  document.querySelectorAll('[data-magnetic]').forEach(el=>{
   const raw=el.textContent;el.innerHTML=raw.split('').map(c=>c===' '?' ':'<span>'+c+'</span>').join('');
-  const spans=[...el.querySelectorAll('span')];let frame=0;
+  const spans=[...el.querySelectorAll('span')];
   el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;spans.forEach((s,i)=>{const b=s.getBoundingClientRect();const dx=x-(b.left-r.left+b.width/2),dy=y-(b.top-r.top+b.height/2);s.style.setProperty('--mx',(dx*.075)+'px');s.style.setProperty('--my',(dy*.075)+'px')})});
   el.addEventListener('pointerleave',()=>spans.forEach(s=>{s.style.setProperty('--mx','0px');s.style.setProperty('--my','0px')}));
  });
@@ -31,4 +31,4 @@ function initPremiumMotion(){
  addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(updateField)},{passive:true});
 }
 document.querySelector('#demoCount').textContent=demos.length;renderDemos();initPremiumMotion();
-document.addEventListener('click',e=>{if(e.target.closest('[data-detail]'))setTimeout(initPremiumMotion,30)});
+
