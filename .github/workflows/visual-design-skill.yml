@@ -7,6 +7,9 @@ on:
       - 'tests/test_visual_design_skill.py'
       - 'tests/test_visual_design_evidence.py'
       - 'tools/visual_design_evidence.py'
+      - 'tools/visual_design_engine.py'
+      - 'tests/test_visual_design_engine.py'
+      - 'docs/visual-design-engine/**'
       - 'tools/skill_validator.py'
       - 'docs/visual-design-skill/reviews/**'
       - '.github/workflows/visual-design-skill.yml'
@@ -31,6 +34,8 @@ jobs:
           tests/test_visual_design_skill.py
           tests/test_visual_design_evidence.py
           tools/visual_design_evidence.py
+          tools/visual_design_engine.py
+          tests/test_visual_design_engine.py
       - name: Run Visual Design Skill contract tests
         run: python -m unittest discover -s tests -p 'test_visual_design_skill.py' -v
       - name: Run Visual Design evidence-ledger tests
