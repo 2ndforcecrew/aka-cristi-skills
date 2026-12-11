@@ -30,5 +30,5 @@ function initPremiumMotion(){
  function updateField(){const y=scrollY;velocity+=(y-last-velocity)*.18;last=y;if(field){field.style.setProperty('--v',Math.max(-32,Math.min(32,velocity*1.8))+'px');field.style.setProperty('--blur',Math.min(3,Math.abs(velocity)*.12)+'px')}velocity*=.9;if(Math.abs(velocity)>.08)raf=requestAnimationFrame(updateField);else raf=0}
  addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(updateField)},{passive:true});
 }
-renderDemos();initPremiumMotion();
+document.querySelector('#demoCount').textContent=demos.length;renderDemos();initPremiumMotion();
 document.addEventListener('click',e=>{if(e.target.closest('[data-detail]'))setTimeout(initPremiumMotion,30)});
