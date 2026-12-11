@@ -23,7 +23,7 @@ body{font-size:var(--font-body);line-height:1.7}
 .search input{font-size:14px;min-height:30px}
 .demo-info{padding:20px 22px 22px}
 .demo-info h3{font-size:21px}
-.demo-info p{font-size:14px;line-height:1.65;max-width:42ch}
+.demo-info p{font-size:16px;line-height:1.65;max-width:42ch}
 .small-btn{font-size:12px;padding:10px 14px}
 .preview-label{font-size:12px}
 .source-roles article{padding:28px;min-height:190px}
@@ -56,7 +56,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #d5d5
   .search input{font-size:16px}
   .demo-info{padding:18px 16px 20px;gap:12px}
   .demo-info h3{font-size:20px}
-  .demo-info p{font-size:14px;line-height:1.65}
+  .demo-info p{font-size:16px;line-height:1.65}
   .demo-meta,.preview-label{font-size:12px}
   .small-btn{font-size:12px;padding:10px 12px}
   .source-roles p{font-size:14px}
