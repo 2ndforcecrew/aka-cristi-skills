@@ -1021,15 +1021,19 @@ class E9WindowsCanaryTests(unittest.TestCase):
                     workspace, environ=env)
                 self.assertEqual(got_home, home.resolve())
             else:
-                # A non-elevated sandbox is refused only on Windows;
-                # POSIX probe_environment leaves it alone.
-                got_home, _ = probe_iso.probe_environment(
-                    workspace, environ=env)
-                self.assertEqual(got_home, home.resolve())
-                with self.assertRaises(probe_iso.IsolationError):
-                    probe_iso.ensure_elevated_sandbox_config(
-                        home, {"windows": {"sandbox": sandbox}},
-                        platform="win32")
+                # A non-elevated Windows sandbox must be refused by the
+                # probe itself; POSIX leaves the Windows-only setting alone.
+                if sys.platform == "win32":
+                    with self.assertRaises(probe_iso.IsolationError):
+                        probe_iso.probe_environment(workspace, environ=env)
+                else:
+                    got_home, _ = probe_iso.probe_environment(
+                        workspace, environ=env)
+                    self.assertEqual(got_home, home.resolve())
+                    with self.assertRaises(probe_iso.IsolationError):
+                        probe_iso.ensure_elevated_sandbox_config(
+                            home, {"windows": {"sandbox": sandbox}},
+                            platform="win32")
 
 
 class E10LoginDetectionTests(unittest.TestCase):
@@ -1202,6 +1206,7 @@ class E12CrlfTests(unittest.TestCase):
         if "\r\r\n" not in raw:
             self.assertNotIn(b"\r\n", out)
 
+    @unittest.skipIf(sys.platform == "win32", "run_in_process_group is POSIX-only")
     def test_e12_live_sink_sees_lf_lines(self):
         seen = []
         prog = ("import sys\n"
