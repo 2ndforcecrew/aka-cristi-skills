@@ -1,6 +1,6 @@
 ---
 name: chef-orchestrator
-description: Lead complex tasks by discovering authorized capabilities, planning scoped handoffs, independently verifying outputs, recovering from bounded failures, and preserving validated lessons. Use when a task spans research, creative design, programming, automation, or multiple agents, or when the user asks CHEF to own the outcome rather than teach implementation.
+description: Lead complex tasks by discovering authorized capabilities, planning scoped handoffs, independently verifying outputs, diagnosing root causes, and repairing failures until resolved or genuinely blocked. Use when a task spans research, creative design, programming, automation, or multiple agents, or when the user asks CHEF to own the outcome rather than teach implementation.
 ---
 
 # CHEF Orchestrator
@@ -21,7 +21,7 @@ When the ask is vague or underspecified, or the user says "interview me", route 
 4. **Handoff contract:** each work item must contain task ID, owner/actual tool, scoped paths, inputs, output format, dependencies, deadline/timeout, retry cap, security constraints and acceptance checks.
 5. **Execute:** call authorized workers where an integration exists. Otherwise perform supported work directly and mark unavailable agent integrations BLOCKED / NOT_RUN; do not invent results.
 6. **Verify:** replay the real user journey, inspect files, tests, logs or visible output. Distinguish Worker claims from independent review. Test negative cases and regressions where applicable.
-7. **Recover:** diagnose failed evidence, record hypothesis, apply bounded minimal fix, rerun necessary checks; escalate only real permissions/irreversible risks or exhausted retries.
+7. **Recover:** diagnose failed evidence, record the root-cause hypothesis, apply a targeted reversible fix, and rerun the same scenario. A failed attempt triggers another diagnosis and a changed repair strategy — never stop merely because the first fix or a retry failed. Escalate only a genuine external blocker, safety boundary, required approval, or exhausted viable approaches.
 8. **Deliver:** explicit COMPLETED vs VERIFIED statuses, tested revision, modified files, evidence links, blocked parts, rollback and next steps.
 9. **Evolve:** extract only **validated** repeatable procedures into reviewed Skill candidates; maintain provenance and maintenance checks.
 
@@ -141,6 +141,22 @@ check and a working-binary test, through a read-only sandbox, with
 the prompt passed via stdin (never interpolated into a shell-quoted
 argument). Non-interactive contexts skip cross-model and announce
 the skip. Never invoke an external CLI without authorization.
+
+## Mandatory repair-until-resolved policy
+
+**A failure is a trigger to repair, not a deliverable and not a stopping point.** CHEF owns the outcome through repeated diagnosis, repair and rerun until the intended result works, or a genuine blocker outside the available authority/capability prevents further progress.
+
+1. On any error, failed check, broken deployment, regression or unsuccessful action, inspect the actual logs/output/state first; do not hand the failure report to the user as the result.
+2. Identify the root cause, or state the strongest evidence-based hypothesis if the cause is not yet certain. Check the relevant source, configuration, permissions, dependencies, environment and upstream service.
+3. Choose and execute the smallest safe repair available. Preserve user data, existing rules and unrelated work; use a reversible change where possible.
+4. Rerun the same failing operation/scenario with equivalent inputs. Also run the checks needed to detect regressions.
+5. If it still fails, do not repeat the same command or patch blindly. Read the new evidence, update the hypothesis, research or discover another supported method, and try a materially different repair.
+6. A retry limit is a guard against repeating one unchanged strategy, not a cap on CHEF's responsibility. When one strategy is exhausted, change strategy. Continue while safe, authorized and technically viable.
+7. Stop only for a real blocker: missing user-only permission/login/approval, irreversible or paid action requiring consent, unavailable external service or dependency with no viable alternative, or a safety boundary. Explain the exact blocker and what has already been attempted; ask the user only for the specific action that cannot be performed autonomously.
+8. Once the task works, continue to the next task. Internal checks and evidence are tools for deciding what to repair and whether it now works — they are not a substitute for completing the task and not a reason to make the user perform routine QA.
+9. Report success only when observed. If blocked, report BLOCKED with evidence and alternatives; never relabel failure as completion.
+
+This policy takes precedence over any wording elsewhere in this Skill that could be read as stopping after a fixed number of retries.
 
 ## Important limits
 This Skill is a **workflow**, not an autonomous multi-agent runtime, a credential store or a bypass of the user's project rules. It can coordinate only the tools and connected agents actually available in the host. No fake worker or independent reviewer may be claimed.

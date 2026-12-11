@@ -19,9 +19,15 @@ A user asks which Agent is working, what step it reached, why it failed, how lon
 2. Record the real task/role/status transition with the bundled Python CLI if local execution is authorized and available; otherwise produce a structured handoff for the host's own logging system.
 3. Read task state using `python skills/chef-control-center/scripts/events.py --db <private-db> list` from the repository checkout, or the installed Skill's `scripts/events.py` directly.
 4. Report actual task IDs, actor names, stage, timestamps, elapsed time and evidence references. Never invent active workers or tests.
-5. On failure, diagnose and propose a bounded retry. Do not trigger retries solely because a task is BLOCKED. A retry requires a supported runtime, matching source revision, remaining attempts and explicit authorization for its effects.
+5. On failure, record the error evidence and keep the task in an active recovery state: diagnose root cause, apply a safe repair, rerun, then revise the hypothesis and change strategy if it fails. A retry requires a supported runtime, matching source revision and authorization for its effects. A per-strategy retry cap prevents blind repetition; it does not end the task. Continue with a new strategy while safe and viable. Do not retry a genuinely BLOCKED action unless its missing prerequisite has changed.
 6. For paid calls, publication, external sharing, credential changes, destructive operations or production changes, request user approval before execution; store decision metadata only, not secrets.
 7. Mark file installation, Agent loading, actual execution and independent QA as distinct verification states.
+
+## Failure recovery is not task completion
+
+A `FAILED` attempt is an event inside an ongoing task, not the final task status. Track separate attempt events and task state so that a failed command followed by a repair remains visible. Use states such as `RECOVERING`, `RETRYING`, `BLOCKED` and `COMPLETED` only when supported by the actual event schema/runtime; do not invent unsupported database states.
+
+CHEF should keep investigating and repairing after a failure. Escalate only when the next step requires user-only authority, explicit approval, a paid/irreversible action, or an unavailable external prerequisite with no safe alternative. A retry cap applies to one unchanged approach; after it is reached, record a changed hypothesis/strategy and continue if viable. Never report a failed attempt as a completed task, and never turn routine internal checks into work the user must perform.
 
 ## Event protocol
 
