@@ -18,7 +18,7 @@ function initPremiumMotion(){
   ribbon.addEventListener('pointerleave',()=>{target=0;if(!raf)raf=requestAnimationFrame(tick)});
  }
  document.querySelectorAll('[data-magnetic]').forEach(el=>{
-  const raw=el.textContent;el.innerHTML=raw.split('').map(c=>c===' '?' ':'<span>'+c+'</span>').join('');
+  const raw=el.innerHTML.replace(/<br\\s*\\/?>/gi,'\\n').replace(/<[^>]*>/g,'');el.innerHTML=raw.split('').map(c=>c==='\\n'?'<br>':c===' '?' ':'<span>'+c+'</span>').join('');
   const spans=[...el.querySelectorAll('span')];
   el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;spans.forEach((s,i)=>{const b=s.getBoundingClientRect();const dx=x-(b.left-r.left+b.width/2),dy=y-(b.top-r.top+b.height/2);s.style.setProperty('--mx',(dx*.075)+'px');s.style.setProperty('--my',(dy*.075)+'px')})});
   el.addEventListener('pointerleave',()=>spans.forEach(s=>{s.style.setProperty('--mx','0px');s.style.setProperty('--my','0px')}));
