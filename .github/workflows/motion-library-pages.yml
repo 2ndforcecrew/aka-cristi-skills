@@ -6,45 +6,61 @@ on:
     paths:
       - "apps/motion-library/**"
       - ".github/workflows/motion-library-pages.yml"
+  pull_request:
+    paths:
+      - "apps/motion-library/**"
+      - ".github/workflows/motion-library-pages.yml"
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
 concurrency:
-  group: motion-library-pages
+  group: motion-library-pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  validate:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Validate site files
+      - name: Validate site files and JavaScript syntax
         run: |
           test -s apps/motion-library/index.html
           test -s apps/motion-library/styles.css
           test -s apps/motion-library/app.js
           test -s apps/motion-library/sources.js
+          test -s apps/motion-library/premium.js
+          node --check apps/motion-library/app.js
+          node --check apps/motion-library/premium.js
           grep -q 'Motion Library' apps/motion-library/index.html
 
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: validate
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
-
+      - name: Configure custom domain
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "/repos/${GITHUB_REPOSITORY}/pages" -f cname=cristi.kz.ci
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: apps/motion-library
-
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
