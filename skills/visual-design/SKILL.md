@@ -106,7 +106,7 @@ Scrolltide is a research source, not a template source. Separate transferable in
 
 Research sequence: inspect the official source → record trigger and motion sequence → classify the effect → document the transferable principle and constraints → implement an original AKA.CRISTI prototype → verify at desktop/mobile scroll checkpoints and reduced-motion settings → promote only after evidence. Keep uninspected effects marked NOT_RUN; do not describe a pattern as tested merely because the source repository documents it.
 
-Prioritize by the brief. A single clear scroll moment is preferable to stacking unrelated spectacle. Consider frame-sequence films, layered parallax, self-drawing SVG paths, vertical-to-horizontal reels, pointer-deformed WebGL objects, cinematic video heroes, kinetic type and bounded GPU shaders. Use the simplest implementation that achieves the intended result, with performance, accessibility, responsive and 14px typography checks.
+Prioritize by the brief. A single clear scroll moment is preferable to stacking unrelated spectacle. Consider frame-sequence films, layered parallax, self-drawing SVG paths, vertical-to-horizontal reels, pointer-deformed WebGL objects, cinematic video heroes, kinetic type and bounded GPU shaders. Use the simplest implementation that achieves the intended result, with performance, accessibility, responsive and 16px typography checks.
 
 ### Chinese typography and mobile-first rules
 
@@ -143,6 +143,53 @@ Before the next relevant web project, consult a targeted subset of the combined 
 ### Role split with local web skills
 
 This repo skill owns web direction and verification (sub-pipeline above, hard-check matrix, aesthetic critique). When the host provides local skills, use them in these lanes: local `web-design-guidelines` (Vercel rules) as the code-level hard-check layer; local `taste-skill` for aesthetic direction dials. Local skills are host-specific — this skill must remain fully usable without them; when they are unavailable, fall back to the Verification hard-check list in this file. Never let a local skill override this skill's brand-neutral rule.
+
+### External component and inspiration reference sources （外部组件与灵感参考源）
+
+Curated by cristi (2026-12-13). These sites are reference sources for finding
+components and cases — they are callable during a web brief: browse them for
+the needed effect, study the real behavior and structure, then implement an
+original version in our own code. Counts below are as reported by the sites /
+cristi at curation time, not independently audited inventory.
+
+| Source | 地址 | 擅长 | 用法 |
+| --- | --- | --- | --- |
+| Scrolltide Components | https://scrolltide.co/components | Animated single components (~150, inside paid Yearly/Lifetime plans), each with a prompt | Find one-piece effects: carousels, reactive buttons, cursor globes, pressable keys |
+| Scrolltide | https://scrolltide.co | 3D websites and scroll-animation prompts (~600, paid) | Scroll narrative, 3D hero and scroll-scrub direction |
+| Scrolltide Shaders | https://scrolltide.co/shaders | Shader animated hero backgrounds (~177) | First-screen shader background direction |
+| CTA Gallery | https://cta.gallery | Call-to-action design inspiration | CTA layout, copy placement and button interaction ideas |
+| Hover States | https://hoverstat.es | Real hover / interaction states in the wild | Micro-interaction and hover behavior reference |
+| Landing Love | https://landing.love | Landing page gallery | Landing composition and hierarchy |
+| Design Details | https://designdetails.io | Small UI details and craft | Detail-level polish reference |
+| Awwwards | https://www.awwwards.com | Award-winning sites | Overall direction and craft bar |
+| Loadmo.re | https://loadmo.re | Loading experiences | Loading-as-brand reference |
+| Motion in Design | https://motionin.design | Motion design cases | Timing, easing and transition reference |
+
+**调用流程 (how to call these sources during a brief):**
+
+1. Name the missing piece first (carousel, shader hero, CTA, hover state…),
+   then search the matching source above for that piece — do not browse
+   aimlessly or stack unrelated effects.
+2. Inspect the real effect: trigger, motion sequence, states, responsive and
+   reduced-motion behavior. Record URL, date, observed behavior and the
+   transferable principle.
+3. Implement an original version with our own code, composition, copy and
+   media. Reproduce the effect and interaction logic, never the source code.
+4. Verify in a running build (desktop + 390px mobile, keyboard, reduced
+   motion) before claiming the component works.
+
+**版权红线 (copyright red line):** Scrolltide and other paid sources sell
+their prompts and source code. Never bulk-copy paid prompts or code into this
+repository or redistribute them; cite only the link, an effect description and
+the inspiration. For free/public material, still record the source and check
+its licence before reuse. Do not bypass paywalls.
+
+**离线兜底 (offline fallback):** This repository keeps its own component
+index — `apps/motion-library/` (15+ live prototypes with category, effect
+description, inspiration source and our own reimplementation). When a
+reference site is unreachable, pick from the local index instead of guessing.
+New reimplemented components should be added to that index so the library
+grows with every brief.
 
 ## Creative Web Toolkit — candidate plan (NOT installed, NOT verified)
 
@@ -227,16 +274,18 @@ Analyze each supplied design reference according to its distinctive visual value
 A passing local Skill validation proves file structure only; CI proves automated checks only. This skill provides the method and process — no field validation is required. Never count a concept artifact, historical control, or CI result as proof of a real design outcome.
 
 
-## Mandatory website typography minimum — 14px, no exceptions
+## Mandatory website typography minimum — 16px, no exceptions
+
+Set by cristi on 2026-12-12, replacing the earlier 14px floor. Where any older document in this repository still says 14px, 16px wins.
 
 This is a hard acceptance gate for every AKA.CRISTI website and every website produced with this Skill.
 
-- Every visible text element must render at **14 CSS px or larger** at 100% browser zoom on desktop and mobile.
-- This applies to body copy, navigation, buttons, form controls, labels, metadata, captions, timestamps, badges, footnotes, helper text, placeholders, tooltips, card descriptions, source lists, code labels, and footer text. There are no 11px/12px/13px exceptions.
-- Decorative display typography may be larger; it must never be reduced below 14px at responsive breakpoints.
+- Every visible text element must render at **16 CSS px or larger** at 100% browser zoom on desktop and mobile.
+- This applies to body copy, navigation, buttons, form controls, labels, metadata, captions, timestamps, badges, footnotes, helper text, placeholders, tooltips, card descriptions, source lists, code labels, and footer text. There are no 11px/12px/13px/14px/15px exceptions — labels, captions and footers included.
+- Decorative display typography may be larger; it must never be reduced below 16px at responsive breakpoints.
 - Audit CSS `font-size`, `font` shorthand, component-library tokens, inline styles, pseudo-elements, responsive overrides, and dynamically rendered content. A compliant base font does not excuse a smaller child selector.
-- Prefer 16px body copy and 14px secondary copy. Use 14px as the absolute floor, not the target for all text.
+- 16px is the absolute floor for every text role, not only body copy.
 - Keep line-height and contrast readable; never solve layout pressure by shrinking text. Reflow, wrap, simplify, or increase component space instead.
 - Verify at 100% zoom on desktop (including 1440px and 2K widths) and mobile (390px). Inspect the smallest text in every section and state.
-- Record the smallest computed font size found. Any visible text below 14px is a FAILED hard gate; fix it before merge/deployment. If browser computed-style inspection is unavailable, mark visual typography verification NOT_RUN rather than claiming compliance.
+- Record the smallest computed font size found. Any visible text below 16px is a FAILED hard gate; fix it before merge/deployment. If browser computed-style inspection is unavailable, mark visual typography verification NOT_RUN rather than claiming compliance.
 
