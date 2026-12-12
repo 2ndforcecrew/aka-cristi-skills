@@ -1132,3 +1132,584 @@ window.initPremiumMotion = () => window.initMotionDemos(document.querySelector('
 
 updateCounts();
 renderDemos();
+
+/* ===== harvest batch 2026-12-13: demos 22–31 =====
+   Inspiration references: Hover States, Scrolltide Components/Shaders,
+   CTA Gallery, Awwwards (effect & structure only — original code). */
+demos.push(
+{
+  id: '22', title: 'Fuzzy Focus Type', category: 'type', tag: 'TYPE / FOCUS', source: 'Hover States',
+  desc: '毛茸茸的排版：字母默认模糊成团，指针靠近处逐字变锐利，焦点带弹簧滞后。',
+  effect: '灵感来源：Hover States（softlabor.biz 的 fuzzy typography 交互）。原创实现：每字按与焦点距离映射 blur / 不透明度 / 字重感，焦点弹簧跟随指针，静置时自动扫读；触屏拖拽同样聚焦。',
+  preview: `<div class="stage fuzzy-stage" data-motion="fuzzy">
+    <div class="fuzzy-line" data-text="SOFT WORDS"></div>
+    <div class="fuzzy-line" data-text="SHARP FOCUS"></div>
+    <div class="fuzzy-sub">MOVE TO FOCUS — AKA.CRISTI</div>
+  </div>`,
+  code: '// Per-letter blur from distance to a spring-lagged focus point.\nblur = clamp(dist * 26 - 2, 0, 11); letter.style.filter = `blur(${blur}px)`;'
+},
+{
+  id: '23', title: 'Dial Carousel', category: 'carousel', tag: 'CAROUSEL / DIAL', source: 'Hover States',
+  desc: '机械旋钮轮播：拖拽旋转表盘逐格 tick 切换项目，松手弹簧吸附到刻度。',
+  effect: '灵感来源：Hover States（anygivenmoment.co 的 dial navigation）。原创实现：角度驱动刻度高亮与中心项目名，拖拽带惯性、吸附带过冲，方向键可达，tick 时刻度闪绿。',
+  preview: `<div class="stage dial-stage" data-motion="dial" tabindex="0" role="region" aria-label="旋钮轮播，拖拽或用左右方向键切换">
+    <div class="dial-wrap"><div class="dial-pointer"></div><div class="dial-ring"></div>
+    <div class="dial-center"><span>PROJECT</span><b>FORM</b><span class="dial-count">1 / 6</span></div></div>
+    <span class="stage-hint">DRAG THE DIAL ↻</span>
+  </div>`,
+  code: '// Angle -> index; spring snap to nearest detent on release.\nangle += vel; vel *= 0.92; snap = Math.round(angle / step) * step;'
+},
+{
+  id: '24', title: 'Pressable Key CTA', category: 'hover', tag: 'CTA / KEYCAP', source: 'Scrolltide Components',
+  desc: '机械键帽 CTA：按下有真实行程与触底感，松手弹簧回弹过冲，带计数与涟漪。',
+  effect: '灵感来源：Scrolltide Components（"a key that presses" 单组件形态）。原创实现：键帽行程映射阴影高度与投影模糊，弹簧物理回弹，键盘 Enter / 空格同样触发，按压计数与涟漪环反馈。',
+  preview: `<div class="stage key-stage" data-motion="keycap">
+    <div class="key-base"><div class="key-shadow"></div><div class="key-ring"></div>
+    <button type="button" class="key-cap">START →<small>PRESS THE KEY</small></button></div>
+    <div class="key-count" aria-live="polite">PRESSES · 0</div>
+  </div>`,
+  code: '// Travel drives shadow depth; spring overshoot on release.\ny += (target - y) * 0.35; cap.style.boxShadow = `0 ${14 - y}px 0 #b9b3a2`;'
+},
+{
+  id: '25', title: 'Halftone Shader', category: 'depth', tag: 'SHADER / HALFTONE', source: 'Scrolltide Shaders',
+  desc: '印刷网点着色器：WebGL 半调圆点随流场涨缩，指针处网点被推开成光晕。',
+  effect: '灵感来源：Scrolltide Shaders（首屏着色器背景形态）。原创实现：fragment shader 网格圆点半径由 fbm 流场 + 指针距离驱动，离屏暂停、reduced-motion 静帧、无 WebGL 时渐变兜底。',
+  preview: `<div class="stage halftone-stage" data-motion="halftone">
+    <canvas class="halftone-canvas" aria-label="半调网点着色器，移动指针推开网点"></canvas>
+    <div class="halftone-copy"><span>AKA.CRISTI — PRINT / SCREEN</span><b>HALF<br>TONE</b></div>
+    <span class="stage-hint">MOVE THROUGH THE DOTS</span>
+  </div>`,
+  code: '// Dot radius from fbm field + pointer repulsion.\nfloat r = 0.32 + 0.3 * fbm(cell * 0.35 + t) - pointerGlow;'
+},
+{
+  id: '26', title: 'Scatter to List', category: 'depth', tag: 'LAYOUT / SPRING', source: 'Hover States',
+  desc: '散落卡片一键归列：作品集从桌面散堆弹簧排成整齐列表，再散回去。',
+  effect: '灵感来源：Hover States（tiger.exposed 的 scattered stacks → orderly list）。原创实现：每张卡独立弹簧追随目标位姿（位置 / 旋转 / 缩放），错峰延迟制造级联；按钮与点击舞台均可切换，键盘可达。',
+  preview: `<div class="stage scatter-stage" data-motion="scatter">
+    <button type="button" class="stage-btn scatter-btn">排成列表 →</button>
+  </div>`,
+  code: '// Per-card spring toward pose targets with stagger delay.\nx += (tx - x) * 0.09; rot += (trot - rot) * 0.09;'
+},
+{
+  id: '27', title: 'Circular Text Ring', category: 'type', tag: 'TYPE / ROTATION', source: 'Hover States',
+  desc: '环形文字徽章：拖拽甩动旋转带惯性摩擦，转速决定中心项目切换。',
+  effect: '灵感来源：Hover States（ballet-de-marseille 的 circular looping 3D title）。原创实现：SVG textPath 环字，拖拽角速度采样 + 摩擦衰减，中心圆随角度扇区切换项目与配色，静置慢速自转。',
+  preview: `<div class="stage ring-stage" data-motion="ring">
+    <div class="ring-wrap" role="region" aria-label="环形文字，拖拽旋转">
+      <svg class="ring-svg" viewBox="0 0 300 300" aria-hidden="true"><defs><path id="ringPath" d="M150,150 m-118,0 a118,118 0 1,1 236,0 a118,118 0 1,1 -236,0"/></defs><text><textPath href="#ringPath">AKA.CRISTI · MOTION ARCHIVE · DESIGN IN MOTION · </textPath></text></svg>
+      <div class="ring-core"><span>NOW</span><b>FORM</b></div>
+    </div>
+    <span class="stage-hint">DRAG TO SPIN ↻</span>
+  </div>`,
+  code: '// Angular velocity with friction; sector from total angle.\nvel *= 0.955; angle += vel; sector = floor(mod(angle,360)/90);'
+},
+{
+  id: '28', title: 'Sticky CTA Bar', category: 'hover', tag: 'CTA / STICKY', source: 'CTA Gallery',
+  desc: '吸底转化条：页面滚动到深处，价格条从胶囊弹簧展开，点击进入成功态。',
+  effect: '灵感来源：CTA Gallery（吸底 CTA 布局形态）。原创实现：指针纵向位置模拟阅读深度，内容上移、CTA 条以弹簧形变入场并展开价格；按钮点击切换为已加入状态，触屏拖拽同样 scrub。',
+  preview: `<div class="stage sticky-stage" data-motion="stickycta">
+    <div class="sticky-page"><h4>Design that<br>moves people.</h4><p>品牌、摄影与交互动效，一次交付完整视觉系统。</p>
+    <div class="sticky-lines"><i style="width:92%"></i><i style="width:78%"></i><i style="width:86%"></i><i style="width:64%"></i><i style="width:88%"></i><i style="width:72%"></i></div></div>
+    <div class="sticky-bar"><span class="price">FROM <b>$1,200</b></span><button type="button">开始合作 →</button></div>
+    <span class="stage-hint">MOVE ↕ TO SCROLL</span>
+  </div>`,
+  code: '// Scroll depth -> spring morph pill to full CTA bar.\nbar.style.transform = `translate(-50%, ${(1-p)*90}px) scale(${0.8+p*0.2})`;'
+},
+{
+  id: '29', title: 'Elastic Nav Pill', category: 'hover', tag: 'NAV / ELASTIC', source: 'Hover States',
+  desc: '弹性导航丸：指示丸追赶悬停项时拉伸挤压，速度越快形变越夸张。',
+  effect: '灵感来源：Hover States（muda.co 的 scroll-reactive stretch & squeeze menu）。原创实现：指示丸位置 / 宽度双弹簧，速度映射 scaleX 拉伸与 scaleY 挤压；悬停、点击、键盘焦点均可驱动，下方标题同步切换。',
+  preview: `<div class="stage elastic-stage" data-motion="elasticnav">
+    <nav class="elastic-nav" aria-label="弹性导航演示"><div class="elastic-pill"></div>
+    <button type="button" class="on">Work</button><button type="button">Studio</button><button type="button">Motion</button><button type="button">Contact</button></nav>
+    <div class="elastic-copy"><span>SECTION</span><b>Work</b></div>
+  </div>`,
+  code: '// Pill spring; velocity stretches scaleX, squeezes scaleY.\nsx = 1 + clamp(abs(vx) * 0.004, 0, 0.45); sy = 2 - sx;'
+},
+{
+  id: '30', title: 'Timeline Scrub Nav', category: 'scroll', tag: 'TIMELINE / SCRUB', source: 'Hover States',
+  desc: '时间轴导航：拖动播放头在章节间擦洗，场景交叉淡化，时间码实时跳动。',
+  effect: '灵感来源：Hover States（xk.studio 的 timeline nav with playtime）。原创实现：播放头位置映射总时长与章节，场景背景 / 标题交叉切换，播放按钮自动推进，拖拽带弹簧平滑，键盘方向键可达。',
+  preview: `<div class="stage timeline-stage" data-motion="timeline" tabindex="0" role="region" aria-label="时间轴导航，拖动或用方向键擦洗">
+    <div class="timeline-scene"><span>CHAPTER 01</span><b>OPENING</b></div>
+    <div class="timeline-track"><div class="timeline-rail"></div><div class="timeline-fill"></div><div class="timeline-head"></div></div>
+    <div class="timeline-meta"><button type="button" class="timeline-play">▶ PLAY</button><span class="timeline-time">00:00 / 01:20</span></div>
+  </div>`,
+  code: '// Playhead progress -> chapter, scene crossfade, timecode.\nchapter = floor(progress * chapters.length);'
+},
+{
+  id: '31', title: 'Hover Preview List', category: 'hover', tag: 'LIST / PREVIEW', source: 'Awwwards',
+  desc: '作品列表悬停预览：浮动预览卡带滞后与倾斜追随指针，逐行换图。',
+  effect: '灵感来源：Awwwards（作品集列表悬停预览形态）。原创实现：预览卡双弹簧跟随（位置滞后 + 速度倾斜），行悬停时标题位移、卡片交叉换色；触屏点按行同样显示。',
+  preview: `<div class="stage previewlist-stage" data-motion="previewlist">
+    <div class="previewlist-rows">
+      <button type="button" class="previewlist-row"><b>Editorial</b><span>2026 / BRAND</span></button>
+      <button type="button" class="previewlist-row"><b>Kinetic</b><span>2026 / MOTION</span></button>
+      <button type="button" class="previewlist-row"><b>Spatial</b><span>2025 / 3D</span></button>
+      <button type="button" class="previewlist-row"><b>Archive</b><span>2025 / WEB</span></button>
+    </div>
+    <div class="previewlist-card"><b>Editorial</b></div>
+  </div>`,
+  code: '// Lagged preview card; tilt from horizontal velocity.\nx += (tx - x) * 0.11; rot = clamp(vx * 0.6, -14, 14);'
+}
+);
+
+Object.assign(inits, {
+
+fuzzy(el) {
+  const lines = [...el.querySelectorAll('.fuzzy-line')];
+  const letters = [];
+  lines.forEach(line => {
+    line.textContent = '';
+    [...line.dataset.text].forEach(ch => {
+      const s = document.createElement('span');
+      s.textContent = ch === ' ' ? '\u00a0' : ch;
+      line.appendChild(s); letters.push(s);
+    });
+  });
+  const p = pointer(el);
+  let fx = 0.5, fy = 0.5;
+  const apply = () => {
+    const r = el.getBoundingClientRect();
+    letters.forEach(s => {
+      const b = s.getBoundingClientRect();
+      const cx = (b.left + b.width / 2 - r.left) / r.width;
+      const cy = (b.top + b.height / 2 - r.top) / r.height;
+      const d = Math.hypot(cx - fx, (cy - fy) * 1.6);
+      const blur = clamp(d * 30 - 1.5, 0, 11);
+      s.style.filter = blur > 0.2 ? `blur(${blur.toFixed(1)}px)` : '';
+      s.style.opacity = (1 - clamp(d * 1.5, 0, 0.55)).toFixed(2);
+    });
+  };
+  if (REDUCED) { fx = 0.5; fy = 0.5; apply(); return; }
+  return loop(el, t => {
+    const tx = p.inside ? p.x : 0.5 + Math.sin(t * 0.00045) * 0.34;
+    const ty = p.inside ? p.y : 0.5 + Math.cos(t * 0.0006) * 0.22;
+    fx += (tx - fx) * 0.08; fy += (ty - fy) * 0.08;
+    apply();
+  });
+},
+
+dial(el) {
+  const ring = el.querySelector('.dial-ring');
+  const name = el.querySelector('.dial-center b');
+  const count = el.querySelector('.dial-count');
+  const projects = ['FORM', 'FEEL', 'FLOW', 'FOCUS', 'FIELD', 'FRAME'];
+  const step = 360 / projects.length;
+  const ticks = [];
+  for (let i = 0; i < 60; i++) {
+    const t = document.createElement('i');
+    t.className = 'dial-tick' + (i % 10 === 0 ? ' major' : '');
+    ticks.push(t); ring.appendChild(t);
+  }
+  let angle = 0, vel = 0, dragging = false, lastA = 0, shown = -1;
+  const centerAngle = e => {
+    const r = ring.getBoundingClientRect();
+    return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
+  };
+  ring.addEventListener('pointerdown', e => { dragging = true; vel = 0; lastA = centerAngle(e); ring.setPointerCapture(e.pointerId); });
+  ring.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const a = centerAngle(e);
+    let d = a - lastA;
+    if (d > 180) d -= 360; if (d < -180) d += 360;
+    angle += d; vel = d; lastA = a;
+  });
+  const release = () => { dragging = false; };
+  ring.addEventListener('pointerup', release);
+  ring.addEventListener('pointercancel', release);
+  el.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { angle = Math.round(angle / step) * step + step; }
+    if (e.key === 'ArrowLeft') { angle = Math.round(angle / step) * step - step; }
+  });
+  const draw = () => {
+    const r = ring.getBoundingClientRect();
+    const rad = r.width / 2 - 16;
+    ticks.forEach((t, i) => {
+      const a = (i * 6 + angle) * Math.PI / 180;
+      t.style.transform = `translate(${Math.sin(a) * rad}px, ${-Math.cos(a) * rad}px) rotate(${i * 6 + angle}deg)`;
+      const near = Math.abs(((i * 6 + angle) % 360 + 360) % 360);
+      t.classList.toggle('on', near < 4 || near > 356);
+    });
+    const idx = ((Math.round(-angle / step) % projects.length) + projects.length) % projects.length;
+    if (idx !== shown) { shown = idx; name.textContent = projects[idx]; count.textContent = (idx + 1) + ' / ' + projects.length; }
+  };
+  if (REDUCED) { draw(); return; }
+  return loop(el, () => {
+    if (!dragging) {
+      angle += vel; vel *= 0.92;
+      if (Math.abs(vel) < 0.6) {
+        const snap = Math.round(angle / step) * step;
+        angle += (snap - angle) * 0.14;
+      }
+    }
+    draw();
+  });
+},
+
+keycap(el) {
+  const cap = el.querySelector('.key-cap');
+  const shadow = el.querySelector('.key-shadow');
+  const ringEl = el.querySelector('.key-ring');
+  const count = el.querySelector('.key-count');
+  let y = 0, v = 0, target = 0, presses = 0, ringT = 1;
+  const press = () => {
+    target = 12; presses++;
+    count.textContent = 'PRESSES · ' + presses;
+    ringT = 0;
+  };
+  const release = () => { target = 0; };
+  cap.addEventListener('pointerdown', press);
+  cap.addEventListener('pointerup', release);
+  cap.addEventListener('pointerleave', release);
+  cap.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) press(); });
+  cap.addEventListener('keyup', release);
+  if (REDUCED) return;
+  return loop(el, () => {
+    v += (target - y) * 0.32; v *= 0.62; y += v;
+    const d = clamp(y, -3, 13);
+    cap.style.transform = `translateY(${d.toFixed(1)}px)`;
+    cap.style.boxShadow = `0 ${Math.max(2, 14 - d).toFixed(1)}px 0 #b9b3a2, 0 ${(22 - d * 0.7).toFixed(1)}px 34px rgba(10,10,10,.25), inset 0 2px 0 #fff`;
+    shadow.style.opacity = (0.55 + d * 0.03).toFixed(2);
+    if (ringT < 1) {
+      ringT = Math.min(1, ringT + 0.045);
+      const s = 1 + ringT * 3.4;
+      ringEl.style.transform = `scale(${s.toFixed(2)})`;
+      ringEl.style.opacity = (0.7 * (1 - ringT)).toFixed(2);
+    }
+  });
+},
+
+halftone(el) {
+  const canvas = el.querySelector('.halftone-canvas');
+  const gl = canvas.getContext('webgl', { antialias: false });
+  if (!gl) { el.style.background = 'radial-gradient(circle at 30% 30%, #2e5c3f, #101410 70%)'; return; }
+  const vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }';
+  const fs = `precision highp float;
+    uniform vec2 uRes; uniform float uTime; uniform vec2 uPtr;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+    float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+    float fbm(vec2 p){ float v = 0., a = .55;
+      for(int i=0;i<4;i++){ v += a*noise(p); p = p*2.03 + 11.7; a *= .5; } return v; }
+    void main(){
+      vec2 uv = gl_FragCoord.xy / uRes;
+      float aspect = uRes.x / uRes.y;
+      vec2 grid = vec2(46. * aspect, 46.);
+      vec2 cell = floor(uv * grid);
+      vec2 f = fract(uv * grid) - .5;
+      float field = fbm(cell * .16 + vec2(uTime*.07, -uTime*.045));
+      vec2 pc = (cell + .5) / grid;
+      float pd = distance(vec2(pc.x*aspect, pc.y), vec2(uPtr.x*aspect, uPtr.y));
+      float glow = exp(-pd*pd*14.);
+      float r = .08 + field*.34 + glow*.22;
+      float d = length(f);
+      float dotMask = smoothstep(r, r-.09, d);
+      vec3 bg = mix(vec3(.05,.08,.06), vec3(.10,.16,.11), uv.y);
+      vec3 ink = mix(vec3(.16,.45,.26), vec3(.62,.95,.72), field + glow*.6);
+      gl_FragColor = vec4(mix(bg, ink, dotMask), 1.);
+    }`;
+  const compile = (type, src) => {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+  };
+  const vsh = compile(gl.VERTEX_SHADER, vs), fsh = compile(gl.FRAGMENT_SHADER, fs);
+  if (!vsh || !fsh) { el.style.background = 'radial-gradient(circle at 30% 30%, #2e5c3f, #101410 70%)'; return; }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vsh); gl.attachShader(prog, fsh); gl.linkProgram(prog); gl.useProgram(prog);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p');
+  gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const uRes = gl.getUniformLocation(prog, 'uRes');
+  const uTime = gl.getUniformLocation(prog, 'uTime');
+  const uPtr = gl.getUniformLocation(prog, 'uPtr');
+  const p = pointer(el);
+  let px = 0.7, py = 0.65;
+  const draw = t => {
+    const r = el.getBoundingClientRect();
+    const dpr = Math.min(devicePixelRatio || 1, 1.6);
+    const w = Math.max(2, Math.round(r.width * dpr)), h = Math.max(2, Math.round(r.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
+    px += ((p.inside ? p.x : 0.7) - px) * 0.07;
+    py += ((p.inside ? 1 - p.y : 0.65) - py) * 0.07;
+    gl.uniform2f(uRes, w, h);
+    gl.uniform1f(uTime, REDUCED ? 4 : t * 0.001);
+    gl.uniform2f(uPtr, px, py);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+  if (REDUCED) { draw(4000); return; }
+  return loop(el, draw);
+},
+
+scatter(el) {
+  const btn = el.querySelector('.scatter-btn');
+  const items = [
+    ['01', 'EDITORIAL', '#177245'], ['02', 'KINETIC', '#e4572e'],
+    ['03', 'SPATIAL', '#274156'], ['04', 'ARCHIVE', '#8a3a34'],
+    ['05', 'PORTRAIT', '#5c4a8a'], ['06', 'CAMPAIGN', '#0a0a0a']
+  ];
+  const scattered = [
+    [4, 6, -9], [36, 2, 6], [66, 10, -5],
+    [10, 44, 7], [42, 50, -8], [70, 42, 10]
+  ];
+  const cards = items.map(([num, label, bg], i) => {
+    const c = document.createElement('article');
+    c.className = 'scatter-card';
+    c.style.background = bg;
+    c.innerHTML = `<span>${num}</span><b>${label}</b>`;
+    el.insertBefore(c, btn);
+    return { el: c, x: scattered[i][0], y: scattered[i][1], rot: scattered[i][2], delay: i * 5 };
+  });
+  let listed = false, frame = 0, switchAt = 0;
+  const targets = () => cards.map((c, i) => listed
+    ? { x: 6 + (i % 3) * 31, y: 8 + Math.floor(i / 3) * 40, rot: 0 }
+    : { x: scattered[i][0], y: scattered[i][1], rot: scattered[i][2] });
+  const toggle = () => {
+    listed = !listed; switchAt = frame;
+    btn.textContent = listed ? '散回去 ↺' : '排成列表 →';
+  };
+  btn.addEventListener('click', e => { e.stopPropagation(); toggle(); });
+  el.addEventListener('click', e => { if (e.target === el) toggle(); });
+  const place = () => cards.forEach(c => {
+    c.el.style.left = c.x + '%'; c.el.style.top = c.y + '%';
+    c.el.style.transform = `rotate(${c.rot.toFixed(1)}deg)`;
+  });
+  place();
+  if (REDUCED) return;
+  return loop(el, () => {
+    frame++;
+    const tg = targets();
+    cards.forEach((c, i) => {
+      if (frame - switchAt < c.delay) return;
+      c.x += (tg[i].x - c.x) * 0.085;
+      c.y += (tg[i].y - c.y) * 0.085;
+      c.rot += (tg[i].rot - c.rot) * 0.085;
+    });
+    place();
+  });
+},
+
+ring(el) {
+  const wrap = el.querySelector('.ring-wrap');
+  const svg = el.querySelector('.ring-svg');
+  const core = el.querySelector('.ring-core');
+  const label = core.querySelector('b');
+  const sectors = [['FORM', '#177245'], ['FEEL', '#e4572e'], ['FLOW', '#274156'], ['FOCUS', '#8a3a34']];
+  let angle = 0, vel = 0.25, dragging = false, lastA = 0, shown = -1;
+  const centerAngle = e => {
+    const r = wrap.getBoundingClientRect();
+    return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
+  };
+  wrap.addEventListener('pointerdown', e => { dragging = true; vel = 0; lastA = centerAngle(e); wrap.setPointerCapture(e.pointerId); });
+  wrap.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const a = centerAngle(e);
+    let d = a - lastA;
+    if (d > 180) d -= 360; if (d < -180) d += 360;
+    angle += d; vel = d; lastA = a;
+  });
+  const release = () => { dragging = false; };
+  wrap.addEventListener('pointerup', release);
+  wrap.addEventListener('pointercancel', release);
+  const draw = () => {
+    svg.style.transform = `rotate(${angle.toFixed(1)}deg)`;
+    const idx = Math.floor((((angle % 360) + 360) % 360) / 90) % 4;
+    if (idx !== shown) {
+      shown = idx;
+      label.textContent = sectors[idx][0];
+      core.style.background = sectors[idx][1];
+    }
+  };
+  draw();
+  if (REDUCED) return;
+  return loop(el, () => {
+    if (!dragging) {
+      angle += vel;
+      vel *= 0.962;
+      if (Math.abs(vel) < 0.25) vel += (0.25 - vel) * 0.01;
+    }
+    draw();
+  });
+},
+
+stickycta(el) {
+  const page = el.querySelector('.sticky-page');
+  const bar = el.querySelector('.sticky-bar');
+  const btn = bar.querySelector('button');
+  const p = pointer(el);
+  let prog = 0, joined = false;
+  btn.addEventListener('click', () => {
+    joined = !joined;
+    btn.textContent = joined ? '已加入 ✓' : '开始合作 →';
+  });
+  if (REDUCED) {
+    bar.style.transform = 'translate(-50%, 0) scale(1)';
+    return;
+  }
+  return loop(el, t => {
+    const target = p.inside ? clamp(p.y * 1.25 - 0.08, 0, 1) : 0.55 + Math.sin(t * 0.0006) * 0.45;
+    prog += (target - prog) * 0.075;
+    page.style.transform = `translateY(${(-prog * 46).toFixed(1)}px)`;
+    const show = clamp((prog - 0.25) / 0.5, 0, 1);
+    bar.style.opacity = show.toFixed(2);
+    bar.style.transform = `translate(-50%, ${((1 - show) * 84).toFixed(1)}px) scale(${(0.78 + show * 0.22).toFixed(3)})`;
+    bar.style.pointerEvents = show > 0.6 ? 'auto' : 'none';
+  });
+},
+
+elasticnav(el) {
+  const nav = el.querySelector('.elastic-nav');
+  const pill = el.querySelector('.elastic-pill');
+  const btns = [...nav.querySelectorAll('button')];
+  const copy = el.querySelector('.elastic-copy b');
+  let x = 6, w = 80, vx = 0, vw = 0, active = 0;
+  const targetFor = i => ({ x: btns[i].offsetLeft, w: btns[i].offsetWidth });
+  const setActive = i => {
+    active = i;
+    btns.forEach((b, j) => b.classList.toggle('on', j === i));
+    copy.textContent = btns[i].textContent;
+  };
+  btns.forEach((b, i) => {
+    b.addEventListener('pointerenter', () => setActive(i));
+    b.addEventListener('focus', () => setActive(i));
+    b.addEventListener('click', () => setActive(i));
+  });
+  const place = (sx, sy) => {
+    pill.style.width = w.toFixed(1) + 'px';
+    pill.style.transform = `translateX(${x.toFixed(1)}px) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+  };
+  const init = targetFor(0); x = init.x; w = init.w; place(1, 1);
+  if (REDUCED) {
+    btns.forEach((b, i) => b.addEventListener('click', () => {
+      const t = targetFor(i); x = t.x; w = t.w; place(1, 1);
+    }));
+    return;
+  }
+  return loop(el, () => {
+    const t = targetFor(active);
+    vx += (t.x - x) * 0.16; vx *= 0.72; x += vx;
+    vw += (t.w - w) * 0.16; vw *= 0.72; w += vw;
+    const sx = 1 + clamp(Math.abs(vx) * 0.006, 0, 0.5);
+    place(sx, 2 - sx > 0.62 ? 2 - sx : 0.62);
+  });
+},
+
+timeline(el) {
+  const scene = el.querySelector('.timeline-scene');
+  const chapterEl = scene.querySelector('span');
+  const titleEl = scene.querySelector('b');
+  const track = el.querySelector('.timeline-track');
+  const fill = el.querySelector('.timeline-fill');
+  const head = el.querySelector('.timeline-head');
+  const timeEl = el.querySelector('.timeline-time');
+  const playBtn = el.querySelector('.timeline-play');
+  const chapters = [
+    ['CHAPTER 01', 'OPENING', 'linear-gradient(140deg,#1d3a2a,#0f1f16)'],
+    ['CHAPTER 02', 'TENSION', 'linear-gradient(140deg,#5c2320,#2b100e)'],
+    ['CHAPTER 03', 'RELEASE', 'linear-gradient(140deg,#274156,#101c26)'],
+    ['CHAPTER 04', 'FINALE', 'linear-gradient(140deg,#3a2f14,#1d1808)']
+  ];
+  chapters.forEach((_, i) => {
+    const dot = document.createElement('i');
+    dot.className = 'timeline-chapter';
+    dot.style.left = (i / (chapters.length - 1) * 100) + '%';
+    track.appendChild(dot);
+  });
+  const total = 80;
+  let prog = 0.08, target = 0.08, playing = false, dragging = false, shown = -1;
+  const fmt = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const scrub = e => {
+    const r = track.getBoundingClientRect();
+    target = clamp((e.clientX - r.left) / r.width, 0, 1);
+  };
+  track.addEventListener('pointerdown', e => { dragging = true; playing = false; playBtn.textContent = '▶ PLAY'; scrub(e); track.setPointerCapture(e.pointerId); });
+  track.addEventListener('pointermove', e => { if (dragging) scrub(e); });
+  track.addEventListener('pointerup', () => { dragging = false; });
+  track.addEventListener('pointercancel', () => { dragging = false; });
+  playBtn.addEventListener('click', () => {
+    playing = !playing;
+    if (playing && target >= 0.999) target = 0;
+    playBtn.textContent = playing ? '❚❚ PAUSE' : '▶ PLAY';
+  });
+  el.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') target = clamp(target + 0.05, 0, 1);
+    if (e.key === 'ArrowLeft') target = clamp(target - 0.05, 0, 1);
+  });
+  const draw = () => {
+    fill.style.width = (prog * 100).toFixed(1) + '%';
+    head.style.left = (prog * 100).toFixed(1) + '%';
+    timeEl.textContent = fmt(prog * total) + ' / ' + fmt(total);
+    const idx = Math.min(chapters.length - 1, Math.floor(prog * chapters.length));
+    if (idx !== shown) {
+      shown = idx;
+      chapterEl.textContent = chapters[idx][0];
+      titleEl.textContent = chapters[idx][1];
+      scene.style.background = chapters[idx][2];
+    }
+  };
+  draw();
+  if (REDUCED) return;
+  let last = performance.now();
+  return loop(el, t => {
+    const dt = Math.min(50, t - last); last = t;
+    if (playing) {
+      target = clamp(target + dt / (total * 1000), 0, 1);
+      if (target >= 1) { playing = false; playBtn.textContent = '↺ REPLAY'; }
+    }
+    prog += (target - prog) * (dragging ? 0.35 : 0.12);
+    draw();
+  });
+},
+
+previewlist(el) {
+  const rows = [...el.querySelectorAll('.previewlist-row')];
+  const card = el.querySelector('.previewlist-card');
+  const cardLabel = card.querySelector('b');
+  const looks = [
+    ['Editorial', 'linear-gradient(140deg,#177245,#0d3d24)'],
+    ['Kinetic', 'linear-gradient(140deg,#e4572e,#7a2a12)'],
+    ['Spatial', 'linear-gradient(140deg,#274156,#0e1a24)'],
+    ['Archive', 'linear-gradient(140deg,#8a3a34,#3d1714)']
+  ];
+  const p = pointer(el);
+  let x = 0, y = 0, vx = 0, shown = -1, opacity = 0;
+  const setRow = i => {
+    rows.forEach((r, j) => r.classList.toggle('on', j === i));
+    if (i >= 0 && i !== shown) {
+      shown = i;
+      cardLabel.textContent = looks[i][0];
+      card.style.background = looks[i][1];
+    }
+  };
+  rows.forEach((r, i) => {
+    r.addEventListener('pointerenter', () => setRow(i));
+    r.addEventListener('focus', () => setRow(i));
+    r.addEventListener('click', () => setRow(i));
+  });
+  el.addEventListener('pointerleave', () => setRow(-1));
+  if (REDUCED) {
+    setRow(0);
+    card.style.opacity = '1';
+    card.style.transform = 'translate(125%, 24%) rotate(-3deg)';
+    return;
+  }
+  return loop(el, () => {
+    const r = el.getBoundingClientRect();
+    const tx = p.px - r.width * 0.19, ty = p.py - r.height * 0.2;
+    const prevX = x;
+    x += (tx - x) * 0.11; y += (ty - y) * 0.11;
+    vx = vx * 0.8 + (x - prevX) * 0.2;
+    const targetO = shown >= 0 && p.inside ? 1 : 0;
+    opacity += (targetO - opacity) * 0.14;
+    const rot = clamp(vx * 0.55, -14, 14);
+    const scale = 0.9 + opacity * 0.1;
+    card.style.opacity = opacity.toFixed(2);
+    card.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+  });
+}
+});
+
+updateCounts();
+renderDemos();
