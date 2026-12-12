@@ -122,11 +122,12 @@ Prioritize by the brief. A single clear scroll moment is preferable to stacking 
 
 ### Web research extension: motion, components and creative engineering
 
-Additional user-curated research leads (capabilities, counts, pricing and licensing not independently verified):
+Additional research leads. Scrolltide was inspected on 2026-12-12; the other listed sources remain discovery leads and are not independently verified:
 
 | Source | Research focus |
 | --- | --- |
-| https://scrolltide.co | Scroll-driven and 3D website examples, prompts and source-code patterns |
+| https://www.scrolltide.co | Inspected scroll-driven motion library; see the dedicated technique study below |
+| https://github.com/scrolltide/ai-studio-skill | Public motion-engineering patterns and licence-separated documentation; see the dedicated technique study below |
 | https://www.awwwards.com | Award-winning website references and creative direction |
 | https://21st.dev | Community UI components |
 | https://ui.aceternity.com | Expressive animated components |
