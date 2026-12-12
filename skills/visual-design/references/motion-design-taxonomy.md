@@ -84,3 +84,12 @@ Do not invent precise timing from a static screenshot. Mark unobserved propertie
 - Test mobile, tablet and desktop; check low-powered devices and loading behavior for WebGL/video.
 - A visual reference is not a reusable component. A component is promoted only after code, build, browser behavior and responsive/accessibility checks pass.
 - Never copy a reference site's distinctive composition, copy, media, brand identity or proprietary source code. Recreate the general interaction principle with original design and assets.
+
+
+## Scrolltide as a motion research source (inspected 2026-12-12)
+
+- Official library: https://www.scrolltide.co/
+- Public AI Studio Skill: https://github.com/scrolltide/ai-studio-skill
+- Transferable categories documented from the public source: scroll-scrubbed frame films, layered parallax stages, self-drawing SVG paths, vertical-controlled horizontal reels, pointer-deformed WebGL objects, oversized type/media composition, ambient video heroes, floating glass controls, WebGL mesh gradients, staggered reveals and kinetic type.
+- See [Scrolltide motion study](scrolltide-motion-study.md) for evidence, independent build plans, licence boundaries and verification requirements.
+- Do not copy library builds, downloaded assets, distinctive page compositions or prompts. The source repository distinguishes MIT skill documentation/patterns from separately copyrighted library builds/assets.
