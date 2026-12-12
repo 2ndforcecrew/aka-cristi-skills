@@ -321,6 +321,12 @@ class I4ShaAnchorsTests(unittest.TestCase):
                     self._skill_path(entry).read_bytes()).hexdigest()
                 self.assertEqual(entry["sha256"], digest)
 
+    def test_gitattributes_forces_lf_for_markdown(self):
+        # I4 anchors are computed over LF text; without this rule a
+        # Windows checkout converts LF -> CRLF and all 34 hashes fail.
+        attrs = (REPO_ROOT / ".gitattributes").read_text(encoding="utf-8")
+        self.assertIn("*.md text eol=lf", attrs)
+
     @SETTINGS
     @given(offset=st.integers(min_value=0, max_value=400),
            byte=st.integers(min_value=0, max_value=255))
@@ -855,7 +861,7 @@ class I18ReleaseDeterminismTests(unittest.TestCase):
         # (test_package_is_deterministic_and_uses_committed_bytes);
         # this is the property arm over arbitrary file contents.
         with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
+            root = Path(d).resolve()
             repo, commit = self._fixture_repo(root, content)
             first = release_package.build(repo, commit, "0.3.0-rc.1",
                                           root / "one")

@@ -4,8 +4,8 @@
 
 | Gate | What runs | When | Measured (2026-12-10, this box) |
 |---|---|---|---|
-| PR fast gate | 1,036 fast tests (`python tests/run_fast_gate.py`) | every pull request | 41.7s (2026-12-10 rebase re-run; prior runs 246.9s / 91.5s, avg **169.2s** under load) |
-| Nightly full suite | all 1,163 tests (`python -m unittest discover -s tests`) | 03:00 UTC daily + every push to main | 629.5s (2026-12-10 rebase re-run, 0 failures, 33 skipped; prior 3-run avg **~876s**) |
+| PR fast gate | 1,037 fast tests (`python tests/run_fast_gate.py`) | every pull request | 41.7s (2026-12-10 rebase re-run; prior runs 246.9s / 91.5s, avg **169.2s** under load) |
+| Nightly full suite | all 1,164 tests (`python -m unittest discover -s tests`) | 03:00 UTC daily + every push to main + every pull request | 629.5s (2026-12-10 rebase re-run, 0 failures, 33 skipped; prior 3-run avg **~876s**) |
 
 The fast gate is a *subset*, not a replacement: the nightly runs
 everything, including the 127 slow tests.
@@ -59,14 +59,15 @@ nightly problem — it is a merge blocker.
   `workflow_dispatch` (manual run).
 - New `fast-gate` job (ubuntu-latest, PR + push): checks out, sets up
   Python 3.11, runs `python tests/run_fast_gate.py`.
-- The `test` job's "Python regression suite" step is gated with
-  `if: github.event_name != 'pull_request'` — the 13-minute suite
-  runs on schedule and on pushes to main, not on PRs. The job's
-  other steps (launcher syntax checks, macOS/Windows clean installs,
-  compile, GUI smoke) still run on PRs.
-- The artifact-upload step is gated with
-  `if: always() && github.event_name != 'pull_request'` — on PRs no
-  `test-results.txt` is produced, so the upload would fail.
+- The `test` job's "Python regression suite" step runs on every pull
+  request, on schedule, and on pushes to main. It used to be gated
+  with `if: github.event_name != 'pull_request'`; that skip meant
+  Windows/macOS-only failures surfaced only after merge (PR #125's
+  CI was red on main for exactly this reason). The fast-gate job
+  still gives the ~40s early signal on PRs.
+- The artifact-upload step is gated with `if: always()` — the suite
+  now produces `test-results.txt` on PRs too, so it is uploaded for
+  the record on every run.
 - Releases still require a green nightly plus the existing CI
   release checks.
 

@@ -1,0 +1,4 @@
+# I4 (PR #125): index sha256 anchors are computed over LF text.
+# Without this, Windows checkouts convert LF -> CRLF and all 34
+# index hashes mismatch. See tests/test_invariants.py I4.
+*.md text eol=lf

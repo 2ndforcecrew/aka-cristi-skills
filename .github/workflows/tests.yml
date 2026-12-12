@@ -62,9 +62,10 @@ jobs:
         # the whole dev file (the suite does not need ruff/mypy/mcp).
         run: python -m pip install 'z3-solver==5.5.0'
       - name: Python regression suite (synthetic machinery, not live host acceptance)
-        # S5: the full 13-minute suite runs nightly and on pushes to main,
-        # not on PRs (the fast-gate job covers PRs).
-        if: github.event_name != 'pull_request'
+        # S5: the full 13-minute suite runs on every pull request, on
+        # schedule, and on pushes to main. It used to be skipped on PRs,
+        # so Windows/macOS-only failures surfaced only after merge
+        # (PR #125's CI was red on main for exactly this reason).
         shell: bash
         run: |
           set -o pipefail
@@ -207,9 +208,9 @@ jobs:
       - name: Compile Python modules
         run: python -m compileall -q tools tests
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        # S5: on PRs the suite step is skipped, so there is no
-        # test-results.txt to upload.
-        if: always() && github.event_name != 'pull_request'
+        # S5: the suite step runs on PRs too, so test-results.txt is
+        # produced on every run; upload it for the record.
+        if: always()
         with:
           name: regression-${{ matrix.os }}
           path: test-results.txt
