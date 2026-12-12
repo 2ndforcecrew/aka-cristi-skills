@@ -185,11 +185,56 @@ the inspiration. For free/public material, still record the source and check
 its licence before reuse. Do not bypass paywalls.
 
 **离线兜底 (offline fallback):** This repository keeps its own component
-index — `apps/motion-library/` (15+ live prototypes with category, effect
+index — `apps/motion-library/` (31 live prototypes with category, effect
 description, inspiration source and our own reimplementation). When a
 reference site is unreachable, pick from the local index instead of guessing.
 New reimplemented components should be added to that index so the library
 grows with every brief.
+
+### 组件资产清单 (component asset index, `apps/motion-library/`)
+
+Live demos: https://cristi.kz.ci — 31 prototypes as of 2026-12-13 (harvest
+batch 01 added 22–31). Each is an original implementation in this repo;
+inspiration sources are cited per demo on the site. Call a component by
+copying its stage markup + init + CSS block into the target project and
+adapting copy/colors; keep the ≥16px floor and reduced-motion fallback.
+Registry + page logic: `apps/motion-library/app.js`; premium + harvest
+demos and the shared interaction engine: `apps/motion-library/premium.js`;
+all stage styles: `apps/motion-library/styles.css`.
+
+| # | 组件 | 效果 | 适用场景 | 代码位置 |
+| --- | --- | --- | --- | --- |
+| 01 | Kinetic Type | 逐字弹簧随指针起伏倾斜，幽灵描边反向视差 | 海报式首屏大标题 | app.js + premium.js `kinetic` |
+| 02 | Scroll Reveal | 杂志页 scrub 揭幕，图层标题错峰入场 | 编辑版式、案例揭幕 | app.js + premium.js `reveal` |
+| 03 | Infinite Marquee | 三层反向跑马灯，可拖拽甩惯性，速度映射倾斜模糊 | 品牌字带、分隔带 | app.js + premium.js `marquee` |
+| 04 | Orbit Loader | 椭圆轨道行星加载，可甩动星系带惯性 | 加载页、等待状态 | app.js + premium.js `orbit` |
+| 05 | Staggered Bars | 物理均衡器柱体，指针注入能量邻柱耦合 | 数据/音频可视化 | app.js + premium.js `bars` |
+| 06 | Perspective Card | 三层玻璃卡 3D 倾斜，内层视差 + 眩光跟随 | 会员卡、产品卡 | app.js + premium.js `tilt` |
+| 07 | SVG Line Draw | 等高线地形上 scrub 描边路线，发光笔尖 | 路线图、流程叙事 | app.js + premium.js `draw` |
+| 08 | Spotlight Surface | 暗墙探照光束滞后追随，照亮隐藏排版 | 暗色首屏、揭秘式文案 | app.js + premium.js `spot` |
+| 09 | Text Scramble | 字符扰动解码逐字归位，词组轮换 | 科技感标题、终端风 | app.js + premium.js `scramble` |
+| 10 | Staggered Reveal | 马赛克图墙对角级联入场，悬停连锁抬升 | 图墙、作品集网格 | app.js + premium.js `mosaic` |
+| 11 | Ribbon Text Drift | 双层字带沿 Bézier 漂移，滚动速度注入相位 | 曲线字带、页脚带 | premium.js `ribbon` |
+| 12 | Magnetic Typography | 逐字磁吸弹簧，过冲回位 | 互动大标题 | premium.js `magnetic` |
+| 13 | Liquid Image Reveal | 液态椭圆遮罩揭示彩色层，边缘位移扭曲 | 图片前后对比、hover 揭示 | premium.js `liquid` |
+| 14 | Scroll Velocity Field | 多层文字响应滚动速度错位倾斜模糊 | 滚动叙事段落 | premium.js `velocity` |
+| 15 | Page Transition | 双幕斜切转场，共享圆标跨幕形变 | 页面/场景切换 | app.js + premium.js `transition` |
+| 16 | Coverflow Carousel | 3D 封面流，拖拽弹簧吸附，键盘可达 | 作品/产品轮播 | premium.js `coverflow` |
+| 17 | Inertia Drag Carousel | 拖拽惯性滑行，边缘橡皮筋，吸附对齐 | 横向卡片流 | premium.js `inertia` |
+| 18 | Vertical Stack Carousel | 纵向堆叠卡切换 | 移动端卡片、故事流 | premium.js `stack` |
+| 19 | Shader Hero Background | WebGL fbm 流场首屏，指针搅动 | 首屏背景 | premium.js `shader` |
+| 20 | Magnetic CTA | 磁吸按钮 + 填充扫过 | 主 CTA | premium.js `cta` |
+| 21 | Dot Globe | 点阵地球可拖拽旋转带惯性 | 全球业务、访客地图 | premium.js `globe` |
+| 22 | Fuzzy Focus Type | 模糊字母在指针焦点处逐字变锐利 | 编辑型标题、阅读聚焦 | premium.js `fuzzy` |
+| 23 | Dial Carousel | 机械旋钮拖拽 tick 切换，弹簧吸附刻度 | 项目切换、机械感导航 | premium.js `dial` |
+| 24 | Pressable Key CTA | 机械键帽行程按压，弹簧回弹 + 计数涟漪 | 趣味 CTA、确认按钮 | premium.js `keycap` |
+| 25 | Halftone Shader | WebGL 半调网点流场，指针推开网点 | 印刷感首屏背景 | premium.js `halftone` |
+| 26 | Scatter to List | 散落卡片弹簧归列成整齐网格 | 作品集视图切换 | premium.js `scatter` |
+| 27 | Circular Text Ring | 环形文字拖拽甩动，扇区切换中心项目 | 徽章、品牌印记 | premium.js `ring` |
+| 28 | Sticky CTA Bar | 吸底价格条随阅读深度弹簧展开 | 落地页转化条 | premium.js `stickycta` |
+| 29 | Elastic Nav Pill | 导航指示丸速度拉伸挤压追赶 | 顶部导航 | premium.js `elasticnav` |
+| 30 | Timeline Scrub Nav | 时间轴播放头擦洗章节，场景交叉淡化 | 视频式叙事、历程页 | premium.js `timeline` |
+| 31 | Hover Preview List | 列表悬停浮动预览卡滞后倾斜跟随 | 作品集列表 | premium.js `previewlist` |
 
 ## Creative Web Toolkit — candidate plan (NOT installed, NOT verified)
 

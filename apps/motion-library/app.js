@@ -74,7 +74,7 @@ const demos = [
       <div class="tilt-back tilt-back-1"></div>
       <div class="tilt-main">
         <div class="tilt-glare"></div>
-        <div class="tilt-layer tilt-top"><span>AKA.CRISTI</span><span>01 / 21</span></div>
+        <div class="tilt-layer tilt-top"><span>AKA.CRISTI</span><span>01 / 31</span></div>
         <div class="tilt-layer tilt-mid"><b>DEPTH</b><span>SPATIAL CARD</span></div>
         <div class="tilt-layer tilt-bottom"><i class="tilt-chip"></i><span>MOVE TO TILT</span></div>
       </div>
