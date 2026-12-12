@@ -98,6 +98,16 @@ Evaluate eight dimensions: layout, motion, spatial depth, typography, adaptive c
 
 Translate observed principles into original components using the existing stack. Document component states, responsive layout, keyboard/focus behavior, reduced-motion fallback and performance trade-offs. Verify actual running behavior before claiming success; distinguish reference observations, proposed implementations and verified tests. Research Agent, design, implementation and QA are logical roles, not proof of actual multi-agent execution. Promote only validated reusable methods; keep untested techniques as candidates. Preserve all existing quality and release gates.
 
+### Scrolltide motion research and independent implementation
+
+When a brief calls for cinematic scrolling, layered scenes, scroll-scrubbed media, pointer-reactive 3D, shader backgrounds or kinetic typography, consult [Scrolltide motion study](references/scrolltide-motion-study.md).
+
+Scrolltide is a research source, not a template source. Separate transferable interaction principles from finished compositions, branded copy, media, prompts and implementation. Do not import Scrolltide library builds or assets into AKA.CRISTI projects or our public Skill library. Independently author the visual composition, media, code and interaction; check exact licence terms before any exceptional third-party reuse.
+
+Research sequence: inspect the official source → record trigger and motion sequence → classify the effect → document the transferable principle and constraints → implement an original AKA.CRISTI prototype → verify at desktop/mobile scroll checkpoints and reduced-motion settings → promote only after evidence. Keep uninspected effects marked NOT_RUN; do not describe a pattern as tested merely because the source repository documents it.
+
+Prioritize by the brief. A single clear scroll moment is preferable to stacking unrelated spectacle. Consider frame-sequence films, layered parallax, self-drawing SVG paths, vertical-to-horizontal reels, pointer-deformed WebGL objects, cinematic video heroes, kinetic type and bounded GPU shaders. Use the simplest implementation that achieves the intended result, with performance, accessibility, responsive and 14px typography checks.
+
 ### Chinese typography and mobile-first rules
 
 - Use full-width punctuation for Chinese copy （，。！？、；：）, curly quotes
@@ -112,11 +122,12 @@ Translate observed principles into original components using the existing stack.
 
 ### Web research extension: motion, components and creative engineering
 
-Additional user-curated research leads (capabilities, counts, pricing and licensing not independently verified):
+Additional research leads. Scrolltide was inspected on 2026-12-12; the other listed sources remain discovery leads and are not independently verified:
 
 | Source | Research focus |
 | --- | --- |
-| https://scrolltide.co | Scroll-driven and 3D website examples, prompts and source-code patterns |
+| https://www.scrolltide.co | Inspected scroll-driven motion library; see the dedicated technique study below |
+| https://github.com/scrolltide/ai-studio-skill | Public motion-engineering patterns and licence-separated documentation; see the dedicated technique study below |
 | https://www.awwwards.com | Award-winning website references and creative direction |
 | https://21st.dev | Community UI components |
 | https://ui.aceternity.com | Expressive animated components |
