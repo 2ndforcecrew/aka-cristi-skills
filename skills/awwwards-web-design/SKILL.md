@@ -146,6 +146,18 @@ Evidence levels stay honest — never present an inference as a verified fact.
 | `accessibility-engineering` | Accessibility audit of the running build |
 | `skill-evaluation-gate` | Reviewing this skill itself before changes ship |
 
+## External component and inspiration reference sources
+
+For component-level effects (carousels, shader heroes, CTA interactions,
+hover states), call the curated reference sources in
+`visual-design` → "External component and inspiration reference sources"
+(Scrolltide Components / Shaders, CTA Gallery, hoverstat.es, landing.love,
+designdetails.io, awwwards.com, loadmo.re, motionin.design). Same rules:
+study the real effect, reimplement originally, never bulk-copy paid prompts
+or code into this repository. Offline fallback is the local component index
+in `apps/motion-library/`. Website typography floor is 16px for every text
+role (cristi, 2026-12-12), superseding any older 14px rule.
+
 ## Case library maintenance
 
 - New cases go in `references/cases/YYYY-MM-DD-<slug>.md` with the same fields as existing cases (site name, live-site URL, Awwwards URL, SOTD date, score, type, design highlights, motion / tech stack, reusable patterns, sources), plus one line in `INDEX.md` in reverse date order.

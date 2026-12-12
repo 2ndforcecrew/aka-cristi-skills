@@ -35,7 +35,7 @@
       "name": "awwwards-web-design",
       "phase": "Build",
       "route_note": "Awwwards-style web direction from the case library; general web direction goes to visual-design",
-      "sha256": "45d47ceae652c5e08a95405d4acd19af1678ecaf8f636afce4478a9ad44c00b6",
+      "sha256": "5705832dd4f81ff5119d7824d528a25abd6cab7459dc22d5408ae37a93025608",
       "source": "native",
       "triggers": "Use when the user wants a site to feel \"cool\", sends an Awwwards reference, or asks for Awwwards-style web design."
     },
@@ -345,7 +345,7 @@
       "name": "visual-design",
       "phase": "Build",
       "route_note": "design direction and style judgement; engineering UI implementation goes to frontend-ui-engineering",
-      "sha256": "cba61fb51c69b7cd1a43467bfca66386c95bb9837de8286dca81ec37ff193b12",
+      "sha256": "153e1af367ff34da596f4bc6725f346e538e31233d4ae84f4c15872615a02315",
       "source": "native",
       "triggers": "Use when a user asks for visual direction, redesign, layout, typography, style analysis, or visual quality assurance. Also use when a Chinese brief mentions poster styles such as 巨字排版, 螢光色, 黑底, 古典雕像拼貼, 液態金屬, 賽博龐克, 塗鴉, or 黑金."
     }
