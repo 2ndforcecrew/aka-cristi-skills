@@ -12,7 +12,7 @@
 
 [![Public Skill Installer Tests](https://github.com/2ndforcecrew/aka-cristi-skills/actions/workflows/tests.yml/badge.svg)](https://github.com/2ndforcecrew/aka-cristi-skills/actions/workflows/tests.yml) [![Release v1.2.0](https://img.shields.io/github/v/release/2ndforcecrew/aka-cristi-skills)](https://github.com/2ndforcecrew/aka-cristi-skills/releases) [![License: MIT](https://img.shields.io/github/license/2ndforcecrew/aka-cristi-skills)](LICENSE)
 
-[安装](#install) · [Visual Design](#visual-design) · [全部功能](#features) · [系统架构](#system) · [兼容平台](#hosts) · [真实状态](#status) · [文档](#resources)
+[最新更新](#latest) · [安装](#install) · [Visual Design](#visual-design) · [全部功能](#features) · [系统架构](#system) · [兼容平台](#hosts) · [真实状态](#status) · [文档](#resources)
 
 ---
 
@@ -33,6 +33,19 @@
 > 不只是让 AI 回答问题，而是让它理解目标、主动解决问题、验证结果，并将成功经验沉淀为下一次可以复用的能力。
 >
 > **一个协作系统，多种专业能力。** 通过共享规则、Skills、角色配置、CLI、MCP 与宿主适配，把任务理解、规划、执行、验证、恢复和经验沉淀连接起来。实际调用能力仍取决于宿主、权限与真实验收。
+
+---
+
+<a id="latest"></a>
+
+## 最新更新 — 2026-12-12
+
+- **Motion Library 动效站上线**：独立静态站 [`apps/motion-library/`](apps/motion-library/) 已部署到 https://cristi.kz.ci ，15 个动效原型（`app.js` 11 个 + `premium.js` 4 个 premium 交互研究）、47 个研究来源注册表（43 `NOT_RUN` + 4 `LIMITED`，如实标注、未冒充已验证）、0 个可复用组件。push main 改该目录自动部署（`.github/workflows/motion-library-pages.yml`）。
+- **Visual Design 新增 Scrolltide 动效研究**（PR #140 已合并）：滚动动效研究并入 Visual Design Skill。
+- **CHEF repair-until-resolved 规则**（PR #132 已合并）：问题修到解决为止，不把未解决的问题交回用户。
+- **CI 全绿**：PR #128 修好 Windows / macOS CI，main 三平台测试通过。
+- **稳定版仍为 v1.2.0**（2026-12-06）；main 此后合入 #122、#123、#124、#125、#126、#128、#132、#133、#135、#136、#137、#138、#139、#140，下一版待发布。
+- 进行中：PR #141 动效站浅色卡片版 + 全站最小 16px 字号；PR #129 Visual Design Engine；PR #127 落地页设计拆解。
 
 ---
 
@@ -454,7 +467,7 @@ Factory 负责工程、稳定性、代码与测试；Studio 负责视觉语言�
 | PR #64：Skill 格式统一 | 已合并（10 节固定顺序、字面标题、格式标准 docs/skill-format.md） |
 | PR #66：26 个工程 skill 全量引入 + Hybrid Agent System | 已合并（merge 97e4a25，2026-11-26；2026-12-10 已全部转为原生）；全树扫描 235 项（180 误报、55 真问题为未 pin 版本 npx，低风险）；六道门禁仍 BLOCKED；真机加载 NOT_RUN |
 | 全量测试 | 1163 个全过（33 跳过）；evals：skills 34/34、路由 53/53、index ok；0 软建议 |
-| 稳定版 | v1.2.0 已发布（2026-12-06，Latest）；独立用户 UAT 与 Windows 代码签名尚未完成；main 此后又合入 #122、#123、#124、#126、#125，未发新版 |
+| 稳定版 | v1.2.0 已发布（2026-12-06，Latest）；独立用户 UAT 与 Windows 代码签名尚未完成；main 此后又合入 #122、#123、#124、#125、#126、#128、#132、#133、#135、#136、#137、#138、#139、#140，未发新版（下一版待发布） |
 | 历史 Beta 安装包 | v1.0.0-beta.3／beta.2／beta.1（均为 2026-11-16，Pre-release）已被 v1.2.0 稳定版取代 |
 
 ### 未验证 / 待完成
