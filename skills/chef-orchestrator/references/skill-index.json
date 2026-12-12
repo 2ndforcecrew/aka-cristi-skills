@@ -345,7 +345,7 @@
       "name": "visual-design",
       "phase": "Build",
       "route_note": "design direction and style judgement; engineering UI implementation goes to frontend-ui-engineering",
-      "sha256": "e38c31de17e8000403808361daa612819cead94e5cf9ddeddebf8970074e2965",
+      "sha256": "2a06abbc2fe7ed4ee3d3b57f3aaaa7ae116d49554b4d97771fe2c8e4513090cb",
       "source": "native",
       "triggers": "Use when a user asks for visual direction, redesign, layout, typography, style analysis, or visual quality assurance. Also use when a Chinese brief mentions poster styles such as 巨字排版, 螢光色, 黑底, 古典雕像拼貼, 液態金屬, 賽博龐克, 塗鴉, or 黑金."
     }
