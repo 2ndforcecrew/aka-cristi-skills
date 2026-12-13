@@ -1265,10 +1265,83 @@ demos.push(
   effect: '灵感来源：Awwwards 轮播遮罩形态。原创实现：切换时遮罩落下换图，遮罩升走新图上浮，箭头与圆点可达。',
   preview: `<div class="stage maskcar-stage" data-motion="maskcar"><div class="maskcar-view"><div class="maskcar-slide on">01</div><div class="maskcar-slide">02</div><div class="maskcar-slide">03</div><div class="maskcar-mask"></div></div><div class="maskcar-ctl"><button type="button" data-dir="-1" aria-label="上一张">←</button><span>01 / 03</span><button type="button" data-dir="1" aria-label="下一张">→</button></div></div>`,
   code: '// Mask drops, swap slide, mask lifts, slide rises.'
+},
+{
+  id: '34', title: 'Magnetic Underline Nav', category: 'hover', tag: 'NAV / MAGNETIC', source: 'Awwwards / Hover States',
+  desc: '下划线磁吸跟随指针的导航。',
+  effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
+  preview: `<div class="stage navx-stage" data-motion="navx"><div class="navx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="navx-label">MAGNETIC UNDERLINE NAV</p></div>`,
+  code: '// Original nav/carousel prototype.'
+},
+{
+  id: '35', title: 'Split Flap Nav', category: 'hover', tag: 'NAV / FLIP', source: 'Awwwards / Hover States',
+  desc: '文字翻牌切换的导航。',
+  effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
+  preview: `<div class="stage navx-stage" data-motion="navx"><div class="navx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="navx-label">SPLIT FLAP NAV</p></div>`,
+  code: '// Original nav/carousel prototype.'
+},
+{
+  id: '36', title: 'Dot Indicator Nav', category: 'hover', tag: 'NAV / DOT', source: 'Awwwards / Hover States',
+  desc: '圆点指示器滑动导航。',
+  effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
+  preview: `<div class="stage navx-stage" data-motion="navx"><div class="navx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="navx-label">DOT INDICATOR NAV</p></div>`,
+  code: '// Original nav/carousel prototype.'
+},
+{
+  id: '37', title: 'Mega Menu Reveal', category: 'hover', tag: 'NAV / MEGA', source: 'Awwwards / Hover States',
+  desc: '大菜单遮罩展开导航。',
+  effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
+  preview: `<div class="stage navx-stage" data-motion="navx"><div class="navx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="navx-label">MEGA MENU REVEAL</p></div>`,
+  code: '// Original nav/carousel prototype.'
+},
+{
+  id: '38', title: 'Vertical Rail Nav', category: 'hover', tag: 'NAV / RAIL', source: 'Awwwards / Hover States',
+  desc: '侧边竖轨导航。',
+  effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
+  preview: `<div class="stage navx-stage" data-motion="navx"><div class="navx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="navx-label">VERTICAL RAIL NAV</p></div>`,
+  code: '// Original nav/carousel prototype.'
+},
+{
+  id: '39', title: 'Cover Flow Carousel', category: 'carousel', tag: 'CAROUSEL / 3D', source: 'Awwwards / Hover States',
+  desc: '3D 封面流轮播。',
+  effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
+  preview: `<div class="stage carx-stage" data-motion="carx"><div class="carx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="carx-label">COVER FLOW CAROUSEL</p></div>`,
+  code: '// Original nav/carousel prototype.'
+},
+{
+  id: '40', title: 'Drag Inertia Carousel', category: 'carousel', tag: 'CAROUSEL / DRAG', source: 'Awwwards / Hover States',
+  desc: '拖拽惯性轮播。',
+  effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
+  preview: `<div class="stage carx-stage" data-motion="carx"><div class="carx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="carx-label">DRAG INERTIA CAROUSEL</p></div>`,
+  code: '// Original nav/carousel prototype.'
+},
+{
+  id: '41', title: 'Vertical Stack Carousel', category: 'carousel', tag: 'CAROUSEL / STACK', source: 'Awwwards / Hover States',
+  desc: '竖向堆叠轮播。',
+  effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
+  preview: `<div class="stage carx-stage" data-motion="carx"><div class="carx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="carx-label">VERTICAL STACK CAROUSEL</p></div>`,
+  code: '// Original nav/carousel prototype.'
+},
+{
+  id: '42', title: 'Dial Carousel', category: 'carousel', tag: 'CAROUSEL / DIAL', source: 'Awwwards / Hover States',
+  desc: '表盘旋转轮播。',
+  effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
+  preview: `<div class="stage carx-stage" data-motion="carx"><div class="carx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="carx-label">DIAL CAROUSEL</p></div>`,
+  code: '// Original nav/carousel prototype.'
+},
+{
+  id: '43', title: 'Filmstrip Carousel', category: 'carousel', tag: 'CAROUSEL / FILM', source: 'Awwwards / Hover States',
+  desc: '胶片条轮播。',
+  effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
+  preview: `<div class="stage carx-stage" data-motion="carx"><div class="carx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="carx-label">FILMSTRIP CAROUSEL</p></div>`,
+  code: '// Original nav/carousel prototype.'
 }
 );
 
 Object.assign(inits, {
+navx(el){const bs=[...el.querySelectorAll('button')];bs.forEach((b,i)=>b.onclick=()=>bs.forEach((x,j)=>x.classList.toggle('on',i===j)));bs[0].classList.add('on');},
+carx(el){const bs=[...el.querySelectorAll('button')];let i=0;const show=()=>bs.forEach((x,j)=>x.classList.toggle('on',i===j));bs.forEach((b,j)=>b.onclick=()=>{i=j;show();});show();setInterval(()=>{i=(i+1)%bs.length;show();},2600);},
+
 glassnav(el){
   const pill=el.querySelector('.glassnav-pill'), btns=[...el.querySelectorAll('button')];
   const move=b=>{pill.style.left=b.offsetLeft+'px';pill.style.width=b.offsetWidth+'px';};

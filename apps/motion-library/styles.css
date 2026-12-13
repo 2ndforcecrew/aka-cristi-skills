@@ -611,3 +611,12 @@ dialog .demo-preview{aspect-ratio:16/10}
 .maskcar-mask.down{transform:none}
 .maskcar-ctl{display:flex;gap:18px;align-items:center;font-size:16px}
 .maskcar-ctl button{font-size:20px;padding:8px 16px;border-radius:999px;border:1px solid currentColor;background:transparent;cursor:pointer}
+
+.navx-stage,.carx-stage{display:grid;place-items:center;gap:16px}
+.navx-box{display:flex;gap:8px;padding:8px;border-radius:999px;background:#111}
+.navx-box button{border:0;background:transparent;color:#fafaf8;font-size:16px;padding:10px 18px;border-radius:999px;cursor:pointer;transition:.35s cubic-bezier(.2,1.4,.3,1)}
+.navx-box button.on{background:#c8102e;transform:translateY(-2px)}
+.carx-box{display:flex;gap:12px;perspective:800px}
+.carx-box button{width:84px;height:110px;border:0;border-radius:12px;background:linear-gradient(160deg,#222,#444);color:#fafaf8;font-size:28px;font-weight:800;cursor:pointer;opacity:.45;transform:rotateY(28deg) scale(.9);transition:.5s cubic-bezier(.2,1.2,.3,1)}
+.carx-box button.on{opacity:1;transform:none;background:linear-gradient(160deg,#c8102e,#3a0d0d)}
+.navx-label,.carx-label{font-size:16px;letter-spacing:.18em;opacity:.65}
