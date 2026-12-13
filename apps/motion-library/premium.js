@@ -94,7 +94,7 @@ demos.push(
   code: '// Momentum + friction + snap; rubber-band beyond bounds.\noffset += velocity; velocity *= 0.95; // then spring to snap point'
 },
 {
-  id: '18', title: 'Vertical Stack Carousel', category: 'carousel', tag: 'CAROUSEL / STACK', source: 'Scrolltide Components',
+  id: '18', title: 'Fullscreen Ken Burns Carousel', category: 'carousel', tag: 'CAROUSEL / STACK', source: 'Scrolltide Components',
   desc: '纵向堆叠卡轮播：顶卡上滑飞出，后排卡逐层放大补位，带景深模糊。',
   effect: '灵感来源：Scrolltide Components（堆叠卡轮播形态）。原创实现：四张卡按深度缩放 / 下移 / 模糊堆叠，点击顶卡、上滑拖拽、按钮或方向键让顶卡旋转飞出并循环到队尾；圆点指示与计数同步。',
   preview: `<div class="stage stack-stage" data-motion="stack" tabindex="0" role="region" aria-label="纵向堆叠卡轮播，用上下方向键切换">
@@ -1149,7 +1149,7 @@ demos.push(
   code: '// Per-letter blur from distance to a spring-lagged focus point.\nblur = clamp(dist * 26 - 2, 0, 11); letter.style.filter = `blur(${blur}px)`;'
 },
 {
-  id: '23', title: 'Dial Carousel', category: 'carousel', tag: 'CAROUSEL / DIAL', source: 'Hover States',
+  id: '23', title: 'Fullscreen Progress Carousel', category: 'carousel', tag: 'CAROUSEL / DIAL', source: 'Hover States',
   desc: '机械旋钮轮播：拖拽旋转表盘逐格 tick 切换项目，松手弹簧吸附到刻度。',
   effect: '灵感来源：Hover States（anygivenmoment.co 的 dial navigation）。原创实现：角度驱动刻度高亮与中心项目名，拖拽带惯性、吸附带过冲，方向键可达，tick 时刻度闪绿。',
   preview: `<div class="stage dial-stage" data-motion="dial" tabindex="0" role="region" aria-label="旋钮轮播，拖拽或用左右方向键切换">
@@ -1302,36 +1302,36 @@ demos.push(
   code: '// Original nav/carousel prototype.'
 },
 {
-  id: '39', title: 'Cover Flow Carousel', category: 'carousel', tag: 'CAROUSEL / 3D', source: 'Awwwards / Hover States',
-  desc: '3D 封面流轮播。',
+  id: '39', title: 'Fullscreen Mask Carousel', category: 'carousel', tag: 'CAROUSEL / 3D', source: 'Awwwards / Hover States',
+  desc: '全屏响应式轮播：黑罩拉下、新图升起，左右箭头切换。',
   effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
   preview: `<div class="stage carx-stage" data-motion="carx"><div class="carx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="carx-label">COVER FLOW CAROUSEL</p></div>`,
   code: '// Original nav/carousel prototype.'
 },
 {
-  id: '40', title: 'Drag Inertia Carousel', category: 'carousel', tag: 'CAROUSEL / DRAG', source: 'Awwwards / Hover States',
-  desc: '拖拽惯性轮播。',
+  id: '40', title: 'Fullscreen Split Carousel', category: 'carousel', tag: 'CAROUSEL / DRAG', source: 'Awwwards / Hover States',
+  desc: '全屏响应式轮播：左右分屏推拉切换。',
   effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
   preview: `<div class="stage carx-stage" data-motion="carx"><div class="carx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="carx-label">DRAG INERTIA CAROUSEL</p></div>`,
   code: '// Original nav/carousel prototype.'
 },
 {
-  id: '41', title: 'Vertical Stack Carousel', category: 'carousel', tag: 'CAROUSEL / STACK', source: 'Awwwards / Hover States',
-  desc: '竖向堆叠轮播。',
+  id: '41', title: 'Fullscreen Ken Burns Carousel', category: 'carousel', tag: 'CAROUSEL / STACK', source: 'Awwwards / Hover States',
+  desc: '全屏响应式轮播：图片缓推近交叉淡入。',
   effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
   preview: `<div class="stage carx-stage" data-motion="carx"><div class="carx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="carx-label">VERTICAL STACK CAROUSEL</p></div>`,
   code: '// Original nav/carousel prototype.'
 },
 {
-  id: '42', title: 'Dial Carousel', category: 'carousel', tag: 'CAROUSEL / DIAL', source: 'Awwwards / Hover States',
-  desc: '表盘旋转轮播。',
+  id: '42', title: 'Fullscreen Progress Carousel', category: 'carousel', tag: 'CAROUSEL / DIAL', source: 'Awwwards / Hover States',
+  desc: '全屏响应式轮播：底部进度条自动播放。',
   effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
   preview: `<div class="stage carx-stage" data-motion="carx"><div class="carx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="carx-label">DIAL CAROUSEL</p></div>`,
   code: '// Original nav/carousel prototype.'
 },
 {
-  id: '43', title: 'Filmstrip Carousel', category: 'carousel', tag: 'CAROUSEL / FILM', source: 'Awwwards / Hover States',
-  desc: '胶片条轮播。',
+  id: '43', title: 'Fullscreen Parallax Carousel', category: 'carousel', tag: 'CAROUSEL / FILM', source: 'Awwwards / Hover States',
+  desc: '全屏响应式轮播：前景背景视差滑动。',
   effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
   preview: `<div class="stage carx-stage" data-motion="carx"><div class="carx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="carx-label">FILMSTRIP CAROUSEL</p></div>`,
   code: '// Original nav/carousel prototype.'
