@@ -1263,14 +1263,14 @@ demos.push(
   id: '34', title: 'Fullscreen Overlay Menu', category: 'nav', tag: 'NAV / OVERLAY', source: 'Awwwards / Hover States',
   desc: '全屏覆盖菜单：巨字链接错峰入场。',
   effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
-  preview: `<div class="stage nc-stage nc-overlay" data-motion="navx"><button type="button" class="nc-burger">☰ MENU</button><div class="nc-links"><b>HOME</b><b>WORK</b><b>STUDIO</b></div></div>`,
+  preview: `<div class="stage nc-stage nc-overlay open" data-motion="navx"><button type="button" class="nc-burger" aria-expanded="true">☰ MENU</button><div class="nc-links"><b>HOME</b><b>WORK</b><b>STUDIO</b></div></div>`,
   code: '// Original nav/carousel prototype.'
 },
 {
   id: '35', title: 'Circular Radial Menu', category: 'nav', tag: 'NAV / RADIAL', source: 'Awwwards / Hover States',
   desc: '圆形放射菜单：按钮展开扇形选项。',
   effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
-  preview: `<div class="stage nc-stage nc-radial" data-motion="navx"><div class="nc-wheel"><button type="button">＋</button><span>↖</span><span>↑</span><span>↗</span><span>→</span></div></div>`,
+  preview: `<div class="stage nc-stage nc-radial open" data-motion="navx"><div class="nc-wheel"><button type="button" aria-expanded="true">＋</button><span>↖</span><span>↑</span><span>↗</span><span>→</span></div></div>`,
   code: '// Original nav/carousel prototype.'
 },
 {
@@ -1284,7 +1284,7 @@ demos.push(
   id: '37', title: 'Sidebar Drawer Nav', category: 'nav', tag: 'NAV / DRAWER', source: 'Awwwards / Hover States',
   desc: '侧边抽屉导航：滑入面板带遮罩。',
   effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
-  preview: `<div class="stage nc-stage nc-drawer" data-motion="navx"><aside class="nc-side"><b>AKA</b><button type="button">首页</button><button type="button">案例</button><button type="button">预约</button></aside><div class="nc-main">CONTENT →</div></div>`,
+  preview: `<div class="stage nc-stage nc-drawer open" data-motion="navx"><aside class="nc-side"><b>AKA</b><button type="button">首页</button><button type="button">案例</button><button type="button">预约</button></aside><div class="nc-main"><button type="button" class="nc-drawer-toggle" aria-expanded="true">☰</button> CONTENT</div></div>`,
   code: '// Original nav/carousel prototype.'
 },
 {
@@ -1295,31 +1295,52 @@ demos.push(
   code: '// Original nav/carousel prototype.'
 },
 {
-  id: '39', title: 'Fullscreen Mask Carousel', category: 'carousel', tag: 'CAROUSEL / 3D', source: 'Awwwards / Hover States',
+  id: '39', title: 'Fullscreen Mask Carousel', category: 'carousel', tag: 'CAROUSEL / MASK', source: 'Awwwards / Hover States',
   desc: '全屏响应式轮播：黑罩拉下、新图升起，左右箭头切换。',
-  effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
-  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">FULLSCREEN<br>MASK</div><div class="nc-slide">02</div><div class="nc-slide">03</div><span class="nc-arrow">← →</span></div>`,
+  effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现：三张全屏黑红画面自动轮换，箭头手动切换，悬停暂停，reduced-motion 时不自动播放。',
+  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">FULLSCREEN<br>MASK</div><div class="nc-slide nc-slide-red">MASK<br>RISE 02</div><div class="nc-slide">BLACK / RED<br>03</div><div class="nc-ctl"><button type="button" data-dir="-1" aria-label="上一张">←</button><span class="nc-count">01 / 03</span><button type="button" data-dir="1" aria-label="下一张">→</button></div></div>`,
   code: '// Original nav/carousel prototype.'
 },
 {
-  id: '40', title: 'Fullscreen Split Carousel', category: 'carousel', tag: 'CAROUSEL / DRAG', source: 'Awwwards / Hover States',
+  id: '40', title: 'Fullscreen Split Carousel', category: 'carousel', tag: 'CAROUSEL / SPLIT', source: 'Awwwards / Hover States',
   desc: '全屏响应式轮播：左右分屏推拉切换。',
-  effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
-  preview: `<div class="stage nc-stage nc-split" data-motion="carx"><div class="nc-half l">SPLIT</div><div class="nc-half r">SCREEN</div></div>`,
+  effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现：三组左右半屏以相反方向推拉换场，自动轮换加箭头切换，悬停暂停，reduced-motion 时不自动播放。',
+  preview: `<div class="stage nc-stage nc-split" data-motion="carx"><div class="nc-pair on"><div class="nc-half l">SPLIT</div><div class="nc-half r">SCREEN</div></div><div class="nc-pair"><div class="nc-half l">PUSH</div><div class="nc-half r">PULL 02</div></div><div class="nc-pair"><div class="nc-half l">BLACK</div><div class="nc-half r">RED 03</div></div><div class="nc-ctl"><button type="button" data-dir="-1" aria-label="上一张">←</button><span class="nc-count">01 / 03</span><button type="button" data-dir="1" aria-label="下一张">→</button></div></div>`,
   code: '// Original nav/carousel prototype.'
 },
 {
-  id: '43', title: 'Fullscreen Parallax Carousel', category: 'carousel', tag: 'CAROUSEL / FILM', source: 'Awwwards / Hover States',
+  id: '43', title: 'Fullscreen Parallax Carousel', category: 'carousel', tag: 'CAROUSEL / PARALLAX', source: 'Awwwards / Hover States',
   desc: '全屏响应式轮播：前景背景视差滑动。',
-  effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
-  preview: `<div class="stage nc-stage nc-para" data-motion="carx"><div class="nc-layer back">PARALLAX</div><div class="nc-layer front">foreground →</div></div>`,
+  effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现：背景大字与前景标签以不同速度反向滑动换场，自动轮换加箭头切换，悬停暂停，reduced-motion 时不自动播放。',
+  preview: `<div class="stage nc-stage nc-para" data-motion="carx"><div class="nc-pslide on"><div class="nc-layer back">PARALLAX</div><div class="nc-layer front">foreground 01 →</div></div><div class="nc-pslide"><div class="nc-layer back">DEPTH 02</div><div class="nc-layer front">foreground 02 →</div></div><div class="nc-pslide"><div class="nc-layer back">MOTION 03</div><div class="nc-layer front">foreground 03 →</div></div><div class="nc-ctl"><button type="button" data-dir="-1" aria-label="上一张">←</button><span class="nc-count">01 / 03</span><button type="button" data-dir="1" aria-label="下一张">→</button></div></div>`,
   code: '// Original nav/carousel prototype.'
 }
 );
 
 Object.assign(inits, {
-navx(el){const bs=[...el.querySelectorAll('button')];bs.forEach((b,i)=>b.onclick=()=>bs.forEach((x,j)=>x.classList.toggle('on',i===j)));bs[0].classList.add('on');},
-carx(el){const bs=[...el.querySelectorAll('button')];let i=0;const show=()=>bs.forEach((x,j)=>x.classList.toggle('on',i===j));bs.forEach((b,j)=>b.onclick=()=>{i=j;show();});show();setInterval(()=>{i=(i+1)%bs.length;show();},2600);},
+navx(el){
+  const toggle=el.querySelector('.nc-burger,.nc-wheel button,.nc-drawer-toggle');
+  if(toggle){toggle.onclick=()=>{const open=el.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));};return;}
+  const bs=[...el.querySelectorAll('button')];
+  bs.forEach((b,i)=>b.onclick=()=>bs.forEach((x,j)=>x.classList.toggle('on',i===j)));
+  if(bs.length&&!bs.some(b=>b.classList.contains('on')))bs[0].classList.add('on');
+},
+carx(el){
+  const slides=[...el.querySelectorAll('.nc-slide,.nc-pair,.nc-pslide')];
+  const count=el.querySelector('.nc-count');
+  if(!slides.length)return;
+  let i=Math.max(0,slides.findIndex(s=>s.classList.contains('on'))),timer=null;
+  const show=()=>{slides.forEach((s,j)=>s.classList.toggle('on',i===j));if(count)count.textContent=String(i+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');};
+  const go=d=>{i=(i+d+slides.length)%slides.length;show();};
+  el.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>{go(Number(b.dataset.dir));restart();});
+  const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const restart=()=>{if(timer)clearInterval(timer);timer=reduced?null:setInterval(()=>go(1),3200);};
+  el.addEventListener('pointerenter',()=>{if(timer)clearInterval(timer);});
+  el.addEventListener('pointerleave',restart);
+  el.addEventListener('focusin',()=>{if(timer)clearInterval(timer);});
+  el.addEventListener('focusout',restart);
+  show();restart();
+},
 
 glassnav(el){
   const pill=el.querySelector('.glassnav-pill'), btns=[...el.querySelectorAll('button')];

@@ -257,7 +257,7 @@ function renderSources() {
   $('#sourceList').innerHTML = items.map((s, i) =>
     '<div class="source-row"><span class="num">' + String(i + 1).padStart(2, '0') + '</span><strong>' + s.title +
     '</strong><span class="category">' + s.category + '</span><a class="url" href="' + s.url +
-    '" target="_blank" rel="noreferrer">' + new URL(s.url).hostname + ' ↗</a><span class="state">' + s.status + '</span></div>'
+    '" target="_blank" rel="noreferrer">' + new URL(s.url).hostname + ' ↗</a><span class="state">参考源</span></div>'
   ).join('') || '<p class="empty">没有匹配的来源。</p>';
 }
 $('#sourceSearch').addEventListener('input', renderSources);
