@@ -1267,36 +1267,36 @@ demos.push(
   code: '// Mask drops, swap slide, mask lifts, slide rises.'
 },
 {
-  id: '34', title: 'Magnetic Underline Nav', category: 'hover', tag: 'NAV / MAGNETIC', source: 'Awwwards / Hover States',
-  desc: '下划线磁吸跟随指针的导航。',
+  id: '34', title: 'Fullscreen Overlay Menu', category: 'hover', tag: 'NAV / MAGNETIC', source: 'Awwwards / Hover States',
+  desc: '全屏覆盖菜单：巨字链接错峰入场。',
   effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
   preview: `<div class="stage navx-stage" data-motion="navx"><div class="navx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="navx-label">MAGNETIC UNDERLINE NAV</p></div>`,
   code: '// Original nav/carousel prototype.'
 },
 {
-  id: '35', title: 'Split Flap Nav', category: 'hover', tag: 'NAV / FLIP', source: 'Awwwards / Hover States',
-  desc: '文字翻牌切换的导航。',
+  id: '35', title: 'Circular Radial Menu', category: 'hover', tag: 'NAV / FLIP', source: 'Awwwards / Hover States',
+  desc: '圆形放射菜单：按钮展开扇形选项。',
   effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
   preview: `<div class="stage navx-stage" data-motion="navx"><div class="navx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="navx-label">SPLIT FLAP NAV</p></div>`,
   code: '// Original nav/carousel prototype.'
 },
 {
-  id: '36', title: 'Dot Indicator Nav', category: 'hover', tag: 'NAV / DOT', source: 'Awwwards / Hover States',
-  desc: '圆点指示器滑动导航。',
+  id: '36', title: 'Bottom Dock Nav', category: 'hover', tag: 'NAV / DOT', source: 'Awwwards / Hover States',
+  desc: '底部 Dock 导航：悬停放大像 macOS。',
   effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
   preview: `<div class="stage navx-stage" data-motion="navx"><div class="navx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="navx-label">DOT INDICATOR NAV</p></div>`,
   code: '// Original nav/carousel prototype.'
 },
 {
-  id: '37', title: 'Mega Menu Reveal', category: 'hover', tag: 'NAV / MEGA', source: 'Awwwards / Hover States',
-  desc: '大菜单遮罩展开导航。',
+  id: '37', title: 'Sidebar Drawer Nav', category: 'hover', tag: 'NAV / MEGA', source: 'Awwwards / Hover States',
+  desc: '侧边抽屉导航：滑入面板带遮罩。',
   effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
   preview: `<div class="stage navx-stage" data-motion="navx"><div class="navx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="navx-label">MEGA MENU REVEAL</p></div>`,
   code: '// Original nav/carousel prototype.'
 },
 {
-  id: '38', title: 'Vertical Rail Nav', category: 'hover', tag: 'NAV / RAIL', source: 'Awwwards / Hover States',
-  desc: '侧边竖轨导航。',
+  id: '38', title: 'Breadcrumb Trail Nav', category: 'hover', tag: 'NAV / RAIL', source: 'Awwwards / Hover States',
+  desc: '面包屑轨迹导航：路径逐级点亮。',
   effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
   preview: `<div class="stage navx-stage" data-motion="navx"><div class="navx-box"><button type="button">01</button><button type="button">02</button><button type="button">03</button><button type="button">04</button></div><p class="navx-label">VERTICAL RAIL NAV</p></div>`,
   code: '// Original nav/carousel prototype.'
