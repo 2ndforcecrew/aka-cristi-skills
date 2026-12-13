@@ -1253,7 +1253,7 @@ demos.push(
   code: '// Lagged preview card; tilt from horizontal velocity.\nx += (tx - x) * 0.11; rot = clamp(vx * 0.6, -14, 14);'
 },
 {
-  id: '32', title: 'Glass Pill Nav', category: 'hover', tag: 'NAV / GLASS', source: 'Hover States',
+  id: '32', title: 'Glass Pill Nav', category: 'nav', tag: 'NAV / GLASS', source: 'Hover States',
   desc: '玻璃胶囊导航：选中胶囊弹性滑动，悬停预亮，滚动时收缩。',
   effect: '灵感来源：Hover States 导航形态。原创实现：胶囊指示器弹簧滑动到选中项，玻璃模糊底，键盘可达。',
   preview: `<div class="stage glassnav-stage" data-motion="glassnav"><nav class="glassnav"><i class="glassnav-pill"></i><button type="button" class="on">Home</button><button type="button">Work</button><button type="button">Studio</button><button type="button">Contact</button></nav><p class="glassnav-note">GLASS PILL NAVIGATION</p></div>`,
@@ -1267,35 +1267,35 @@ demos.push(
   code: '// Mask drops, swap slide, mask lifts, slide rises.'
 },
 {
-  id: '34', title: 'Fullscreen Overlay Menu', category: 'hover', tag: 'NAV / MAGNETIC', source: 'Awwwards / Hover States',
+  id: '34', title: 'Fullscreen Overlay Menu', category: 'nav', tag: 'NAV / MAGNETIC', source: 'Awwwards / Hover States',
   desc: '全屏覆盖菜单：巨字链接错峰入场。',
   effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
   preview: `<div class="stage nc-stage nc-overlay" data-motion="navx"><button type="button" class="nc-burger">☰ MENU</button><div class="nc-links"><b>HOME</b><b>WORK</b><b>STUDIO</b></div></div>`,
   code: '// Original nav/carousel prototype.'
 },
 {
-  id: '35', title: 'Circular Radial Menu', category: 'hover', tag: 'NAV / FLIP', source: 'Awwwards / Hover States',
+  id: '35', title: 'Circular Radial Menu', category: 'nav', tag: 'NAV / FLIP', source: 'Awwwards / Hover States',
   desc: '圆形放射菜单：按钮展开扇形选项。',
   effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
   preview: `<div class="stage nc-stage nc-radial" data-motion="navx"><div class="nc-wheel"><button type="button">＋</button><span>↖</span><span>↑</span><span>↗</span><span>→</span></div></div>`,
   code: '// Original nav/carousel prototype.'
 },
 {
-  id: '36', title: 'Bottom Dock Nav', category: 'hover', tag: 'NAV / DOT', source: 'Awwwards / Hover States',
+  id: '36', title: 'Bottom Dock Nav', category: 'nav', tag: 'NAV / DOT', source: 'Awwwards / Hover States',
   desc: '底部 Dock 导航：悬停放大像 macOS。',
   effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
   preview: `<div class="stage nc-stage nc-dock" data-motion="navx"><div class="nc-dockbar"><button type="button">⌂</button><button type="button">▦</button><button type="button">✉</button><button type="button">⚙</button></div></div>`,
   code: '// Original nav/carousel prototype.'
 },
 {
-  id: '37', title: 'Sidebar Drawer Nav', category: 'hover', tag: 'NAV / MEGA', source: 'Awwwards / Hover States',
+  id: '37', title: 'Sidebar Drawer Nav', category: 'nav', tag: 'NAV / MEGA', source: 'Awwwards / Hover States',
   desc: '侧边抽屉导航：滑入面板带遮罩。',
   effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
   preview: `<div class="stage nc-stage nc-drawer" data-motion="navx"><aside class="nc-side"><b>AKA</b><button type="button">首页</button><button type="button">案例</button><button type="button">预约</button></aside><div class="nc-main">CONTENT →</div></div>`,
   code: '// Original nav/carousel prototype.'
 },
 {
-  id: '38', title: 'Breadcrumb Trail Nav', category: 'hover', tag: 'NAV / RAIL', source: 'Awwwards / Hover States',
+  id: '38', title: 'Breadcrumb Trail Nav', category: 'nav', tag: 'NAV / RAIL', source: 'Awwwards / Hover States',
   desc: '面包屑轨迹导航：路径逐级点亮。',
   effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现，键盘可达，reduced-motion 降级。',
   preview: `<div class="stage nc-stage nc-crumb" data-motion="navx"><nav class="nc-trail"><button type="button">首页</button>›<button type="button">改装</button>›<button type="button" class="on">M3 案例</button></nav></div>`,
