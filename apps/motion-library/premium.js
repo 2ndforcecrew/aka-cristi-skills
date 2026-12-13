@@ -1251,10 +1251,39 @@ demos.push(
     <div class="previewlist-card"><b>Editorial</b></div>
   </div>`,
   code: '// Lagged preview card; tilt from horizontal velocity.\nx += (tx - x) * 0.11; rot = clamp(vx * 0.6, -14, 14);'
+},
+{
+  id: '32', title: 'Glass Pill Nav', category: 'hover', tag: 'NAV / GLASS', source: 'Hover States',
+  desc: '玻璃胶囊导航：选中胶囊弹性滑动，悬停预亮，滚动时收缩。',
+  effect: '灵感来源：Hover States 导航形态。原创实现：胶囊指示器弹簧滑动到选中项，玻璃模糊底，键盘可达。',
+  preview: `<div class="stage glassnav-stage" data-motion="glassnav"><nav class="glassnav"><i class="glassnav-pill"></i><button type="button" class="on">Home</button><button type="button">Work</button><button type="button">Studio</button><button type="button">Contact</button></nav><p class="glassnav-note">GLASS PILL NAVIGATION</p></div>`,
+  code: '// Pill springs to active item offsetLeft/Width.'
+},
+{
+  id: '33', title: 'Mask Rise Carousel', category: 'carousel', tag: 'CAROUSEL / MASK', source: 'Awwwards',
+  desc: '遮罩升起轮播：黑罩整块拉下，新图从下面升起，左右箭头切换。',
+  effect: '灵感来源：Awwwards 轮播遮罩形态。原创实现：切换时遮罩落下换图，遮罩升走新图上浮，箭头与圆点可达。',
+  preview: `<div class="stage maskcar-stage" data-motion="maskcar"><div class="maskcar-view"><div class="maskcar-slide on">01</div><div class="maskcar-slide">02</div><div class="maskcar-slide">03</div><div class="maskcar-mask"></div></div><div class="maskcar-ctl"><button type="button" data-dir="-1" aria-label="上一张">←</button><span>01 / 03</span><button type="button" data-dir="1" aria-label="下一张">→</button></div></div>`,
+  code: '// Mask drops, swap slide, mask lifts, slide rises.'
 }
 );
 
 Object.assign(inits, {
+glassnav(el){
+  const pill=el.querySelector('.glassnav-pill'), btns=[...el.querySelectorAll('button')];
+  const move=b=>{pill.style.left=b.offsetLeft+'px';pill.style.width=b.offsetWidth+'px';};
+  btns.forEach(b=>b.onclick=()=>{btns.forEach(x=>x.classList.toggle('on',x===b));move(b);});
+  requestAnimationFrame(()=>move(btns[0]));
+},
+maskcar(el){
+  const slides=[...el.querySelectorAll('.maskcar-slide')], mask=el.querySelector('.maskcar-mask'), label=el.querySelector('.maskcar-ctl span');
+  let i=0,busy=false;
+  el.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>{
+    if(busy)return;busy=true;mask.classList.add('down');
+    setTimeout(()=>{slides[i].classList.remove('on');i=(i+Number(b.dataset.dir)+slides.length)%slides.length;slides[i].classList.add('on');label.textContent=String(i+1).padStart(2,'0')+' / 03';mask.classList.remove('down');setTimeout(()=>busy=false,450);},420);
+  });
+},
+
 
 fuzzy(el) {
   const lines = [...el.querySelectorAll('.fuzzy-line')];
