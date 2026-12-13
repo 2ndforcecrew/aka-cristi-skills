@@ -162,6 +162,8 @@ const demos = [
 
 const $ = s => document.querySelector(s);
 let active = 'all';
+const PAGE_SIZE = 12;
+let page = 1;
 
 function updateCounts() {
   $('#demoCount').textContent = demos.length;
@@ -183,7 +185,10 @@ function renderDemos() {
       const ai = featured.indexOf(a.id), bi = featured.indexOf(b.id);
       return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi);
     });
-  $('#demoGrid').innerHTML = rows.map(d =>
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  if (page > pages) page = pages;
+  const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  $('#demoGrid').innerHTML = pageRows.map(d =>
     '<article class="demo-card"><div class="demo-preview" data-index="' + d.id + '">' + d.preview +
     '<span class="preview-label">' + d.tag + '</span></div>' +
     '<div class="demo-info"><div class="demo-copy"><div class="demo-meta">' + d.id + ' / ORIGINAL PROTOTYPE' +
@@ -192,8 +197,28 @@ function renderDemos() {
     '<button class="small-btn" data-detail="' + d.id + '">查看研究 ↗</button></div></article>'
   ).join('') || '<p class="empty">没有匹配的动效。</p>';
   document.querySelectorAll('[data-detail]').forEach(b => b.onclick = () => showDetail(b.dataset.detail));
+  renderPagination(pages, rows.length);
   updateCounts();
   if (window.initMotionDemos) window.initMotionDemos($('#demoGrid'));
+}
+
+function renderPagination(pages, total) {
+  const nav = $('#demoPagination');
+  if (!nav) return;
+  let html = '<button type="button" class="page-btn" data-page="prev"' + (page <= 1 ? ' disabled' : '') + ' aria-label="上一页">← 上一页</button>';
+  for (let i = 1; i <= pages; i++) {
+    html += '<button type="button" class="page-btn' + (i === page ? ' active' : '') + '" data-page="' + i + '"' +
+      (i === page ? ' aria-current="page"' : '') + ' aria-label="第 ' + i + ' 页">' + i + '</button>';
+  }
+  html += '<button type="button" class="page-btn" data-page="next"' + (page >= pages ? ' disabled' : '') + ' aria-label="下一页">下一页 →</button>';
+  html += '<span class="page-info">第 ' + page + ' / ' + pages + ' 页 · 共 ' + total + ' 个 · 每页 ' + PAGE_SIZE + ' 个</span>';
+  nav.innerHTML = html;
+  nav.querySelectorAll('[data-page]').forEach(b => b.onclick = () => {
+    const v = b.dataset.page;
+    page = v === 'prev' ? page - 1 : v === 'next' ? page + 1 : Number(v);
+    renderDemos();
+    $('#library').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 }
 
 function showDetail(id) {
@@ -216,10 +241,11 @@ $('#filters').addEventListener('click', e => {
   const b = e.target.closest('[data-filter]');
   if (!b) return;
   active = b.dataset.filter;
+  page = 1;
   document.querySelectorAll('.filter').forEach(x => x.classList.toggle('active', x === b));
   renderDemos();
 });
-$('#demoSearch').addEventListener('input', renderDemos);
+$('#demoSearch').addEventListener('input', () => { page = 1; renderDemos(); });
 $('#dialogClose').onclick = () => $('#detailDialog').close();
 $('#themeToggle').onclick = () => document.body.classList.toggle('dark');
 
