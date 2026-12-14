@@ -1384,6 +1384,76 @@ demos.push(
   effect: '参考来源形态，原创实现，键盘可达。',
   preview: `<div class="stage nc-stage nc-para" data-motion="carx"><div class="nc-slide on">FULLSCREEN CUBE CAROUSEL</div><div class="nc-slide">02</div><div class="nc-slide">03</div><span class="nc-arrow">← →</span></div>`,
   code: '// Original prototype.'
+},
+{
+  id: '54', title: 'Ink Wipe Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
+  desc: '网页 Loading 效果，统一黑红。',
+  effect: '参考来源形态，原创实现。',
+  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">INK WIPE LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  code: '// Loading prototype.'
+},
+{
+  id: '55', title: 'Progress Bar Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
+  desc: '网页 Loading 效果，统一黑红。',
+  effect: '参考来源形态，原创实现。',
+  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">PROGRESS BAR LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  code: '// Loading prototype.'
+},
+{
+  id: '56', title: 'Percentage Counter Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
+  desc: '网页 Loading 效果，统一黑红。',
+  effect: '参考来源形态，原创实现。',
+  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">PERCENTAGE COUNTER LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  code: '// Loading prototype.'
+},
+{
+  id: '57', title: 'Logo Draw Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
+  desc: '网页 Loading 效果，统一黑红。',
+  effect: '参考来源形态，原创实现。',
+  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">LOGO DRAW LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  code: '// Loading prototype.'
+},
+{
+  id: '58', title: 'Skeleton Shimmer Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
+  desc: '网页 Loading 效果，统一黑红。',
+  effect: '参考来源形态，原创实现。',
+  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">SKELETON SHIMMER LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  code: '// Loading prototype.'
+},
+{
+  id: '59', title: 'Dot Pulse Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
+  desc: '网页 Loading 效果，统一黑红。',
+  effect: '参考来源形态，原创实现。',
+  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">DOT PULSE LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  code: '// Loading prototype.'
+},
+{
+  id: '60', title: 'Ring Spinner Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
+  desc: '网页 Loading 效果，统一黑红。',
+  effect: '参考来源形态，原创实现。',
+  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">RING SPINNER LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  code: '// Loading prototype.'
+},
+{
+  id: '61', title: 'Curtain Reveal Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
+  desc: '网页 Loading 效果，统一黑红。',
+  effect: '参考来源形态，原创实现。',
+  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">CURTAIN REVEAL LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  code: '// Loading prototype.'
+},
+{
+  id: '62', title: 'Typewriter Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
+  desc: '网页 Loading 效果，统一黑红。',
+  effect: '参考来源形态，原创实现。',
+  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">TYPEWRITER LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  code: '// Loading prototype.'
+},
+{
+  id: '63', title: 'Globe Spin Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
+  desc: '网页 Loading 效果，统一黑红。',
+  effect: '参考来源形态，原创实现。',
+  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">GLOBE SPIN LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  code: '// Loading prototype.'
 }
 );
 
