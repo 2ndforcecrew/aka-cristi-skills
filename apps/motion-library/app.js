@@ -224,9 +224,19 @@ function renderPagination(pages, total) {
 
 function showSample(id) {
   const d = demos.find(x => x.id === id);
-  $('#detailContent').innerHTML = '<div class="kicker">样品 / SAMPLE</div><h2>' + d.title + '</h2><div class="demo-preview sample-full">' + d.preview + '</div>' + (d.tag && d.category==='loading' ? '<img src="https://images.unsplash.com/photo-1555215695-3004980ad54e?w=1600" style="width:100%;margin-top:16px;border-radius:16px" alt="sample">' : '') + '<p>实际调用该动效的样品预览，全屏响应式。</p>';
+  const isLoading = d.category === 'loading';
+  // Loading 样品：图片先藏在 Loading 底下，播完才淡入显示（不是一打开就摆在下面，也不用统一向上收起）
+  const reveal = isLoading
+    ? '<img class="sample-reveal-img" src="https://images.unsplash.com/photo-1555215695-3004980ad54e?w=1600" alt="Loading 完成后显示的图片" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s ease;pointer-events:none">'
+    : '';
+  $('#detailContent').innerHTML = '<div class="kicker">样品 / SAMPLE</div><h2>' + d.title + '</h2><div class="demo-preview sample-full" style="position:relative;overflow:hidden">' + d.preview + reveal + '</div><p>实际调用该动效的样品预览，全屏响应式。</p>';
   $('#detailDialog').showModal();
   if (window.initMotionDemos) window.initMotionDemos($('#detailContent'));
+  if (isLoading) {
+    const img = $('#detailContent .sample-reveal-img');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => { if (img && img.isConnected) img.style.opacity = '1'; }, reduced ? 0 : 2800);
+  }
 }
 function showDetail(id) {
   const d = demos.find(x => x.id === id);
