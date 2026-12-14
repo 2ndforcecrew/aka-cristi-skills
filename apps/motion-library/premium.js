@@ -2011,3 +2011,7 @@ demos.push(
 ...['Liquid Blob Nav','Magnetic Cursor Nav','Glitch RGB Nav','3D Cube Nav','Particle Field Nav','Audio Reactive Nav','Kinetic Marquee Nav','Hologram Nav','Neon Grid Nav','Origami Fold Nav'].map((t,i)=>({id:String(94+i),title:t,category:'nav',tag:'NAV / FULLSCREEN',source:'Navbar Gallery',sourceUrl:'https://www.navbar.gallery/type/full-screen',desc:t+' actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="coolnav${i}"><canvas width="400" height="260"></canvas><span class="stage-label">${t}</span></div>`,code:'// '+t}))
 );
 updateCounts(); renderDemos();
+demos.push(
+...['Portal Vortex Nav','Crystal Shatter Nav','Ink Splash Nav','Laser Scan Nav','Gravity Orbit Nav','Waveform Nav','Pixel Dissolve Nav','Aurora Gradient Nav','Chrome Liquid Nav','Starfield Warp Nav'].map((t,i)=>({id:String(104+i),title:t,category:'nav',tag:'NAV / FULLSCREEN',source:'Navbar Gallery',sourceUrl:'https://www.navbar.gallery/type/full-screen',desc:t+' actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="cool3${i}"><canvas width="400" height="260"></canvas><span class="stage-label">${t}</span></div>`,code:'// '+t}))
+);
+updateCounts(); renderDemos();
