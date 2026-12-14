@@ -1,6 +1,6 @@
 """Unified Codex install entry; read-only by default, --apply writes local files.
 
-Installs 34 native Skills from ``skills/``. All skills are native and
+Installs 36 native Skills from ``skills/``. All skills are native and
 installable; there is no vendored set and no reference-only skill.
 Hooks are never installed or wired by this installer.
 """
@@ -14,7 +14,7 @@ from pathlib import Path
 from tools import chef_global_rules, codex_subagents, skill_installer
 from tools.prereq_check import check_all, check_python, format_guidance
 
-# Native skills shipped in skills/ (alphabetical). All 34 skills are
+# Native skills shipped in skills/ (alphabetical). All 36 skills are
 # native. Must stay in sync with the installable set in
 # docs/skill-index.json (see
 # tests/test_quick_install.py::test_skills_match_skill_index).
@@ -263,7 +263,7 @@ def _ensure_utf8_output():
 def main(argv=None):
     _ensure_utf8_output()
     p = argparse.ArgumentParser(description="AKA.CRISTI CHEF 一键本地安装（默认预览）："
-        "34 个原生 Skills，不装 hooks")
+        "36 个原生 Skills，不装 hooks")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--apply", action="store_true", help="明确同意安装到当前用户")
     mode.add_argument("--interactive", action="store_true", help="先预览所有变更，再询问是否安装")
