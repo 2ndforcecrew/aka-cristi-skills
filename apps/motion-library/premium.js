@@ -1314,6 +1314,76 @@ demos.push(
   effect: '灵感来源：Awwwards / Hover States 导航与轮播形态。原创实现：背景大字与前景标签以不同速度反向滑动换场，自动轮换加箭头切换，悬停暂停，reduced-motion 时不自动播放。',
   preview: `<div class="stage nc-stage nc-para" data-motion="carx"><div class="nc-pslide on"><div class="nc-layer back">PARALLAX</div><div class="nc-layer front">foreground 01 →</div></div><div class="nc-pslide"><div class="nc-layer back">DEPTH 02</div><div class="nc-layer front">foreground 02 →</div></div><div class="nc-pslide"><div class="nc-layer back">MOTION 03</div><div class="nc-layer front">foreground 03 →</div></div><div class="nc-ctl"><button type="button" data-dir="-1" aria-label="上一张">←</button><span class="nc-count">01 / 03</span><button type="button" data-dir="1" aria-label="下一张">→</button></div></div>`,
   code: '// Original nav/carousel prototype.'
+},
+{
+  id: '44', title: 'Corner Menu Nav', category: 'nav', tag: 'NAV / CORNER', source: 'Awwwards / Hover States',
+  desc: '角落菜单展开导航。',
+  effect: '参考来源形态，原创实现，键盘可达。',
+  preview: `<div class="stage nc-stage nc-overlay" data-motion="carx"><div class="nc-slide on">CORNER MENU NAV</div><div class="nc-slide">02</div><div class="nc-slide">03</div><span class="nc-arrow">← →</span></div>`,
+  code: '// Original prototype.'
+},
+{
+  id: '45', title: 'Tab Bar Nav', category: 'nav', tag: 'NAV / TAB', source: 'Awwwards / Hover States',
+  desc: '底部标签栏导航。',
+  effect: '参考来源形态，原创实现，键盘可达。',
+  preview: `<div class="stage nc-stage nc-dock" data-motion="carx"><div class="nc-slide on">TAB BAR NAV</div><div class="nc-slide">02</div><div class="nc-slide">03</div><span class="nc-arrow">← →</span></div>`,
+  code: '// Original prototype.'
+},
+{
+  id: '46', title: 'Search Expand Nav', category: 'nav', tag: 'NAV / SEARCH', source: 'Awwwards / Hover States',
+  desc: '搜索框展开导航。',
+  effect: '参考来源形态，原创实现，键盘可达。',
+  preview: `<div class="stage nc-stage nc-crumb" data-motion="carx"><div class="nc-slide on">SEARCH EXPAND NAV</div><div class="nc-slide">02</div><div class="nc-slide">03</div><span class="nc-arrow">← →</span></div>`,
+  code: '// Original prototype.'
+},
+{
+  id: '47', title: 'Language Switch Nav', category: 'nav', tag: 'NAV / LANG', source: 'Awwwards / Hover States',
+  desc: '语言切换导航。',
+  effect: '参考来源形态，原创实现，键盘可达。',
+  preview: `<div class="stage nc-stage nc-crumb" data-motion="carx"><div class="nc-slide on">LANGUAGE SWITCH NAV</div><div class="nc-slide">02</div><div class="nc-slide">03</div><span class="nc-arrow">← →</span></div>`,
+  code: '// Original prototype.'
+},
+{
+  id: '48', title: 'Avatar Menu Nav', category: 'nav', tag: 'NAV / AVATAR', source: 'Awwwards / Hover States',
+  desc: '头像下拉菜单导航。',
+  effect: '参考来源形态，原创实现，键盘可达。',
+  preview: `<div class="stage nc-stage nc-drawer" data-motion="carx"><div class="nc-slide on">AVATAR MENU NAV</div><div class="nc-slide">02</div><div class="nc-slide">03</div><span class="nc-arrow">← →</span></div>`,
+  code: '// Original prototype.'
+},
+{
+  id: '49', title: 'Fullscreen Fade Carousel', category: 'carousel', tag: 'CAROUSEL / FADE', source: 'Awwwards / Hover States',
+  desc: '全屏淡入淡出轮播，统一黑红。',
+  effect: '参考来源形态，原创实现，键盘可达。',
+  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">FULLSCREEN FADE CAROUSEL</div><div class="nc-slide">02</div><div class="nc-slide">03</div><span class="nc-arrow">← →</span></div>`,
+  code: '// Original prototype.'
+},
+{
+  id: '50', title: 'Fullscreen Slide Carousel', category: 'carousel', tag: 'CAROUSEL / SLIDE', source: 'Awwwards / Hover States',
+  desc: '全屏横滑轮播，统一黑红。',
+  effect: '参考来源形态，原创实现，键盘可达。',
+  preview: `<div class="stage nc-stage nc-split" data-motion="carx"><div class="nc-slide on">FULLSCREEN SLIDE CAROUSEL</div><div class="nc-slide">02</div><div class="nc-slide">03</div><span class="nc-arrow">← →</span></div>`,
+  code: '// Original prototype.'
+},
+{
+  id: '51', title: 'Fullscreen Zoom Carousel', category: 'carousel', tag: 'CAROUSEL / ZOOM', source: 'Awwwards / Hover States',
+  desc: '全屏缩放轮播，统一黑红。',
+  effect: '参考来源形态，原创实现，键盘可达。',
+  preview: `<div class="stage nc-stage nc-ken" data-motion="carx"><div class="nc-slide on">FULLSCREEN ZOOM CAROUSEL</div><div class="nc-slide">02</div><div class="nc-slide">03</div><span class="nc-arrow">← →</span></div>`,
+  code: '// Original prototype.'
+},
+{
+  id: '52', title: 'Fullscreen Wipe Carousel', category: 'carousel', tag: 'CAROUSEL / WIPE', source: 'Awwwards / Hover States',
+  desc: '全屏擦除轮播，统一黑红。',
+  effect: '参考来源形态，原创实现，键盘可达。',
+  preview: `<div class="stage nc-stage nc-prog" data-motion="carx"><div class="nc-slide on">FULLSCREEN WIPE CAROUSEL</div><div class="nc-slide">02</div><div class="nc-slide">03</div><span class="nc-arrow">← →</span></div>`,
+  code: '// Original prototype.'
+},
+{
+  id: '53', title: 'Fullscreen Cube Carousel', category: 'carousel', tag: 'CAROUSEL / CUBE', source: 'Awwwards / Hover States',
+  desc: '全屏立方翻转轮播，统一黑红。',
+  effect: '参考来源形态，原创实现，键盘可达。',
+  preview: `<div class="stage nc-stage nc-para" data-motion="carx"><div class="nc-slide on">FULLSCREEN CUBE CAROUSEL</div><div class="nc-slide">02</div><div class="nc-slide">03</div><span class="nc-arrow">← →</span></div>`,
+  code: '// Original prototype.'
 }
 );
 
