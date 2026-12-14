@@ -64,6 +64,8 @@ PHASES = {
     "native/documentation-and-adrs": "Ship",
     "native/doubt-driven-development": "Build",
     "native/frontend-ui-engineering": "Build",
+    "native/gsap-animation-engineering": "Build",
+    "native/st-web-design": "Build",
     "native/git-workflow-and-versioning": "Ship",
     "native/idea-refine": "Define",
     "native/incremental-implementation": "Build",
@@ -99,6 +101,13 @@ ROUTE_NOTES = {
     ),
     "native/frontend-ui-engineering": (
         "engineering UI implementation; design direction goes to visual-design"
+    ),
+    "native/st-web-design": (
+        "unified website workflow; coordinates visual direction, optional Awwwards and GSAP, "
+        "frontend implementation, quality gates, and browser verification"
+    ),
+    "native/gsap-animation-engineering": (
+        "GSAP motion implementation; use CSS for simple state transitions"
     ),
     "native/test-driven-development": (
         "new logic or behaviour goes TDD first; a reported defect or CI "
