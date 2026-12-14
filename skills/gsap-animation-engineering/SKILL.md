@@ -5,7 +5,7 @@ description: Plans, implements, and verifies high-craft web motion with GSAP. Us
 
 # GSAP Animation Engineering
 
-## Mission
+## Overview
 
 Create intentional, production-grade motion that strengthens hierarchy, storytelling, feedback, and spatial continuity. GSAP is an implementation engine, not an art direction. Do not add motion merely to make a page look busy. Every animation must have a visual purpose, a clear trigger, a duration/easing rationale, a responsive behavior, and a cleanup path.
 
@@ -28,7 +28,7 @@ Coordinate with:
 - `performance-optimization` for measured performance work.
 - `browser-testing-with-devtools` for real-browser inspection and evidence.
 
-## Workflow
+## Process
 
 ### 1. Inspect before installing
 
