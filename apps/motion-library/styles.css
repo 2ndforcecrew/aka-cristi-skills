@@ -697,3 +697,7 @@ dialog .demo-preview{aspect-ratio:16/10}
 .ld-curtain{background:#fafaf8;color:#0a0a0a;font-size:36px;font-weight:900}.ld-curtain span{position:relative;z-index:1}.ld-curtain i{position:absolute;top:0;bottom:0;width:50%;background:#0a0a0a;animation:ldCurt 2.6s ease-in-out infinite alternate}.ld-curtain .l{left:0}.ld-curtain .r{right:0}@keyframes ldCurt{to{width:12%}}
 .ld-type{background:#0a0a0a;color:#7CFC9A;font-family:monospace;font-size:32px}
 .ld-globe{background:#0d1b3a;color:#fafaf8}.ld-globe i{font-size:110px;font-style:normal;animation:ldSpin 5s linear infinite}
+
+#detailDialog{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;margin:0;border:0;padding:24px;box-sizing:border-box}
+.sample-full{width:100%;height:calc(100dvh - 160px);min-height:0}
+.sample-full .stage{width:100%;height:100%;min-height:0}
