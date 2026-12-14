@@ -124,3 +124,34 @@ A website is not ready merely because it compiles.
 ## Relationship to other Skills
 
 ST Web Design is the website workflow entry point. Specialist Skills remain authoritative for their domains. CHEF Orchestrator remains responsible for broader multi-domain tasks and agent/tool coordination; it should route website work to ST Web Design rather than duplicating this entire workflow.
+
+
+## Common Rationalizations
+
+| Rationalization | Rebuttal |
+| --- | --- |
+| "Just ask the frontend skill to make it look good." | Visual direction and engineering implementation are separate responsibilities; the workflow must establish design decisions before building. |
+| "Use every animation plugin to make the site impressive." | Choose motion from the content and narrative. GSAP and Awwwards direction are conditional specialists, not mandatory decoration. |
+| "The page compiles, so it is done." | A website needs real content, responsive behavior, accessible interactions, and runtime browser verification. |
+| "A screenshot proves the animation works." | A still image cannot prove timing, scroll behavior, cleanup, or interaction; inspect the running experience. |
+
+## Red Flags
+
+- The workflow skips repository inspection and overwrites existing project conventions.
+- Design, motion, and engineering specialists silently contradict the shared visual or motion decisions.
+- Generic icons, placeholder blocks, or gradients replace meaningful photography or product imagery.
+- Every section uses the same reveal animation without a narrative reason.
+- The mobile layout is only a compressed desktop layout or contains horizontal overflow.
+- A mockup, plan, or static screenshot is presented as a completed functional website.
+- Browser tests, screenshots, deployment, or specialist delegation are claimed without evidence.
+
+## Verification
+
+- [ ] The brief, design direction, component/state inventory, and responsive plan are recorded.
+- [ ] The implementation follows the agreed design decisions and uses real content/assets where appropriate.
+- [ ] Motion is purposeful, responsive, reduced-motion aware, and cleaned up correctly.
+- [ ] Keyboard operation, focus visibility, labels, and contrast are checked.
+- [ ] The primary user journey works in a real browser at desktop and mobile viewports.
+- [ ] Console errors, failed assets, broken links, and horizontal overflow are checked.
+- [ ] Build, typecheck, lint, and project tests pass where available.
+- [ ] Delivery distinguishes COMPLETED, VERIFIED, and NOT_RUN, with evidence for each claim.
