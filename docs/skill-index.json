@@ -205,7 +205,7 @@
       "name": "gsap-animation-engineering",
       "phase": "Build",
       "route_note": "GSAP motion implementation; use CSS for simple state transitions",
-      "sha256": "c0c2d34b256fc18a444e83d396874b8ecc10bd32e398dc4f772d35868d0a4c4a",
+      "sha256": "138a97e4de8a8c9b341d0df8993371cc2f18ddf5f0478535eb6ad6c88b349570",
       "source": "native",
       "triggers": "Use when creating or refining website animations, kinetic typography, scroll-driven storytelling, pinned or horizontal sections, image reveals, timelines, SVG morphing, FLIP transitions, draggable interactions, or when a web project needs GSAP-based motion rather than generic CSS fades."
     },
@@ -325,7 +325,7 @@
       "name": "st-web-design",
       "phase": "Build",
       "route_note": "unified website workflow; coordinates visual direction, optional Awwwards and GSAP, frontend implementation, quality gates, and browser verification",
-      "sha256": "ad7e48c393eb83b6e2a61f93a956c9b9c72690d7ed64fa0a3ae66b691221736c",
+      "sha256": "574d065af638c4003bf5ca836a9eb06bee8d4e625141fd807ada312265afb112",
       "source": "native",
       "triggers": "Use when creating, redesigning, evaluating, or significantly improving a website, landing page, portfolio, campaign site, or interactive web experience; automatically route visual direction, Awwwards-level concepts when requested, GSAP motion, frontend implementation, accessibility, performance, …"
     },
