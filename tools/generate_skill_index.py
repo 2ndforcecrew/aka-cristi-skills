@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the skill index (docs/skill-index.json).
 
-Reads the frontmatter of every SKILL.md under skills/ (all 34 skills
+Reads the frontmatter of every SKILL.md under skills/ (all 36 skills
 are native) and writes one lightweight entry per skill: name, source,
 installable verdict, one-sentence description, trigger keywords,
 routing phase, and the sha256 of the SKILL.md (integrity anchor — the
