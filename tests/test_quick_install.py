@@ -163,6 +163,8 @@ class QuickInstallTests(unittest.TestCase):
         self.assertEqual(set(SKILLS), installable)
         self.assertEqual(len(NATIVE_SKILLS), 36)
         self.assertEqual(len(SKILLS), 36)
+        self.assertIn("gsap-animation-engineering", SKILLS)
+        self.assertIn("st-web-design", SKILLS)
         self.assertEqual({s["source"] for s in index["skills"]}, {"native"})
         for skill in SKILLS:
             source = skill_source(skill)
