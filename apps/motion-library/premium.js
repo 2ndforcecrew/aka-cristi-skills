@@ -1525,6 +1525,14 @@ coolload(el){
     else if(mode==='blob'||mode==='morph'){x.fillStyle='#c8102e';x.beginPath();for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,r=72+22*Math.sin(a*3+t*2);const px=200+Math.cos(a)*r,py=130+Math.sin(a)*r*0.75;i?x.lineTo(px,py):x.moveTo(px,py);}x.fill();}
     else if(mode==='shader'){for(let i=0;i<400;i+=8)for(let j=0;j<260;j+=8){const v=Math.sin(i*0.03+t)*Math.cos(j*0.03-t);x.fillStyle=v>0.4?'#c8102e':v>0?'#3355aa':'#111';x.fillRect(i,j,8,8);}}
     else if(mode==='timeline'){x.fillStyle='#333';x.fillRect(40,124,320,8);x.fillStyle='#c8102e';x.fillRect(40,124,320*((t*0.25)%1),8);x.fillStyle='#fafaf8';x.font='bold 28px sans-serif';x.fillText(Math.floor(((t*0.25)%1)*100)+'%',175,100);}
+    else if(mode==='balls'){for(let i=0;i<18;i++){const y=210-Math.abs(Math.sin(t*2+i))*140;x.fillStyle=i%3?'#fafaf8':'#c8102e';x.beginPath();x.arc(40+i*20,y,10,0,7);x.fill();}}
+    else if(mode==='trail'){for(let i=0;i<60;i++){x.fillStyle='hsl('+(i*6+t*60)+',90%,60%)';x.beginPath();x.arc(200+Math.cos(t+i*0.12)*140,130+Math.sin(t*1.3+i*0.12)*70,5,0,7);x.fill();}}
+    else if(mode==='kaleido'){for(let i=0;i<24;i++){const a=i/24*Math.PI*2+t*0.3;x.strokeStyle=i%2?'#c8102e':'#fafaf8';x.beginPath();x.moveTo(200,130);x.lineTo(200+Math.cos(a)*110,130+Math.sin(a)*110);x.stroke();}}
+    else if(mode==='pendulum'){for(let i=0;i<16;i++){const a=Math.sin(t*2+i*0.4)*0.7;x.strokeStyle='#888';x.beginPath();x.moveTo(50+i*20,20);x.lineTo(50+i*20+Math.sin(a)*90,20+Math.cos(a)*150);x.stroke();x.fillStyle='#c8102e';x.beginPath();x.arc(50+i*20+Math.sin(a)*90,20+Math.cos(a)*150,7,0,7);x.fill();}}
+    else if(mode==='glitch'){x.fillStyle='#fafaf8';x.font='bold 54px sans-serif';for(let i=0;i<8;i++)x.fillText('LOADING',70+Math.random()*20-10,60+i*26);}
+    else if(mode==='tilt'||mode==='stack'||mode==='zoomfocus'){for(let i=0;i<5;i++){const k=(i+Math.floor(t))%5;x.fillStyle=k?'#222':'#c8102e';x.fillRect(70+k*45,60+k*12,180,120);x.fillStyle='#fff';x.font='bold 24px sans-serif';x.fillText('M'+(k+1),90+k*45,110+k*12);}}
+    else if(mode==='orbitc'){for(let i=0;i<6;i++){const a=t+i*Math.PI/3;x.fillStyle=i?'#333':'#c8102e';x.fillRect(175+Math.cos(a)*130,105+Math.sin(a)*55,50,50);}}
+    else if(mode==='marquee'){x.font='bold 42px sans-serif';for(let i=0;i<6;i++){x.fillStyle=i%2?'#fafaf8':'#c8102e';x.fillText('AKA.CRISTI ',((i*220-t*120)%900)-200,140);}}
     else{for(let i=0;i<70;i++){const a=t+i*0.35,r=30+70*Math.sin(t+i*0.2);x.fillStyle=i%5?'#fafaf8':'#c8102e';x.beginPath();x.arc(200+Math.cos(a)*r*1.4,130+Math.sin(a)*r*0.55,2.5,0,7);x.fill();}}
     raf=requestAnimationFrame(draw);};
   draw(); return ()=>cancelAnimationFrame(raf);
@@ -2025,5 +2033,20 @@ previewlist(el) {
 }
 });
 
+updateCounts();
+renderDemos();
+
+demos.push(
+{id:'74',title:'Gravity Balls Loading',category:'loading',tag:'LOADING / CREATIVE',source:'Motion Archive',sourceUrl:'https://cristi.kz.ci/',desc:'Gravity Balls Loading actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="balls"><canvas width="400" height="260"></canvas><span class="stage-label">Gravity Balls Loading</span></div>`,code:'// Gravity Balls Loading'},
+{id:'75',title:'Neon Trail Loading',category:'loading',tag:'LOADING / CREATIVE',source:'Motion Archive',sourceUrl:'https://cristi.kz.ci/',desc:'Neon Trail Loading actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="trail"><canvas width="400" height="260"></canvas><span class="stage-label">Neon Trail Loading</span></div>`,code:'// Neon Trail Loading'},
+{id:'76',title:'Kaleidoscope Loading',category:'loading',tag:'LOADING / CREATIVE',source:'Motion Archive',sourceUrl:'https://cristi.kz.ci/',desc:'Kaleidoscope Loading actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="kaleido"><canvas width="400" height="260"></canvas><span class="stage-label">Kaleidoscope Loading</span></div>`,code:'// Kaleidoscope Loading'},
+{id:'77',title:'Pendulum Wave Loading',category:'loading',tag:'LOADING / CREATIVE',source:'Motion Archive',sourceUrl:'https://cristi.kz.ci/',desc:'Pendulum Wave Loading actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="pendulum"><canvas width="400" height="260"></canvas><span class="stage-label">Pendulum Wave Loading</span></div>`,code:'// Pendulum Wave Loading'},
+{id:'78',title:'Glitch Slice Loading',category:'loading',tag:'LOADING / CREATIVE',source:'Motion Archive',sourceUrl:'https://cristi.kz.ci/',desc:'Glitch Slice Loading actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="glitch"><canvas width="400" height="260"></canvas><span class="stage-label">Glitch Slice Loading</span></div>`,code:'// Glitch Slice Loading'},
+{id:'79',title:'Tilt 3D Carousel',category:'carousel',tag:'CAROUSEL / CREATIVE',source:'Motion Archive',sourceUrl:'https://cristi.kz.ci/',desc:'Tilt 3D Carousel actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="tilt"><canvas width="400" height="260"></canvas><span class="stage-label">Tilt 3D Carousel</span></div>`,code:'// Tilt 3D Carousel'},
+{id:'80',title:'Orbit Carousel',category:'carousel',tag:'CAROUSEL / CREATIVE',source:'Motion Archive',sourceUrl:'https://cristi.kz.ci/',desc:'Orbit Carousel actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="orbitc"><canvas width="400" height="260"></canvas><span class="stage-label">Orbit Carousel</span></div>`,code:'// Orbit Carousel'},
+{id:'81',title:'Stack Cards Carousel',category:'carousel',tag:'CAROUSEL / CREATIVE',source:'Motion Archive',sourceUrl:'https://cristi.kz.ci/',desc:'Stack Cards Carousel actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="stack"><canvas width="400" height="260"></canvas><span class="stage-label">Stack Cards Carousel</span></div>`,code:'// Stack Cards Carousel'},
+{id:'82',title:'Marquee Carousel',category:'carousel',tag:'CAROUSEL / CREATIVE',source:'Motion Archive',sourceUrl:'https://cristi.kz.ci/',desc:'Marquee Carousel actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="marquee"><canvas width="400" height="260"></canvas><span class="stage-label">Marquee Carousel</span></div>`,code:'// Marquee Carousel'},
+{id:'83',title:'Zoom Focus Carousel',category:'carousel',tag:'CAROUSEL / CREATIVE',source:'Motion Archive',sourceUrl:'https://cristi.kz.ci/',desc:'Zoom Focus Carousel actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="zoomfocus"><canvas width="400" height="260"></canvas><span class="stage-label">Zoom Focus Carousel</span></div>`,code:'// Zoom Focus Carousel'}
+);
 updateCounts();
 renderDemos();
