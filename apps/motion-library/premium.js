@@ -1442,20 +1442,6 @@ demos.push(
   code: '// Loading prototype.'
 },
 {
-  id: '62', title: 'Typewriter Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
-  desc: '网页 Loading 效果，统一黑红。',
-  effect: '参考来源形态，原创实现。',
-  preview: `<div class="stage ld ld-type"><span>Loading...</span></div>`,
-  code: '// Loading prototype.'
-},
-{
-  id: '63', title: 'Globe Spin Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
-  desc: '网页 Loading 效果，统一黑红。',
-  effect: '参考来源形态，原创实现。',
-  preview: `<div class="stage ld ld-globe"><i>◎</i></div>`,
-  code: '// Loading prototype.'
-},
-{
   id: '64', title: 'Canvas Particle Loading', category: 'loading', tag: 'LOADING / JS', source: 'Codrops / GSAP',
   desc: 'JS 炫酷 Loading 效果。',
   effect: '参考 Codrops / GSAP 形态，原创实现。',
