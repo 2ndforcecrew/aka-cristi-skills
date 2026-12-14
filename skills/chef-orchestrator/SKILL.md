@@ -43,7 +43,8 @@ the repository generator refreshes them from the canonical sources.
 
 1. **Index first.** Start from this table (or `references/skill-index.json`):
    one line per skill — name, one-sentence description, trigger
-   keywords. Do not open a skill file before it matches.
+   keywords. Do not open a skill file before it matches. Website briefs
+   that match `st-web-design` may progressively load its specialist chain.
 2. **Load only what matched.** Load the full `SKILL.md` of the 1–2
    skills the intent matched, in chain order. A combination chain
    loads its skills one at a time, in sequence.
@@ -68,6 +69,7 @@ the repository generator refreshes them from the canonical sources.
 | "map the checkout flow" / "tests pass but does the journey work" | `feature-journey-map` | `incremental-implementation`, `test-driven-development` | no user-facing path is involved |
 | "starting a new session" / "output quality is degrading" / "set up rules files for this project" | `context-engineering` | — | a single well-specified change with context already loaded |
 | "touches more than one file" / "too big to land in one step" / "roll out behind a feature flag" | `incremental-implementation` | `test-driven-development` | a single-file change with an obvious shape |
+| "create / redesign / upgrade a website" / "build a landing page or portfolio" / "网站设计与开发" | `st-web-design` | `visual-design`, optionally `awwwards-web-design`, `gsap-animation-engineering`, `frontend-ui-engineering`, `accessibility-engineering`, `performance-optimization`, `browser-testing-with-devtools` | isolated backend/API work or a single small code fix |
 | "design a poster" / "redesign the visual direction" / "analyse this reference style" / "做海報" / "巨字排版" / "螢光黑底拼貼" | `visual-design` | `frontend-ui-engineering` | engineering implementation only, direction already decided |
 | "make it look Awwwards-level" / "要酷" / "Awwwards-style web design" / "design this site like an award winner" | `awwwards-web-design` | `visual-design` | the brief wants the restrained editorial default (→ visual-design) |
 | "build this page / component" / "implement the layout" / "it needs to look production-quality" | `frontend-ui-engineering` | `visual-design`, `accessibility-engineering` | visual direction is undecided (→ visual-design first) |
@@ -103,8 +105,12 @@ the repository generator refreshes them from the canonical sources.
 - Bug fix: `debugging-and-error-recovery` →
   `test-driven-development` (Prove-It) → `verified-change-loop` →
   `code-review-and-quality`.
-- Design: `visual-design` → `frontend-ui-engineering` →
-  `accessibility-engineering` → `browser-testing-with-devtools`.
+- Website creation and redesign: `st-web-design` coordinates
+  `visual-design` → optionally `awwwards-web-design` → optionally
+  `gsap-animation-engineering` → `frontend-ui-engineering` →
+  applicable `accessibility-engineering` / `performance-optimization` →
+  `browser-testing-with-devtools`. Load each specialist progressively;
+  skip only when its purpose is not present in the brief.
 - Review loop: `doubt-driven-development` (in-flight) →
   `code-review-and-quality` (pre-merge). Reviewing a Skill instead →
   `skill-evaluation-gate`.
@@ -190,6 +196,8 @@ status: PLANNED
 - `chef-control-center` for tracking actual Agent work, progress, retries and verification evidence.
 - `visual-design` for design and visual work (posters, landing-page visual direction, typography and layout quality, style extraction from references).
 - `awwwards-web-design` for Awwwards-style web direction from the 24-case SOTD library (loud, award-level sites only — not the restrained default).
+- `st-web-design` as the unified website creation/redesign entry point; it coordinates visual direction, optional expressive direction and GSAP motion, frontend implementation, applicable quality gates, and real-browser verification.
+- `gsap-animation-engineering` for purposeful GSAP timelines, ScrollTrigger, kinetic typography, responsive motion, cleanup, and animation verification.
 
 ## Codex native Subagents (only where supported and enabled)
 
