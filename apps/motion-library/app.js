@@ -194,9 +194,10 @@ function renderDemos() {
     '<div class="demo-info"><div class="demo-copy"><div class="demo-meta">' + d.id + ' / ORIGINAL PROTOTYPE' +
     (d.source ? ' · 灵感：' + d.source : '') + '</div><h3>' + d.title + '</h3><p>' + d.desc + '</p>' +
     '<span class="demo-status">原型可预览 · 待 cristi 验收</span></div>' +
-    '<button class="small-btn" data-detail="' + d.id + '">查看研究 ↗</button></div></article>'
+    '<button class="small-btn" data-sample="' + d.id + '">看样品 ▶</button><button class="small-btn" data-detail="' + d.id + '">查看研究 ↗</button></div></article>'
   ).join('') || '<p class="empty">没有匹配的动效。</p>';
   document.querySelectorAll('[data-detail]').forEach(b => b.onclick = () => showDetail(b.dataset.detail));
+  document.querySelectorAll('[data-sample]').forEach(b => b.onclick = () => showSample(b.dataset.sample));
   renderPagination(pages, rows.length);
   updateCounts();
   if (window.initMotionDemos) window.initMotionDemos($('#demoGrid'));
@@ -221,6 +222,12 @@ function renderPagination(pages, total) {
   });
 }
 
+function showSample(id) {
+  const d = demos.find(x => x.id === id);
+  $('#detailContent').innerHTML = '<div class="kicker">样品 / SAMPLE</div><h2>' + d.title + '</h2><div class="demo-preview sample-full">' + d.preview + '</div><p>实际调用该动效的样品预览，全屏响应式。</p>';
+  $('#detailDialog').showModal();
+  if (window.initMotionDemos) window.initMotionDemos($('#detailContent'));
+}
 function showDetail(id) {
   const d = demos.find(x => x.id === id);
   $('#detailContent').innerHTML =
