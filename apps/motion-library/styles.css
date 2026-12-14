@@ -684,3 +684,4 @@ dialog .demo-preview{aspect-ratio:16/10}
 .nc-drawer .nc-main{display:flex;align-items:center;justify-content:center;color:#0a0a0a}
 .nc-drawer .nc-side{width:100%}
 .nc-loadbar{display:block;width:220px;height:6px;background:#333;margin:18px auto 0}.nc-loadbar i{display:block;height:100%;background:#c8102e;animation:ncBar 2.2s ease-in-out infinite}
+.sample-full{min-height:70vh}.sample-full .stage{min-height:70vh}
