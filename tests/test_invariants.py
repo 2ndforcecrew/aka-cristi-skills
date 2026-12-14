@@ -194,19 +194,19 @@ def _name_ok(name):
 
 
 # ---------------------------------------------------------------------------
-# I1: index holds 34 skills (34 native)
+# I1: index holds 36 skills (36 native)
 # ---------------------------------------------------------------------------
 
 class I1IndexSizeTests(unittest.TestCase):
-    def test_i1_index_holds_34_skills(self):
+    def test_i1_index_holds_36_skills(self):
         counts = load_index_counts()
-        self.assertEqual(counts.total, 34)
-        self.assertEqual(counts.native, 34)
+        self.assertEqual(counts.total, 36)
+        self.assertEqual(counts.native, 36)
         self.assertEqual(counts.vendor, 0)
         self.assertEqual(_NATIVE_SKILL_DIRS, sorted(EXPECTED_FINAL_SKILLS))
         index = json.loads((REPO_ROOT / "docs" / "skill-index.json")
                            .read_text(encoding="utf-8"))
-        self.assertEqual(len(index["skills"]), 34)
+        self.assertEqual(len(index["skills"]), 36)
         self.assertEqual(
             sorted(e["name"] for e in index["skills"] if e["source"] == "native"),
             _NATIVE_SKILL_DIRS)
@@ -400,7 +400,7 @@ class I6PhaseRequiredTests(unittest.TestCase):
         # Existing gate, cited not duplicated:
         # tests/test_evals.py:379 test_missing_phase_raises.
         entries = gsi.collect_skills(REPO_ROOT)
-        self.assertEqual(len(entries), 34)
+        self.assertEqual(len(entries), 36)
         for entry in entries:
             self.assertTrue(entry["phase"], msg=entry["name"])
             self.assertIn(entry["phase"], set(gsi.PHASES.values()))
@@ -471,10 +471,10 @@ class I8InstallerSkillSetTests(unittest.TestCase):
                        if e["installable"]}
         self.assertEqual(set(quick_install.SKILLS), installable)
         self.assertEqual(len(quick_install.SKILLS), counts.installable)
-        self.assertEqual(len(quick_install.SKILLS), 34)
+        self.assertEqual(len(quick_install.SKILLS), 36)
         self.assertEqual(set(quick_install.NATIVE_SKILLS),
                          set(_NATIVE_SKILL_DIRS))
-        self.assertEqual(len(quick_install.NATIVE_SKILLS), 34)
+        self.assertEqual(len(quick_install.NATIVE_SKILLS), 36)
 
     @SETTINGS
     @given(drop=st.sampled_from(sorted(set(quick_install.SKILLS))))
@@ -488,7 +488,7 @@ class I8InstallerSkillSetTests(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# I9: routing table 34 rows == index 34 (E2's text counterexample fixed)
+# I9: routing table 36 rows == index 36 (E2's text counterexample fixed)
 # ---------------------------------------------------------------------------
 
 class I9RoutingTableTests(unittest.TestCase):
@@ -511,23 +511,23 @@ class I9RoutingTableTests(unittest.TestCase):
         self.assertEqual(missing, [])
 
     @SETTINGS
-    @given(drop=st.integers(min_value=0, max_value=33))
+    @given(drop=st.integers(min_value=0, max_value=35))
     def test_i9_dropping_any_routing_row_is_detected(self, drop):
         # The row's skill is the first backticked token; rows
         # cross-reference each other in prose, so "the skill is no
         # longer mentioned anywhere" is the WRONG property (most
         # skills are mentioned by other rows too). The real property
-        # is multiset coverage: the 34 row-slots are exactly the 34
+        # is multiset coverage: the 36 row-slots are exactly the 36
         # index skills (one row per skill).
         text = self._orchestrator_text()
         rows = _routing_table_rows(text)
-        self.assertEqual(len(rows), 34)
+        self.assertEqual(len(rows), 36)
         index = json.loads((REPO_ROOT / "docs" / "skill-index.json")
                            .read_text(encoding="utf-8"))
         full = Counter(_row_skill_slot(row) for row in rows)
         self.assertEqual(full, Counter(e["name"] for e in index["skills"]))
         kept = [row for i, row in enumerate(rows) if i != drop]
-        self.assertEqual(len(kept), 33)
+        self.assertEqual(len(kept), 35)
         self.assertNotEqual(Counter(_row_skill_slot(row) for row in kept),
                             full,
                             msg="dropping row %d changed nothing" % drop)
@@ -541,7 +541,7 @@ class I10ReadmeCountsTests(unittest.TestCase):
     def test_i10_readme_counts_match_index(self):
         counts = load_index_counts()
         text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-        # Table row "| **34** | **34**（全部原生） |": total + installable,
+        # Table row "| **36** | **36**（全部原生） |": total + installable,
         # and "全部原生" means native == total and nothing vendored.
         for total, inst in (
                 (int(m.group("total")), int(m.group("installable")))
@@ -569,7 +569,7 @@ class I10ReadmeCountsTests(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertEqual(
             found[0] == (counts.total, counts.installable),
-            (total, installable) == (34, 34))
+            (total, installable) == (36, 36))
 
 
 # ---------------------------------------------------------------------------
@@ -679,14 +679,14 @@ class I14ExpectedSkillsTests(unittest.TestCase):
         # by commit f2db28b; primary evidence is C's E3 test
         # (test_e3_expected_final_skills_match_disk). This is the
         # invariant framing: the single routing-cases.json now holds
-        # all 53 cases (27 format-standard + 26 converted).
+        # all 59 cases (33 format-standard + 26 converted).
         self.assertEqual(sorted(EXPECTED_FINAL_SKILLS), _NATIVE_SKILL_DIRS)
-        self.assertEqual(len(EXPECTED_FINAL_SKILLS), 34)
+        self.assertEqual(len(EXPECTED_FINAL_SKILLS), 36)
         cases = load_routing_cases(REPO_ROOT / "evals" / "routing-cases.json")
-        self.assertEqual(len(cases), 53)
+        self.assertEqual(len(cases), 59)
         by_skill = Counter(c["expected_skill"] for c in cases)
         format_standard = {s for s, n in by_skill.items() if n >= 3}
-        self.assertEqual(len(format_standard), 9)
+        self.assertEqual(len(format_standard), 11)
         for skill in format_standard:
             self.assertEqual(
                 by_skill[skill], 4 if skill == "interview-me" else 3,
