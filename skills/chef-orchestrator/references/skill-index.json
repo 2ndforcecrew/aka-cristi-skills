@@ -65,7 +65,7 @@
       "name": "chef-orchestrator",
       "phase": "Orchestrate",
       "route_note": "",
-      "sha256": "124924f0cccf16922433558a88470f89ceb36f48285c7d00d95aa3f11f2aac8e",
+      "sha256": "d1e6d38dde3988bab39e15591ac2a77efd3f830f3497031c286488bd80ab9eaf",
       "source": "native",
       "triggers": "Use when a task spans research, creative design, programming, automation, or multiple agents, or when the user asks CHEF to own the outcome rather than teach implementation."
     },
@@ -205,7 +205,7 @@
       "name": "gsap-animation-engineering",
       "phase": "Build",
       "route_note": "GSAP motion implementation; use CSS for simple state transitions",
-      "sha256": "9c14b248bcf01a9ef13eba5ef18e8077bdc92ef56b9fd4e06f7f28350678a7c1",
+      "sha256": "c0c2d34b256fc18a444e83d396874b8ecc10bd32e398dc4f772d35868d0a4c4a",
       "source": "native",
       "triggers": "Use when creating or refining website animations, kinetic typography, scroll-driven storytelling, pinned or horizontal sections, image reveals, timelines, SVG morphing, FLIP transitions, draggable interactions, or when a web project needs GSAP-based motion rather than generic CSS fades."
     },
@@ -325,7 +325,7 @@
       "name": "st-web-design",
       "phase": "Build",
       "route_note": "unified website workflow; coordinates visual direction, optional Awwwards and GSAP, frontend implementation, quality gates, and browser verification",
-      "sha256": "82b8ecc0239deb2387b6179dd29bf9902c17d30836d5d3439e034e8a4f4424a1",
+      "sha256": "ad7e48c393eb83b6e2a61f93a956c9b9c72690d7ed64fa0a3ae66b691221736c",
       "source": "native",
       "triggers": "Use when creating, redesigning, evaluating, or significantly improving a website, landing page, portfolio, campaign site, or interactive web experience; automatically route visual direction, Awwwards-level concepts when requested, GSAP motion, frontend implementation, accessibility, performance, …"
     },
