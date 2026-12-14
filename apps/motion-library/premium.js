@@ -1445,70 +1445,70 @@ demos.push(
   id: '64', title: 'Canvas Particle Loading', category: 'loading', tag: 'LOADING / JS', source: 'Codrops / GSAP',
   desc: 'JS 炫酷 Loading 效果。',
   effect: '参考 Codrops / GSAP 形态，原创实现。',
-  preview: `<div class="stage ld ld-cool" data-motion="coolload"><canvas class="ld-canvas" width="400" height="260"></canvas><span>CANVAS PARTICLE LOADING</span></div>`,
+  preview: `<div class="stage ld ld-cool" data-motion="coolload" data-mode=\"particle"><canvas class="ld-canvas" width="400" height="260"></canvas><span>CANVAS PARTICLE LOADING</span></div>`,
   code: '// Canvas/JS loading prototype.'
 },
 {
   id: '65', title: 'WebGL Shader Loading', category: 'loading', tag: 'LOADING / JS', source: 'Codrops / GSAP',
   desc: 'JS 炫酷 Loading 效果。',
   effect: '参考 Codrops / GSAP 形态，原创实现。',
-  preview: `<div class="stage ld ld-cool" data-motion="coolload"><canvas class="ld-canvas" width="400" height="260"></canvas><span>WEBGL SHADER LOADING</span></div>`,
+  preview: `<div class="stage ld ld-cool" data-motion="coolload" data-mode=\"shader"><canvas class="ld-canvas" width="400" height="260"></canvas><span>WEBGL SHADER LOADING</span></div>`,
   code: '// Canvas/JS loading prototype.'
 },
 {
   id: '66', title: 'GSAP Timeline Loading', category: 'loading', tag: 'LOADING / JS', source: 'Codrops / GSAP',
   desc: 'JS 炫酷 Loading 效果。',
   effect: '参考 Codrops / GSAP 形态，原创实现。',
-  preview: `<div class="stage ld ld-cool" data-motion="coolload"><canvas class="ld-canvas" width="400" height="260"></canvas><span>GSAP TIMELINE LOADING</span></div>`,
+  preview: `<div class="stage ld ld-cool" data-motion="coolload" data-mode=\"timeline"><canvas class="ld-canvas" width="400" height="260"></canvas><span>GSAP TIMELINE LOADING</span></div>`,
   code: '// Canvas/JS loading prototype.'
 },
 {
   id: '67', title: 'SVG Path Morph Loading', category: 'loading', tag: 'LOADING / JS', source: 'Codrops / GSAP',
   desc: 'JS 炫酷 Loading 效果。',
   effect: '参考 Codrops / GSAP 形态，原创实现。',
-  preview: `<div class="stage ld ld-cool" data-motion="coolload"><canvas class="ld-canvas" width="400" height="260"></canvas><span>SVG PATH MORPH LOADING</span></div>`,
+  preview: `<div class="stage ld ld-cool" data-motion="coolload" data-mode=\"morph"><canvas class="ld-canvas" width="400" height="260"></canvas><span>SVG PATH MORPH LOADING</span></div>`,
   code: '// Canvas/JS loading prototype.'
 },
 {
   id: '68', title: 'Three.js Orbit Loading', category: 'loading', tag: 'LOADING / JS', source: 'Codrops / GSAP',
   desc: 'JS 炫酷 Loading 效果。',
   effect: '参考 Codrops / GSAP 形态，原创实现。',
-  preview: `<div class="stage ld ld-cool" data-motion="coolload"><canvas class="ld-canvas" width="400" height="260"></canvas><span>THREE.JS ORBIT LOADING</span></div>`,
+  preview: `<div class="stage ld ld-cool" data-motion="coolload" data-mode=\"orbit"><canvas class="ld-canvas" width="400" height="260"></canvas><span>THREE.JS ORBIT LOADING</span></div>`,
   code: '// Canvas/JS loading prototype.'
 },
 {
   id: '69', title: 'Matrix Rain Loading', category: 'loading', tag: 'LOADING / JS', source: 'Codrops / GSAP',
   desc: 'JS 炫酷 Loading 效果。',
   effect: '参考 Codrops / GSAP 形态，原创实现。',
-  preview: `<div class="stage ld ld-cool" data-motion="coolload"><canvas class="ld-canvas" width="400" height="260"></canvas><span>MATRIX RAIN LOADING</span></div>`,
+  preview: `<div class="stage ld ld-cool" data-motion="coolload" data-mode=\"matrix"><canvas class="ld-canvas" width="400" height="260"></canvas><span>MATRIX RAIN LOADING</span></div>`,
   code: '// Canvas/JS loading prototype.'
 },
 {
   id: '70', title: 'Audio Wave Loading', category: 'loading', tag: 'LOADING / JS', source: 'Codrops / GSAP',
   desc: 'JS 炫酷 Loading 效果。',
   effect: '参考 Codrops / GSAP 形态，原创实现。',
-  preview: `<div class="stage ld ld-cool" data-motion="coolload"><canvas class="ld-canvas" width="400" height="260"></canvas><span>AUDIO WAVE LOADING</span></div>`,
+  preview: `<div class="stage ld ld-cool" data-motion="coolload" data-mode=\"wave"><canvas class="ld-canvas" width="400" height="260"></canvas><span>AUDIO WAVE LOADING</span></div>`,
   code: '// Canvas/JS loading prototype.'
 },
 {
   id: '71', title: 'DNA Helix Loading', category: 'loading', tag: 'LOADING / JS', source: 'Codrops / GSAP',
   desc: 'JS 炫酷 Loading 效果。',
   effect: '参考 Codrops / GSAP 形态，原创实现。',
-  preview: `<div class="stage ld ld-cool" data-motion="coolload"><canvas class="ld-canvas" width="400" height="260"></canvas><span>DNA HELIX LOADING</span></div>`,
+  preview: `<div class="stage ld ld-cool" data-motion="coolload" data-mode=\"dna"><canvas class="ld-canvas" width="400" height="260"></canvas><span>DNA HELIX LOADING</span></div>`,
   code: '// Canvas/JS loading prototype.'
 },
 {
   id: '72', title: 'Orbit Rings Loading', category: 'loading', tag: 'LOADING / JS', source: 'Codrops / GSAP',
   desc: 'JS 炫酷 Loading 效果。',
   effect: '参考 Codrops / GSAP 形态，原创实现。',
-  preview: `<div class="stage ld ld-cool" data-motion="coolload"><canvas class="ld-canvas" width="400" height="260"></canvas><span>ORBIT RINGS LOADING</span></div>`,
+  preview: `<div class="stage ld ld-cool" data-motion="coolload" data-mode=\"rings"><canvas class="ld-canvas" width="400" height="260"></canvas><span>ORBIT RINGS LOADING</span></div>`,
   code: '// Canvas/JS loading prototype.'
 },
 {
   id: '73', title: 'Liquid Blob Loading', category: 'loading', tag: 'LOADING / JS', source: 'Codrops / GSAP',
   desc: 'JS 炫酷 Loading 效果。',
   effect: '参考 Codrops / GSAP 形态，原创实现。',
-  preview: `<div class="stage ld ld-cool" data-motion="coolload"><canvas class="ld-canvas" width="400" height="260"></canvas><span>LIQUID BLOB LOADING</span></div>`,
+  preview: `<div class="stage ld ld-cool" data-motion="coolload" data-mode=\"blob"><canvas class="ld-canvas" width="400" height="260"></canvas><span>LIQUID BLOB LOADING</span></div>`,
   code: '// Canvas/JS loading prototype.'
 }
 );
@@ -1516,9 +1516,16 @@ demos.push(
 Object.assign(inits, {
 coolload(el){
   const c=el.querySelector('canvas'); if(!c) return;
-  const x=c.getContext('2d'); let t=0,raf;
-  const draw=()=>{t+=0.03;x.fillStyle='#060608';x.fillRect(0,0,400,260);
-    for(let i=0;i<70;i++){const a=t+i*0.35,r=30+70*Math.sin(t+i*0.2);x.fillStyle=i%5?'#fafaf8':'#c8102e';x.beginPath();x.arc(200+Math.cos(a)*r*1.4,130+Math.sin(a)*r*0.55,2.5,0,7);x.fill();}
+  const x=c.getContext('2d'), mode=el.dataset.mode||'particle'; let t=0,raf;
+  const draw=()=>{t+=0.04;x.fillStyle='#060608';x.fillRect(0,0,400,260);
+    if(mode==='matrix'){x.fillStyle='#7CFC9A';x.font='16px monospace';for(let i=0;i<24;i++){x.fillText(String.fromCharCode(0x30A0+((i*7+Math.floor(t*10))%40)),i*17,((t*90+i*47)%300));}}
+    else if(mode==='wave'){for(let i=0;i<28;i++){const h=30+70*Math.abs(Math.sin(t+i*0.5));x.fillStyle=i%4?'#fafaf8':'#c8102e';x.fillRect(40+i*12,130-h/2,7,h);}}
+    else if(mode==='dna'){for(let i=0;i<40;i++){const y=20+i*6,a=t+i*0.35;x.fillStyle='#fafaf8';x.beginPath();x.arc(200+Math.cos(a)*70,y,4,0,7);x.fill();x.fillStyle='#c8102e';x.beginPath();x.arc(200-Math.cos(a)*70,y,4,0,7);x.fill();}}
+    else if(mode==='rings'||mode==='orbit'){for(let r=0;r<4;r++){x.strokeStyle=r?'#fafaf8':'#c8102e';x.beginPath();x.ellipse(200,130,50+r*28,22+r*13,t*(r%2?-.4:.4),0,7);x.stroke();}}
+    else if(mode==='blob'||mode==='morph'){x.fillStyle='#c8102e';x.beginPath();for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,r=72+22*Math.sin(a*3+t*2);const px=200+Math.cos(a)*r,py=130+Math.sin(a)*r*0.75;i?x.lineTo(px,py):x.moveTo(px,py);}x.fill();}
+    else if(mode==='shader'){for(let i=0;i<400;i+=8)for(let j=0;j<260;j+=8){const v=Math.sin(i*0.03+t)*Math.cos(j*0.03-t);x.fillStyle=v>0.4?'#c8102e':v>0?'#3355aa':'#111';x.fillRect(i,j,8,8);}}
+    else if(mode==='timeline'){x.fillStyle='#333';x.fillRect(40,124,320,8);x.fillStyle='#c8102e';x.fillRect(40,124,320*((t*0.25)%1),8);x.fillStyle='#fafaf8';x.font='bold 28px sans-serif';x.fillText(Math.floor(((t*0.25)%1)*100)+'%',175,100);}
+    else{for(let i=0;i<70;i++){const a=t+i*0.35,r=30+70*Math.sin(t+i*0.2);x.fillStyle=i%5?'#fafaf8':'#c8102e';x.beginPath();x.arc(200+Math.cos(a)*r*1.4,130+Math.sin(a)*r*0.55,2.5,0,7);x.fill();}}
     raf=requestAnimationFrame(draw);};
   draw(); return ()=>cancelAnimationFrame(raf);
 },
