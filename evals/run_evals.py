@@ -44,7 +44,7 @@ Literal-title gate (docs/skill-format.md, 2026-11-26):
 
 Frontmatter "Use when": the description MUST carry trigger
 language ("Use when ..."), per the repo standard in
-docs/skill-format.md. All nine format-standard skills do. A missing
+docs/skill-format.md. All eleven format-standard skills do. A missing
 "Use when" in the description is reported as a soft recommendation,
 not a hard failure: the hard gate is name present and well-formed +
 description non-empty. (Adopting the convention repo-wide was
