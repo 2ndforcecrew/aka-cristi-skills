@@ -224,7 +224,7 @@ function renderPagination(pages, total) {
 
 function showSample(id) {
   const d = demos.find(x => x.id === id);
-  $('#detailContent').innerHTML = '<div class="kicker">样品 / SAMPLE</div><h2>' + d.title + '</h2><div class="demo-preview sample-full">' + d.preview + '</div><p>实际调用该动效的样品预览，全屏响应式。</p>';
+  $('#detailContent').innerHTML = '<div class="kicker">样品 / SAMPLE</div><h2>' + d.title + '</h2><div class="demo-preview sample-full">' + d.preview + '</div>' + (d.tag && d.category==='loading' ? '<img src="https://images.unsplash.com/photo-1555215695-3004980ad54e?w=1600" style="width:100%;margin-top:16px;border-radius:16px" alt="sample">' : '') + '<p>实际调用该动效的样品预览，全屏响应式。</p>';
   $('#detailDialog').showModal();
   if (window.initMotionDemos) window.initMotionDemos($('#detailContent'));
 }
