@@ -2,7 +2,7 @@
 
 No LLM, no network, stdlib only. Three check families:
 
-1. Structure: the nine format-standard skills under skills/ must carry
+1. Structure: the eleven format-standard skills under skills/ must carry
    frontmatter (name + non-empty description) and one section per
    concept in SECTION_CONCEPTS. Headings must match the standard
    literal titles in docs/skill-format.md — the evals enforce the
