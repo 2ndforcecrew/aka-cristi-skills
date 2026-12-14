@@ -338,3 +338,33 @@ Use current official documentation when API details are uncertain or have change
 5. Register plugins explicitly in module/bundler projects.
 6. Verify in a real browser and report evidence honestly.
 7. Prefer a few excellent, meaningful sequences over a page full of generic effects.
+
+
+## Common Rationalizations
+
+| Rationalization | Rebuttal |
+| --- | --- |
+| "A fade-up on every section is good enough." | Motion must follow content hierarchy and narrative purpose; repeated generic reveals are not a motion system. |
+| "It works on desktop, so the animation is finished." | Responsive behavior, touch input, reduced motion, focus, cleanup, and real-browser behavior are part of the implementation. |
+| "The code looks correct, so the timing is verified." | Timing and scroll behavior require runtime observation; code inspection cannot prove motion quality. |
+| "Install another animation library to make it smoother." | Measure the actual issue first. Additional libraries increase integration and maintenance cost. |
+
+## Red Flags
+
+- Essential content is hidden until JavaScript or an animation completes.
+- ScrollTrigger pins create stuck scrolling, jumps, large blank gaps, or mobile overflow.
+- React route changes leave duplicate timelines, listeners, or ScrollTriggers behind.
+- Reduced-motion preferences are ignored or only shorten an otherwise intense animation.
+- A drag, hover, or wheel interaction has no keyboard/touch alternative.
+- Motion is claimed to be tested without a real-browser observation or recording.
+
+## Verification
+
+- [ ] Plugin imports and registrations match the project's installed GSAP version.
+- [ ] Timelines and ScrollTriggers behave correctly at the start, middle, and end of the page.
+- [ ] Reduced-motion mode leaves all content visible and usable.
+- [ ] Responsive and touch behavior is verified at the required viewports.
+- [ ] Component unmount and route changes clean up animations and listeners.
+- [ ] Browser console is free of GSAP warnings and runtime errors.
+- [ ] Build, typecheck, lint, and relevant tests pass where provided.
+- [ ] Motion timing is verified with an actual browser interaction or recording; unrun checks are marked NOT_RUN.
