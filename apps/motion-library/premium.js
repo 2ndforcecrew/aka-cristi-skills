@@ -1469,48 +1469,6 @@ demos.push(
   preview: `<div class="stage ld ld-cool" data-motion="coolload" data-mode=\"morph"><canvas class="ld-canvas" width="400" height="260"></canvas><span>SVG PATH MORPH LOADING</span></div>`,
   code: '// Canvas/JS loading prototype.'
 },
-{
-  id: '68', title: 'Three.js Orbit Loading', category: 'loading', tag: 'LOADING / JS', source: 'Codrops / GSAP',
-  desc: 'JS 炫酷 Loading 效果。',
-  effect: '参考 Codrops / GSAP 形态，原创实现。',
-  preview: `<div class="stage ld ld-cool" data-motion="coolload" data-mode=\"orbit"><canvas class="ld-canvas" width="400" height="260"></canvas><span>THREE.JS ORBIT LOADING</span></div>`,
-  code: '// Canvas/JS loading prototype.'
-},
-{
-  id: '69', title: 'Matrix Rain Loading', category: 'loading', tag: 'LOADING / JS', source: 'Codrops / GSAP',
-  desc: 'JS 炫酷 Loading 效果。',
-  effect: '参考 Codrops / GSAP 形态，原创实现。',
-  preview: `<div class="stage ld ld-cool" data-motion="coolload" data-mode=\"matrix"><canvas class="ld-canvas" width="400" height="260"></canvas><span>MATRIX RAIN LOADING</span></div>`,
-  code: '// Canvas/JS loading prototype.'
-},
-{
-  id: '70', title: 'Audio Wave Loading', category: 'loading', tag: 'LOADING / JS', source: 'Codrops / GSAP',
-  desc: 'JS 炫酷 Loading 效果。',
-  effect: '参考 Codrops / GSAP 形态，原创实现。',
-  preview: `<div class="stage ld ld-cool" data-motion="coolload" data-mode=\"wave"><canvas class="ld-canvas" width="400" height="260"></canvas><span>AUDIO WAVE LOADING</span></div>`,
-  code: '// Canvas/JS loading prototype.'
-},
-{
-  id: '71', title: 'DNA Helix Loading', category: 'loading', tag: 'LOADING / JS', source: 'Codrops / GSAP',
-  desc: 'JS 炫酷 Loading 效果。',
-  effect: '参考 Codrops / GSAP 形态，原创实现。',
-  preview: `<div class="stage ld ld-cool" data-motion="coolload" data-mode=\"dna"><canvas class="ld-canvas" width="400" height="260"></canvas><span>DNA HELIX LOADING</span></div>`,
-  code: '// Canvas/JS loading prototype.'
-},
-{
-  id: '72', title: 'Orbit Rings Loading', category: 'loading', tag: 'LOADING / JS', source: 'Codrops / GSAP',
-  desc: 'JS 炫酷 Loading 效果。',
-  effect: '参考 Codrops / GSAP 形态，原创实现。',
-  preview: `<div class="stage ld ld-cool" data-motion="coolload" data-mode=\"rings"><canvas class="ld-canvas" width="400" height="260"></canvas><span>ORBIT RINGS LOADING</span></div>`,
-  code: '// Canvas/JS loading prototype.'
-},
-{
-  id: '73', title: 'Liquid Blob Loading', category: 'loading', tag: 'LOADING / JS', source: 'Codrops / GSAP',
-  desc: 'JS 炫酷 Loading 效果。',
-  effect: '参考 Codrops / GSAP 形态，原创实现。',
-  preview: `<div class="stage ld ld-cool" data-motion="coolload" data-mode=\"blob"><canvas class="ld-canvas" width="400" height="260"></canvas><span>LIQUID BLOB LOADING</span></div>`,
-  code: '// Canvas/JS loading prototype.'
-}
 );
 
 Object.assign(inits, {
@@ -2037,11 +1995,6 @@ updateCounts();
 renderDemos();
 
 demos.push(
-{id:'74',title:'Gravity Balls Loading',category:'loading',tag:'LOADING / CREATIVE',source:'Motion Archive',sourceUrl:'https://cristi.kz.ci/',desc:'Gravity Balls Loading actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="balls"><canvas width="400" height="260"></canvas><span class="stage-label">Gravity Balls Loading</span></div>`,code:'// Gravity Balls Loading'},
-{id:'75',title:'Neon Trail Loading',category:'loading',tag:'LOADING / CREATIVE',source:'Motion Archive',sourceUrl:'https://cristi.kz.ci/',desc:'Neon Trail Loading actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="trail"><canvas width="400" height="260"></canvas><span class="stage-label">Neon Trail Loading</span></div>`,code:'// Neon Trail Loading'},
-{id:'76',title:'Kaleidoscope Loading',category:'loading',tag:'LOADING / CREATIVE',source:'Motion Archive',sourceUrl:'https://cristi.kz.ci/',desc:'Kaleidoscope Loading actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="kaleido"><canvas width="400" height="260"></canvas><span class="stage-label">Kaleidoscope Loading</span></div>`,code:'// Kaleidoscope Loading'},
-{id:'77',title:'Pendulum Wave Loading',category:'loading',tag:'LOADING / CREATIVE',source:'Motion Archive',sourceUrl:'https://cristi.kz.ci/',desc:'Pendulum Wave Loading actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="pendulum"><canvas width="400" height="260"></canvas><span class="stage-label">Pendulum Wave Loading</span></div>`,code:'// Pendulum Wave Loading'},
-{id:'78',title:'Glitch Slice Loading',category:'loading',tag:'LOADING / CREATIVE',source:'Motion Archive',sourceUrl:'https://cristi.kz.ci/',desc:'Glitch Slice Loading actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="glitch"><canvas width="400" height="260"></canvas><span class="stage-label">Glitch Slice Loading</span></div>`,code:'// Glitch Slice Loading'},
 {id:'79',title:'Tilt 3D Carousel',category:'carousel',tag:'CAROUSEL / CREATIVE',source:'Motion Archive',sourceUrl:'https://cristi.kz.ci/',desc:'Tilt 3D Carousel actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="tilt"><canvas width="400" height="260"></canvas><span class="stage-label">Tilt 3D Carousel</span></div>`,code:'// Tilt 3D Carousel'},
 {id:'80',title:'Orbit Carousel',category:'carousel',tag:'CAROUSEL / CREATIVE',source:'Motion Archive',sourceUrl:'https://cristi.kz.ci/',desc:'Orbit Carousel actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="orbitc"><canvas width="400" height="260"></canvas><span class="stage-label">Orbit Carousel</span></div>`,code:'// Orbit Carousel'},
 {id:'81',title:'Stack Cards Carousel',category:'carousel',tag:'CAROUSEL / CREATIVE',source:'Motion Archive',sourceUrl:'https://cristi.kz.ci/',desc:'Stack Cards Carousel actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="stack"><canvas width="400" height="260"></canvas><span class="stage-label">Stack Cards Carousel</span></div>`,code:'// Stack Cards Carousel'},
