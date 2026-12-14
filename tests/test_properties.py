@@ -105,7 +105,7 @@ class IndexCounts:
             (Path(path) if path else REPO_ROOT / "docs" / "skill-index.json")
             .read_text(encoding="utf-8"))
         counts = index["counts"]
-        # The index no longer carries a "vendor" key (all 34 skills are
+        # The index no longer carries a "vendor" key (all 36 skills are
         # native since PR #126); default it to 0.
         return cls(len(index["skills"]), counts["native"],
                    counts.get("vendor", 0),
@@ -570,10 +570,10 @@ def check_evals_readme_routing_row(text, total_cases,
 
 class E3ExpectedSkillsTests(unittest.TestCase):
     """E3 (text audit section 6-3): EXPECTED_FINAL_SKILLS == native
-    skill dirs (34); routing cases: 9 format-standard skills carry 3
-    each (27), 25 converted skills carry 1 each, interview-me carries
-    a 4th (its converted case) -- 53 total; test_evals.py docstring
-    says 34 skills."""
+    skill dirs (36); routing cases: 11 format-standard skills carry 3
+    each (33), 25 converted skills carry 1 each, interview-me carries
+    a 4th (its converted case) -- 59 total; test_evals.py docstring
+    says 36 skills."""
 
     def test_e3_expected_final_skills_match_disk(self):
         self.assertEqual(sorted(EXPECTED_FINAL_SKILLS),
@@ -592,7 +592,7 @@ class E3ExpectedSkillsTests(unittest.TestCase):
                 self.assertEqual(by_skill[skill], 1, skill)
         doc = (REPO_ROOT / "tests" / "test_evals.py").read_text(
             encoding="utf-8")
-        # Module docstring (before the first import) must say 34 skills.
+        # Module docstring (before the first import) must say 36 skills.
         docstring = doc.split('"""')[1]
         for claim in re.findall(r"(\d+)\s+skills", docstring):
             self.assertEqual(int(claim), len(EXPECTED_FINAL_SKILLS))
