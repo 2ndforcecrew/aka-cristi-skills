@@ -3,7 +3,7 @@
 Status table (the verdict for each invariant; "?" is a real verdict,
 not a placeholder -- see the notes):
 
-    I1  ✓  index holds 34 skills (34 native)
+    I1  ✓  index holds 36 skills (36 native)
     I2  ✓  count equations (Z3 proof in tests/test_invariants_z3.py)
     I3  ✓  index rendering is deterministic; --check is the CI guard
     I4  ✓  sha256 anchors; Z3 N/A (hashes are outside SMT scope) --
@@ -14,7 +14,7 @@ not a placeholder -- see the notes):
     I6  ✓  missing phase raises (property + test_evals.py:379)
     I7  ✓  frontmatter name classifier == NAME_RE
     I8  ✓  quick_install.SKILLS == index installable set
-    I9  ✓  routing table 34 rows == index 34 (text E2 fixed f2db28b)
+    I9  ✓  routing table 36 rows == index 36 (text E2 fixed f2db28b)
     I10 ✓  README counts == index (Z3 proof in test_invariants_z3.py)
     I11 ✓  plugin.json counts == index (E5 fixed f2db28b; Z3 proof)
     I12 ✓  TRAINING numbers 01..N (E4 fixed f2db28b; Z3 proof)
@@ -51,12 +51,12 @@ not a placeholder -- see the notes):
             or upstream names the authority for the phase taxonomy.
 
 I14 note (closed -- E3 fixed f2db28b, see below): the routing-case
-DATA is correct (27 format-standard cases, 3 per skill; 26 converted;
-53 combined), and the two prose claims that used to state the pre-fix
+DATA is correct (33 format-standard cases, 3 per skill; 26 converted;
+59 combined), and the two prose claims that used to state the pre-fix
 numbers were fixed by the same commit:
-  - README.md:328 now reads "路由 53 条（格式标准 27 + 转换 26）"
-  - evals/README.md:11 now reads "53 intent → expected-skill cases,
-    3 per format-standard skill (27) plus 1 per converted skill (26)"
+  - README.md now reads "路由 59 条（格式标准 33 + 转换 26）"
+  - evals/README.md now reads "59 intent → expected-skill cases,
+    3 per format-standard skill (33) plus 1 per converted skill (26)"
 No test here asserts on those lines: they are prose, and the I14
 tests below assert the data files only. The data and the prose now
 agree.
@@ -323,7 +323,7 @@ class I4ShaAnchorsTests(unittest.TestCase):
 
     def test_gitattributes_forces_lf_for_markdown(self):
         # I4 anchors are computed over LF text; without this rule a
-        # Windows checkout converts LF -> CRLF and all 34 hashes fail.
+        # Windows checkout converts LF -> CRLF and all 36 hashes fail.
         attrs = (REPO_ROOT / ".gitattributes").read_text(encoding="utf-8")
         self.assertIn("*.md text eol=lf", attrs)
 
