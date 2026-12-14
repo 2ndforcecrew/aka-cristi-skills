@@ -489,7 +489,7 @@ Factory 负责工程、稳定性、代码与测试；Studio 负责视觉语言�
 一键安装（`quick_install --apply`；`full_setup --apply` 的 Codex 分支同样）装完文件后默认自动运行运行时验证，真实调用 Codex 模型（约 2–15 分钟，消耗少量额度），不需要你手动运行验证命令：
 
 - **全局规则**：Codex 在真实回合中逐字复述全局 `AGENTS.md` 里的 3 句话，且轨迹里没有任何工具／读文件事件；
-- **34 个 skill**：36 个 skill 文件齐全，并抽查其中 5 个（`visual-design`、`verified-change-loop`、`chef-orchestrator`、`test-driven-development`、`security-and-hardening`）能被 Codex 列出，其中 1 个（`verified-change-loop`）实际调起来做微型任务并回显随机 nonce；
+- **36 个 skill**：36 个 skill 文件齐全，并抽查其中 5 个（`visual-design`、`verified-change-loop`、`chef-orchestrator`、`test-driven-development`、`security-and-hardening`）能被 Codex 列出，其中 1 个（`verified-change-loop`）实际调起来做微型任务并回显随机 nonce；
 - **4 个角色**：Codex 真实派活给 `aka_research` / `aka_coding` / `aka_qa` / `aka_automation` 四个子 agent，rollout 里有 4 个子 thread、parent 精确匹配根 thread。
 
 看到 `runtime_status: PASS` 即表示 Codex 已能读到规则、skill 和角色。`FILES_VERIFIED` 只代表文件装好，不代表真能用。
