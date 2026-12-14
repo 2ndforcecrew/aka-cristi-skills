@@ -685,3 +685,15 @@ dialog .demo-preview{aspect-ratio:16/10}
 .nc-drawer .nc-side{width:100%}
 .nc-loadbar{display:block;width:220px;height:6px;background:#333;margin:18px auto 0}.nc-loadbar i{display:block;height:100%;background:#c8102e;animation:ncBar 2.2s ease-in-out infinite}
 .sample-full{min-height:70vh}.sample-full .stage{min-height:70vh}
+
+.ld{min-height:260px;display:grid;place-items:center;font-size:16px;position:relative;overflow:hidden}
+.ld-ink{background:#fafaf8;color:#0a0a0a;font-size:40px;font-weight:900}.ld-ink i{position:absolute;inset:0;background:#0a0a0a;transform-origin:left;animation:ldInk 2.4s ease-in-out infinite alternate}@keyframes ldInk{from{transform:scaleX(0)}to{transform:scaleX(.55)}}
+.ld-bar{background:#fafaf8;color:#0a0a0a;gap:16px}.ld-bar div{width:70%;height:8px;background:#ddd}.ld-bar i{display:block;height:100%;background:#c8102e;animation:ncBar 2s linear infinite}
+.ld-pct{background:#0a0a0a;color:#fafaf8}.ld-pct b{font-size:84px}
+.ld-logo{background:#fafaf8;color:#0a0a0a}.ld-logo b{font-size:56px}.ld-logo b span{color:#c8102e}.ld-logo i{width:180px;height:4px;background:#c8102e;animation:ncBar 2s linear infinite}
+.ld-skel{background:#fafaf8;gap:14px;align-content:center}.ld-skel i{width:70%;height:28px;background:linear-gradient(90deg,#e5e5e5,#f5f5f5,#e5e5e5);background-size:200% 100%;animation:ldShim 1.4s linear infinite}@keyframes ldShim{to{background-position:-200% 0}}
+.ld-dots{background:#fafaf8;display:flex;gap:12px}.ld-dots i{width:22px;height:22px;border-radius:50%;background:#c8102e;animation:ldBounce .8s ease-in-out infinite alternate}.ld-dots i:nth-child(2){animation-delay:.15s}.ld-dots i:nth-child(3){animation-delay:.3s}@keyframes ldBounce{to{transform:translateY(-18px)}}
+.ld-ring{background:#fafaf8}.ld-ring i{width:90px;height:90px;border-radius:50%;border:10px solid #ddd;border-top-color:#c8102e;animation:ldSpin 1s linear infinite}@keyframes ldSpin{to{transform:rotate(360deg)}}
+.ld-curtain{background:#fafaf8;color:#0a0a0a;font-size:36px;font-weight:900}.ld-curtain i{position:absolute;top:0;bottom:0;width:50%;background:#0a0a0a;animation:ldCurt 2.6s ease-in-out infinite alternate}.ld-curtain .l{left:0}.ld-curtain .r{right:0}@keyframes ldCurt{to{width:12%}}
+.ld-type{background:#0a0a0a;color:#7CFC9A;font-family:monospace;font-size:32px}
+.ld-globe{background:#0d1b3a;color:#fafaf8}.ld-globe i{font-size:110px;font-style:normal;animation:ldSpin 5s linear infinite}

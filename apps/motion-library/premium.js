@@ -1389,70 +1389,70 @@ demos.push(
   id: '54', title: 'Ink Wipe Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
   desc: '网页 Loading 效果，统一黑红。',
   effect: '参考来源形态，原创实现。',
-  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">INK WIPE LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  preview: `<div class="stage ld ld-ink"><span>AKA.CRISTI</span><i></i></div>`,
   code: '// Loading prototype.'
 },
 {
   id: '55', title: 'Progress Bar Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
   desc: '网页 Loading 效果，统一黑红。',
   effect: '参考来源形态，原创实现。',
-  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">PROGRESS BAR LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  preview: `<div class="stage ld ld-bar"><span>LOADING</span><div><i></i></div></div>`,
   code: '// Loading prototype.'
 },
 {
   id: '56', title: 'Percentage Counter Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
   desc: '网页 Loading 效果，统一黑红。',
   effect: '参考来源形态，原创实现。',
-  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">PERCENTAGE COUNTER LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  preview: `<div class="stage ld ld-pct"><b>68%</b><span>LOADING</span></div>`,
   code: '// Loading prototype.'
 },
 {
   id: '57', title: 'Logo Draw Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
   desc: '网页 Loading 效果，统一黑红。',
   effect: '参考来源形态，原创实现。',
-  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">LOGO DRAW LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  preview: `<div class="stage ld ld-logo"><b>AKA<span>.</span></b><i></i></div>`,
   code: '// Loading prototype.'
 },
 {
   id: '58', title: 'Skeleton Shimmer Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
   desc: '网页 Loading 效果，统一黑红。',
   effect: '参考来源形态，原创实现。',
-  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">SKELETON SHIMMER LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  preview: `<div class="stage ld ld-skel"><i></i><i></i><i></i></div>`,
   code: '// Loading prototype.'
 },
 {
   id: '59', title: 'Dot Pulse Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
   desc: '网页 Loading 效果，统一黑红。',
   effect: '参考来源形态，原创实现。',
-  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">DOT PULSE LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  preview: `<div class="stage ld ld-dots"><i></i><i></i><i></i></div>`,
   code: '// Loading prototype.'
 },
 {
   id: '60', title: 'Ring Spinner Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
   desc: '网页 Loading 效果，统一黑红。',
   effect: '参考来源形态，原创实现。',
-  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">RING SPINNER LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  preview: `<div class="stage ld ld-ring"><i></i></div>`,
   code: '// Loading prototype.'
 },
 {
   id: '61', title: 'Curtain Reveal Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
   desc: '网页 Loading 效果，统一黑红。',
   effect: '参考来源形态，原创实现。',
-  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">CURTAIN REVEAL LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  preview: `<div class="stage ld ld-curtain"><i class="l"></i><i class="r"></i><span>ENTER</span></div>`,
   code: '// Loading prototype.'
 },
 {
   id: '62', title: 'Typewriter Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
   desc: '网页 Loading 效果，统一黑红。',
   effect: '参考来源形态，原创实现。',
-  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">TYPEWRITER LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  preview: `<div class="stage ld ld-type"><span>Loading...</span></div>`,
   code: '// Loading prototype.'
 },
 {
   id: '63', title: 'Globe Spin Loading', category: 'loading', tag: 'LOADING', source: 'Awwwards / Hover States',
   desc: '网页 Loading 效果，统一黑红。',
   effect: '参考来源形态，原创实现。',
-  preview: `<div class="stage nc-stage nc-full" data-motion="carx"><div class="nc-slide on">GLOBE SPIN LOADING<br><span class="nc-loadbar"><i></i></span></div></div>`,
+  preview: `<div class="stage ld ld-globe"><i>◎</i></div>`,
   code: '// Loading prototype.'
 }
 );
