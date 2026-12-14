@@ -2050,3 +2050,7 @@ demos.push(
 );
 updateCounts();
 renderDemos();
+demos.push(
+...['Giant Serif Fullscreen Nav','Concentric Rings Nav','Rotary Dial Nav','Sticker Badge Nav','Two Column Grid Nav','Ruled List Project Nav','Bento Fullscreen Nav','Blur Panel Nav','Left Rail Nav','Pill Shrink Nav'].map((t,i)=>({id:String(84+i),title:t,category:'nav',tag:'NAV / FULLSCREEN',source:'Navbar Gallery',sourceUrl:'https://www.navbar.gallery/type/full-screen',desc:t+' actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="nav${i}"><canvas width="400" height="260"></canvas><span class="stage-label">${t}</span></div>`,code:'// '+t}))
+);
+updateCounts(); renderDemos();
