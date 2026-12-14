@@ -5,13 +5,13 @@ description: Coordinates the complete ST Web Design workflow for high-quality co
 
 # ST Web Design
 
-## Mission
+## Overview
 
 ST Web Design is the unified entry point for website creation and improvement in AKA.CRISTI Skills. It coordinates specialist Skills; it does not replace them and does not duplicate their detailed implementation instructions.
 
 The objective is not merely a functioning page. Deliver a distinctive, content-led, commercially credible website with excellent visual hierarchy, authentic imagery, purposeful motion, responsive behavior, robust engineering, accessibility, and independently verified browser results.
 
-## Automatic activation
+## When to Use
 
 Activate ST Web Design when the user asks to:
 - Create, build, redesign, refresh, upgrade, or professionally improve a website.
@@ -22,7 +22,7 @@ Activate ST Web Design when the user asks to:
 
 Do not activate for isolated backend/API work, a single non-visual code fix, or a request that only needs a small CSS state change. Route those to the relevant engineering Skill.
 
-## Orchestration contract
+## Process
 
 ST Web Design owns sequence, handoffs, shared decisions, and final acceptance. Load specialist Skills progressively and only when their work is needed. Do not load every specialist file at once.
 
