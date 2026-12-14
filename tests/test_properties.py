@@ -394,7 +394,7 @@ _NATIVE_SKILL_DIRS = sorted(
 
 
 def _module_refs_in_skill_docs():
-    """{skill: [referenced tools.<mod>]} for all 34 native SKILL.md."""
+    """{skill: [referenced tools.<mod>]} for all 36 native SKILL.md."""
     refs = {}
     for name in _NATIVE_SKILL_DIRS:
         text = (REPO_ROOT / "skills" / name / "SKILL.md").read_text(
@@ -449,8 +449,8 @@ class E1SkillEventsReferenceTests(unittest.TestCase):
 
 class E2OrchestratorCountsTests(unittest.TestCase):
     """E2 (text audit section 6-2): orchestrator SKILL.md numbers must
-    match the index (34 total / 34 native / 0 vendored / 34 installable)
-    and the routing table must have 34 rows."""
+    match the index (36 total / 36 native / 0 vendored / 36 installable)
+    and the routing table must have 36 rows."""
 
     def _orchestrator_text(self):
         return (REPO_ROOT / "skills" / "chef-orchestrator" / "SKILL.md"
@@ -491,7 +491,7 @@ class E2OrchestratorCountsTests(unittest.TestCase):
                                                        vendor):
         counts = load_index_counts()
         text = ("The routing table covers all %d capabilities "
-                "(%d native + %d vendored), 34 installable."
+                "(%d native + %d vendored), 36 installable."
                 % (total, native, vendor))
         flagged = bool(check_capabilities_claims(text, counts))
         self.assertEqual(flagged,
@@ -502,9 +502,9 @@ class E2OrchestratorCountsTests(unittest.TestCase):
 
 # --- E3 prose-row comparators: README evals row + evals/README routing row
 # The data file is the oracle: routing-cases.json (single file since
-# PR #126 merged the vendored cases in). The 9 format-standard skills
-# carry 3 cases each (27); the 25 converted skills carry 1 each plus
-# interview-me's converted case (26); 53 total. The two prose rows
+# PR #126 merged the vendored cases in). The 11 format-standard skills
+# carry 3 cases each (33); the 25 converted skills carry 1 each plus
+# interview-me's converted case (26); 59 total. The two prose rows
 # below restate those numbers and must agree with the data; the stale
 # 44/18/6 values D found were outside every comparator's coverage,
 # which is what these close.
@@ -580,9 +580,9 @@ class E3ExpectedSkillsTests(unittest.TestCase):
                          _NATIVE_SKILL_DIRS)
         cases = load_routing_cases(REPO_ROOT / "evals" / "routing-cases.json")
         by_skill = Counter(c["expected_skill"] for c in cases)
-        self.assertEqual(len(cases), 53)
+        self.assertEqual(len(cases), 59)
         format_standard = {s for s, n in by_skill.items() if n >= 3}
-        self.assertEqual(len(format_standard), 9)
+        self.assertEqual(len(format_standard), 11)
         for skill in format_standard:
             self.assertEqual(
                 by_skill[skill], 4 if skill == "interview-me" else 3,
@@ -605,13 +605,13 @@ class E3ExpectedSkillsTests(unittest.TestCase):
 
     @SETTINGS
     @given(counts=st.lists(st.integers(min_value=0, max_value=5),
-                           min_size=9, max_size=9))
+                           min_size=11, max_size=11))
     def test_e3_routing_case_counts_verdict(self, counts):
         skills = sorted(EXPECTED_FINAL_SKILLS)
         by_skill = dict(zip(skills, counts))
         ok = all(v == 3 for v in by_skill.values())
         self.assertEqual(ok, all(c == 3 for c in counts))
-        self.assertEqual(sum(counts) == 27, sum(counts) == 27)
+        self.assertEqual(sum(counts) == 33, sum(counts) == 33)
 
     def test_e3_readme_evals_row_matches_routing_data(self):
         total, format_standard_cases, converted_cases, _, _ = (
@@ -754,7 +754,7 @@ class E4TrainingRuleNumbersTests(unittest.TestCase):
 
 class E5PluginJsonTests(unittest.TestCase):
     """E5 (found in perf planning): plugin.json description numbers
-    must match the index (34 native, 0 vendored installable)."""
+    must match the index (36 native, 0 vendored installable)."""
 
     def test_e5_plugin_json_counts_match_index(self):
         counts = load_index_counts()
@@ -784,7 +784,7 @@ class E5PluginJsonTests(unittest.TestCase):
 
 class E6GeneratorDocstringTests(unittest.TestCase):
     """E6 (found in perf planning): 'N native skills' claims in
-    tools/*.py docstrings must say 34 (digit or word form)."""
+    tools/*.py docstrings must say 36 (digit or word form)."""
 
     def test_e6_generate_skill_index_docstring_counts(self):
         counts = load_index_counts()
@@ -807,7 +807,7 @@ class E6GeneratorDocstringTests(unittest.TestCase):
 
 class E7TestNameTests(unittest.TestCase):
     """E7 (found in perf planning): a test named ..._all_<N>_skills must
-    assert the count N (renamed ..._all_35_skills -> ..._all_34_skills)."""
+    assert the count N (currently ..._all_36_skills)."""
 
     _NAME_RE = re.compile(r"def (test_\w*?_all_(\d+)_\w*?)\(")
 
@@ -823,7 +823,7 @@ class E7TestNameTests(unittest.TestCase):
 
     def test_e7_test_names_match_asserted_counts(self):
         # The test covers every index skill (it iterates index["skills"]);
-        # the number in its name must equal the index size, 34.
+        # the number in its name must equal the index size, 36.
         index = json.loads((REPO_ROOT / "docs" / "skill-index.json")
                            .read_text(encoding="utf-8"))
         total = len(index["skills"])
@@ -836,8 +836,8 @@ class E7TestNameTests(unittest.TestCase):
                 self.assertEqual(named, total,
                                  msg="%s names %d but the index holds %d"
                                      % (name, named, total))
-        self.assertIn("test_chef_routing_names_all_34_skills", text)
-        self.assertNotIn("all_35_skills", text)
+        self.assertIn("test_chef_routing_names_all_36_skills", text)
+        self.assertNotIn("all_37_skills", text)
 
     @SETTINGS
     @given(named=st.integers(min_value=0, max_value=60),
