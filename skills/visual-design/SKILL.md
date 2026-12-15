@@ -106,7 +106,7 @@ Treat Scrolltide as a research source, not a template source. Separate the trans
 
 Research sequence: inspect the official source → record trigger and motion sequence → classify the effect → document the transferable principle and constraints → implement an original AKA.CRISTI prototype → verify at desktop/mobile scroll checkpoints and reduced-motion settings → promote only after evidence. Keep uninspected effects marked NOT_RUN; do not describe a pattern as tested merely because the source repository documents it.
 
-Prioritize by the brief. A single clear scroll moment is preferable to stacking unrelated spectacle. Consider frame-sequence films, layered parallax, self-drawing SVG paths, vertical-to-horizontal reels, pointer-deformed WebGL objects, cinematic video heroes, kinetic type and bounded GPU shaders. Use the simplest implementation that achieves the intended visual result, with performance, accessibility, responsive and 14px typography checks.
+Prioritize by the brief. A single clear scroll moment is preferable to stacking unrelated spectacle. Consider frame-sequence films, layered parallax, self-drawing SVG paths, vertical-to-horizontal reels, pointer-deformed WebGL objects, cinematic video heroes, kinetic type and bounded GPU shaders. Use the simplest implementation that achieves the intended visual result, with performance, accessibility, responsive and 16px typography checks.
 
 ### Chinese typography and mobile-first rules
 
