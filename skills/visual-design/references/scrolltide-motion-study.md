@@ -30,7 +30,7 @@ AKA.CRISTI will not import the nine builds or their assets. This file records in
 | Ambient cinematic video hero | Aurora, Monsoon, Glacier and Fluxora: looping video, deliberate copy placement and restrained text entrance. | Video supplies atmosphere; copy stays anchored to a calm region and enters after media is ready. | Use licensed/user-provided video; add poster, muted/inline behavior, readiness fade, compression budget and static/reduced-motion alternative. |
 | Glass dock / floating control layer | Glacier: compact glass-like navigation/control surface over a poster-like hero. | A floating control surface provides navigation without competing with the hero. | Build a distinct dock with contrast, focus states, keyboard behavior and touch sizing; do not copy its exact shape/layout. |
 | WebGL mesh-gradient footer | Drop a Line: GPU-generated mesh gradient animates a contact/footer region. | Keep shader motion bounded so it enriches content without overwhelming it. | Write an original shader or use a permitted library; pause off-screen, provide a still fallback and respect reduced motion. |
-| Scroll reveals and kinetic type | Public pattern docs cover staggered reveals, fitted wordmarks, tracking/blur resolution, live readouts and nav blending over changing backgrounds. | Coordinated type/reveal moves support the main scroll moment. | Build original split-type, mask, tracking and readout components; all visible text remains at least 14 CSS px under AKA.CRISTI's rule. |
+| Scroll reveals and kinetic type | Public pattern docs cover staggered reveals, fitted wordmarks, tracking/blur resolution, live readouts and nav blending over changing backgrounds. | Coordinated type/reveal moves support the main scroll moment. | Build original split-type, mask, tracking and readout components; all visible text remains at least 16 CSS px under AKA.CRISTI's rule. |
 
 ## 3. Adoption priority
 
@@ -52,7 +52,7 @@ AKA.CRISTI will not import the nine builds or their assets. This file records in
 - WebGL: cap device pixel ratio, handle context loss, stop rendering off-screen and provide a static fallback.
 - Video: include a poster, muted/playsinline behavior, wait for a playable frame before revealing it and respect data-saving/reduced-motion preferences.
 - Every motion needs prefers-reduced-motion behavior. Avoid scroll hijacking, forced wheel interception and motion that blocks access to content.
-- Follow the AKA.CRISTI text floor: every visible text element is at least 14 CSS px; body copy should normally be 16px or larger.
+- Follow the AKA.CRISTI text floor: every visible text element is at least 16 CSS px; body copy should normally be 16px or larger.
 - Keep new art, copy, layouts, geometry, code and media independently authored. Check exact licences before any exceptional third-party reuse.
 
 ## 5. Verification checklist

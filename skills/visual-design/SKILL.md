@@ -7,7 +7,7 @@ description: Automatically use when a user asks to create, build, develop, redes
 
 ## Overview
 
-Turn a design brief into an intentional, buildable artifact with traceable aesthetic decisions and honest QA evidence. This skill is brand-neutral: never force AKA.CRISTI colors, logos or tastes onto another user's brand. V0.1 is implemented; it provides the design method and process — no field validation is required.
+Turn a design brief into an intentional, buildable artifact with traceable aesthetic decisions and honest QA evidence. This skill is brand-neutral: never force AKA.CRISTI colors, logos or tastes onto another user's brand. V0.1 provides the design method and process; real-project field validation remains pending and is required before production acceptance or promotion of reusable methods.
 
 ## When to Use
 Select the production route below for each requested deliverable. Respect the user's supplied assets, likenesses, logo geometry and existing project constraints. For reference works, extract principles rather than copying distinctive layouts or copyrighted imagery. Never claim that a screenshot, browser test, or implementation exists without evidence.
@@ -106,7 +106,7 @@ Treat Scrolltide as a research source, not a template source. Separate the trans
 
 Research sequence: inspect the official source → record trigger and motion sequence → classify the effect → document the transferable principle and constraints → implement an original AKA.CRISTI prototype → verify at desktop/mobile scroll checkpoints and reduced-motion settings → promote only after evidence. Keep uninspected effects marked NOT_RUN; do not describe a pattern as tested merely because the source repository documents it.
 
-Prioritize by the brief. A single clear scroll moment is preferable to stacking unrelated spectacle. Consider frame-sequence films, layered parallax, self-drawing SVG paths, vertical-to-horizontal reels, pointer-deformed WebGL objects, cinematic video heroes, kinetic type and bounded GPU shaders. Use the simplest implementation that achieves the intended visual result, with performance, accessibility, responsive and 14px typography checks.
+Prioritize by the brief. A single clear scroll moment is preferable to stacking unrelated spectacle. Consider frame-sequence films, layered parallax, self-drawing SVG paths, vertical-to-horizontal reels, pointer-deformed WebGL objects, cinematic video heroes, kinetic type and bounded GPU shaders. Use the simplest implementation that achieves the intended visual result, with performance, accessibility, responsive and 16px typography checks.
 
 ### Chinese typography and mobile-first rules
 
@@ -223,7 +223,7 @@ Analyze each supplied design reference according to its distinctive visual value
 
 **Evidence contract:** each gate records status, method, evidence reference, and limitation. Separate VERIFIED, FAILED, NOT_RUN, and SUBJECTIVE_REVIEW. Do not turn unavailable tools into a passing score.
 
-A passing local Skill validation proves file structure only; CI proves automated checks only. This skill provides the method and process — no field validation is required. Never count a concept artifact, historical control, or CI result as proof of a real design outcome.
+A passing local Skill validation proves file structure only; CI proves automated checks only. This skill provides the method and process; field validation on real website, poster/editorial and brand-identity briefs remains required before production acceptance. Never count a concept artifact, historical control, or CI result as proof of a real design outcome.
 
 ## Visual Design Engine (MVP)
 
@@ -267,3 +267,17 @@ Activation acceptance:
 - The chosen cases and styles are relevant to the user's brief and are named in the design decision record.
 - The resulting site is implemented and verified by the available build capability; design analysis alone is not reported as a completed website.
 - When the dedicated website builder is absent, report that blocker rather than claiming an automated website-generation handoff.
+
+
+## Mandatory website typography minimum — 16px, no exceptions
+
+This is a hard acceptance gate for every AKA.CRISTI website and every website produced with this Skill. Any legacy lower-size guidance is superseded by this rule.
+
+- Every visible text element must render at **16 CSS px or larger** at 100% browser zoom on desktop and mobile.
+- This applies to body copy, navigation, buttons, form controls, labels, metadata, captions, timestamps, badges, footnotes, helper text, placeholders, tooltips, card descriptions, source lists, code labels, and footer text. No visible text role is exempt.
+- Decorative display typography may be larger; it must never be reduced below 16px at responsive breakpoints.
+- Audit CSS `font-size`, `font` shorthand, component-library tokens, inline styles, pseudo-elements, responsive overrides, and dynamically rendered content. A compliant base font does not excuse a smaller child selector.
+- 16px is the absolute floor for every text role, not only body copy.
+- Keep line-height and contrast readable; never solve layout pressure by shrinking text. Reflow, wrap, simplify, or increase component space instead.
+- Verify at 100% zoom on desktop (including 1440px and 2K widths) and mobile (390px). Inspect the smallest text in every section and state.
+- Record the smallest computed font size found. Any visible text below 16px is a FAILED hard gate; fix it before merge/deployment. If browser computed-style inspection is unavailable, mark visual typography verification NOT_RUN rather than claiming compliance.
