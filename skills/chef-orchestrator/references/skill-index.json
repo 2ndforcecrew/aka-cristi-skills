@@ -340,14 +340,14 @@
       "triggers": "Use when a user reports a defect, a CI failure, a broken workflow, or requests a code change whose outcome must be independently verified."
     },
     {
-      "description": "Evaluate, design and independently review visual work across illustration, character and environment design, photography, brand identity, packaging, campaigns, editorial layouts, digital interfaces and motion graphics.",
+      "description": "Automatically use when a user asks to create, build, develop, redesign, or improve any website, landing page, portfolio, ecommerce site, dashboard, or web app interface, as well as for visual direction, layout, typography, motion, style analysis, and visual QA.",
       "installable": true,
       "name": "visual-design",
       "phase": "Build",
       "route_note": "design direction and style judgement; engineering UI implementation goes to frontend-ui-engineering",
-      "sha256": "0db75e6ce101dfeff31f8881b205c6ffb7a91c7dfe14205fa32d8fb3d242d116",
+      "sha256": "81612bdc327c0d9509ef796fa2bab3684eddc625d5011f2f001bf321c75d2196",
       "source": "native",
-      "triggers": "Use when a user asks for visual direction, redesign, layout, typography, style analysis, or visual quality assurance. Also use when a Chinese brief mentions poster styles such as 巨字排版, 螢光色, 黑底, 古典雕像拼貼, 液態金屬, 賽博龐克, 塗鴉, or 黑金."
+      "triggers": "use when a user asks to create, build, develop, redesign, or improve any website, landing page, portfolio, ecommerce site, dashboard, or web app interface, as well as for visual direction, layout, typography, motion, style analysis, and visual QA. Also use for illustration, character/environment …"
     }
   ]
 }
