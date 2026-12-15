@@ -345,7 +345,7 @@
       "name": "visual-design",
       "phase": "Build",
       "route_note": "design direction and style judgement; engineering UI implementation goes to frontend-ui-engineering",
-      "sha256": "81612bdc327c0d9509ef796fa2bab3684eddc625d5011f2f001bf321c75d2196",
+      "sha256": "4908caebf91253311c2f5341eea7873efd57ad505fde02835257e913c08c746f",
       "source": "native",
       "triggers": "use when a user asks to create, build, develop, redesign, or improve any website, landing page, portfolio, ecommerce site, dashboard, or web app interface, as well as for visual direction, layout, typography, motion, style analysis, and visual QA. Also use for illustration, character/environment …"
     }
