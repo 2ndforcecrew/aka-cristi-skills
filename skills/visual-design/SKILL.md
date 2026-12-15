@@ -185,7 +185,7 @@ the inspiration. For free/public material, still record the source and check
 its licence before reuse. Do not bypass paywalls.
 
 **离线兜底 (offline fallback):** This repository keeps its own component
-index — `apps/motion-library/` (31 live prototypes with category, effect
+index — `apps/motion-library/` (86 live prototypes with category, effect
 description, inspiration source and our own reimplementation). When a
 reference site is unreachable, pick from the local index instead of guessing.
 New reimplemented components should be added to that index so the library
@@ -193,14 +193,16 @@ grows with every brief.
 
 ### 组件资产清单 (component asset index, `apps/motion-library/`)
 
-Live demos: https://cristi.kz.ci — 31 prototypes as of 2026-12-13 (harvest
-batch 01 added 22–31). Each is an original implementation in this repo;
+Live demos: https://cristi.kz.ci — 86 prototypes as of 2026-12-16 (harvest
+batch 01 added 22–31; nav/carousel/loading batches added 32–93 with deleted
+ids omitted; harvest batch 02 added 94–103). Each is an original implementation in this repo;
 inspiration sources are cited per demo on the site. Call a component by
 copying its stage markup + init + CSS block into the target project and
 adapting copy/colors; keep the ≥16px floor and reduced-motion fallback.
-Registry + page logic: `apps/motion-library/app.js`; premium + harvest
-demos and the shared interaction engine: `apps/motion-library/premium.js`;
-all stage styles: `apps/motion-library/styles.css`.
+Registry + page logic: `apps/motion-library/app.js`; premium demos and the
+shared interaction engine: `apps/motion-library/premium.js`; harvest batch
+02 demos + inits: `apps/motion-library/harvest-20261216.js` with styles in
+`harvest-20261216.css`; earlier stage styles: `apps/motion-library/styles.css`.
 
 | # | 组件 | 效果 | 适用场景 | 代码位置 |
 | --- | --- | --- | --- | --- |
@@ -219,7 +221,7 @@ all stage styles: `apps/motion-library/styles.css`.
 | 13 | Liquid Image Reveal | 液态椭圆遮罩揭示彩色层，边缘位移扭曲 | 图片前后对比、hover 揭示 | premium.js `liquid` |
 | 14 | Scroll Velocity Field | 多层文字响应滚动速度错位倾斜模糊 | 滚动叙事段落 | premium.js `velocity` |
 | 15 | Page Transition | 双幕斜切转场，共享圆标跨幕形变 | 页面/场景切换 | app.js + premium.js `transition` |
-| 16 | Coverflow Carousel | 3D 封面流，拖拽弹簧吸附，键盘可达 | 作品/产品轮播 | premium.js `coverflow` |
+| 16 | Coverflow Carousel | 已于 2026-12-16 按 cristi 指令删除（PR #179） | — | — |
 | 17 | Inertia Drag Carousel | 拖拽惯性滑行，边缘橡皮筋，吸附对齐 | 横向卡片流 | premium.js `inertia` |
 | 18 | Vertical Stack Carousel | 纵向堆叠卡切换 | 移动端卡片、故事流 | premium.js `stack` |
 | 19 | Shader Hero Background | WebGL fbm 流场首屏，指针搅动 | 首屏背景 | premium.js `shader` |
@@ -235,6 +237,62 @@ all stage styles: `apps/motion-library/styles.css`.
 | 29 | Elastic Nav Pill | 导航指示丸速度拉伸挤压追赶 | 顶部导航 | premium.js `elasticnav` |
 | 30 | Timeline Scrub Nav | 时间轴播放头擦洗章节，场景交叉淡化 | 视频式叙事、历程页 | premium.js `timeline` |
 | 31 | Hover Preview List | 列表悬停浮动预览卡滞后倾斜跟随 | 作品集列表 | premium.js `previewlist` |
+| 32 | Glass Pill Nav | 玻璃胶囊导航：选中胶囊弹性滑动，悬停预亮，滚动时收缩 | 导航 / 全屏菜单 | premium.js `glassnav` |
+| 34 | Fullscreen Overlay Menu | 全屏覆盖菜单：巨字链接错峰入场 | 导航 / 全屏菜单 | premium.js `navx` |
+| 35 | Circular Radial Menu | 圆形放射菜单：按钮展开扇形选项 | 导航 / 全屏菜单 | premium.js `navx` |
+| 36 | Bottom Dock Nav | 底部 Dock 导航：悬停放大像 macOS | 导航 / 全屏菜单 | premium.js `navx` |
+| 37 | Sidebar Drawer Nav | 侧边抽屉导航：滑入面板带遮罩 | 导航 / 全屏菜单 | premium.js `navx` |
+| 38 | Breadcrumb Trail Nav | 面包屑轨迹导航：路径逐级点亮 | 导航 / 全屏菜单 | premium.js `navx` |
+| 39 | Fullscreen Mask Carousel | 全屏响应式轮播：黑罩拉下、新图升起，左右箭头切换 | 全屏轮播 / 作品展示 | premium.js `carx` |
+| 40 | Fullscreen Split Carousel | 全屏响应式轮播：左右分屏推拉切换 | 全屏轮播 / 作品展示 | premium.js `carx` |
+| 43 | Fullscreen Parallax Carousel | 全屏响应式轮播：前景背景视差滑动 | 全屏轮播 / 作品展示 | premium.js `carx` |
+| 44 | Corner Menu Nav | 角落菜单展开导航 | 导航 / 全屏菜单 | premium.js `carx` |
+| 45 | Tab Bar Nav | 底部标签栏导航 | 导航 / 全屏菜单 | premium.js `carx` |
+| 46 | Search Expand Nav | 搜索框展开导航 | 导航 / 全屏菜单 | premium.js `carx` |
+| 47 | Language Switch Nav | 语言切换导航 | 导航 / 全屏菜单 | premium.js `carx` |
+| 48 | Avatar Menu Nav | 头像下拉菜单导航 | 导航 / 全屏菜单 | premium.js `carx` |
+| 49 | Fullscreen Fade Carousel | 全屏淡入淡出轮播，统一黑红 | 全屏轮播 / 作品展示 | premium.js `carx` |
+| 50 | Fullscreen Slide Carousel | 全屏横滑轮播，统一黑红 | 全屏轮播 / 作品展示 | premium.js `carx` |
+| 51 | Fullscreen Zoom Carousel | 全屏缩放轮播，统一黑红 | 全屏轮播 / 作品展示 | premium.js `carx` |
+| 52 | Fullscreen Wipe Carousel | 全屏擦除轮播，统一黑红 | 全屏轮播 / 作品展示 | premium.js `carx` |
+| 53 | Fullscreen Cube Carousel | 全屏立方翻转轮播，统一黑红 | 全屏轮播 / 作品展示 | premium.js `carx` |
+| 54 | Ink Wipe Loading | Ink Wipe Loading（黑红配色，播完显示图片） | 网页 Loading | premium.js `coolload` |
+| 55 | Progress Bar Loading | Progress Bar Loading（黑红配色，播完显示图片） | 网页 Loading | premium.js `coolload` |
+| 56 | Percentage Counter Loading | Percentage Counter Loading（黑红配色，播完显示图片） | 网页 Loading | premium.js `coolload` |
+| 57 | Logo Draw Loading | Logo Draw Loading（黑红配色，播完显示图片） | 网页 Loading | premium.js `coolload` |
+| 58 | Skeleton Shimmer Loading | Skeleton Shimmer Loading（黑红配色，播完显示图片） | 网页 Loading | premium.js `coolload` |
+| 59 | Dot Pulse Loading | Dot Pulse Loading（黑红配色，播完显示图片） | 网页 Loading | premium.js `coolload` |
+| 60 | Ring Spinner Loading | Ring Spinner Loading（黑红配色，播完显示图片） | 网页 Loading | premium.js `coolload` |
+| 61 | Curtain Reveal Loading | Curtain Reveal Loading（黑红配色，播完显示图片） | 网页 Loading | premium.js `coolload` |
+| 64 | Canvas Particle Loading | Canvas Particle Loading（JS 驱动，播完显示图片） | 网页 Loading | premium.js `coolload` |
+| 65 | WebGL Shader Loading | WebGL Shader Loading（JS 驱动，播完显示图片） | 网页 Loading | premium.js `coolload` |
+| 66 | GSAP Timeline Loading | GSAP Timeline Loading（JS 驱动，播完显示图片） | 网页 Loading | premium.js `coolload` |
+| 67 | SVG Path Morph Loading | SVG Path Morph Loading（JS 驱动，播完显示图片） | 网页 Loading | premium.js `coolload` |
+| 79 | Tilt 3D Carousel | Tilt 3D Carousel canvas 实际效果预览 | 全屏轮播 / 作品展示 | premium.js `coolload` |
+| 80 | Orbit Carousel | Orbit Carousel canvas 实际效果预览 | 全屏轮播 / 作品展示 | premium.js `coolload` |
+| 81 | Stack Cards Carousel | Stack Cards Carousel canvas 实际效果预览 | 全屏轮播 / 作品展示 | premium.js `coolload` |
+| 82 | Marquee Carousel | Marquee Carousel canvas 实际效果预览 | 全屏轮播 / 作品展示 | premium.js `coolload` |
+| 83 | Zoom Focus Carousel | Zoom Focus Carousel canvas 实际效果预览 | 全屏轮播 / 作品展示 | premium.js `coolload` |
+| 84 | Giant Index Nav | 实用全屏导航预览（canvas 实际效果） | 导航 / 全屏菜单 | premium.js `coolload pnav0` |
+| 85 | Five Column Curtain Nav | 实用全屏导航预览（canvas 实际效果） | 导航 / 全屏菜单 | premium.js `coolload pnav1` |
+| 86 | Circular Expand Nav | 实用全屏导航预览（canvas 实际效果） | 导航 / 全屏菜单 | premium.js `coolload pnav2` |
+| 87 | Diagonal Band Nav | 实用全屏导航预览（canvas 实际效果） | 导航 / 全屏菜单 | premium.js `coolload pnav3` |
+| 88 | Bento Card Nav | 实用全屏导航预览（canvas 实际效果） | 导航 / 全屏菜单 | premium.js `coolload pnav4` |
+| 89 | Marquee Nav | 实用全屏导航预览（canvas 实际效果） | 导航 / 全屏菜单 | premium.js `coolload pnav5` |
+| 90 | Mouse Preview Nav | 实用全屏导航预览（canvas 实际效果） | 导航 / 全屏菜单 | premium.js `coolload pnav6` |
+| 91 | Accordion Strip Nav | 实用全屏导航预览（canvas 实际效果） | 导航 / 全屏菜单 | premium.js `coolload pnav7` |
+| 92 | Dynamic Background Nav | 实用全屏导航预览（canvas 实际效果） | 导航 / 全屏菜单 | premium.js `coolload pnav8` |
+| 93 | Magazine Nav | 实用全屏导航预览（canvas 实际效果） | 导航 / 全屏菜单 | premium.js `coolload pnav9` |
+| 94 | Split Stripe Hover | 中央白带劈开全屏图，宽度弹簧随指针，标题住在缝里 | 建筑/作品集首屏、项目揭幕 | harvest-20261216.js `h94` |
+| 95 | Cursor Label Trail | 菱形拖尾 + 语境标签光标，悬停目标切换文案 | 作品集、视频/案例入口 | harvest-20261216.js `h95` |
+| 96 | Horizontal Work Track | 横向作品轨道拖拽/横滚 scrub，惯性 + 内层视差 | 作品横排、案例轨道 | harvest-20261216.js `h96` |
+| 97 | Hold to Confirm CTA | 长按填充确认，松手回退防误触，键盘等效 | 重要/不可逆操作确认 | harvest-20261216.js `h97` |
+| 98 | Aurora Field | 三层极光光幕呼吸漂移，指针弯曲光场 | 暗色首屏背景 | harvest-20261216.js `h98` |
+| 99 | Odometer Number Roll | 四位里程表数字逐位环形滚动归位 | 价格、计数、年份切换 | harvest-20261216.js `h99` |
+| 100 | Accordion Image Strips | 手风琴图条悬停展开，竖排标题转正 | 画廊、服务/分类入口 | harvest-20261216.js `h100` |
+| 101 | Before After Wipe | 修图前后对比拖拽擦开，键盘可调 | 修图/改装前后对比 | harvest-20261216.js `h101` |
+| 102 | Gooey Blob CTA | 粘液小球从按钮冒出拉丝融合，点击脉冲 | 趣味主 CTA | harvest-20261216.js `h102` |
+| 103 | Draggable 3D Cube | 六面 3D 立方体拖拽旋转，惯性 + 巡航自转 | 品牌词/服务面展示 | harvest-20261216.js `h103` |
 
 ## Creative Web Toolkit — candidate plan (NOT installed, NOT verified)
 
