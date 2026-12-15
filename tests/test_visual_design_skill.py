@@ -39,7 +39,7 @@ class VisualDesignSkillContract(unittest.TestCase):
 
     def test_skill_index_matches_visual_design_frontmatter_and_digest(self):
         text = SKILL.read_text(encoding="utf-8")
-        self.assertTrue(text.startswith("---\\n"))
+        self.assertTrue(text.startswith("---\n"))
         frontmatter = text.split("---", 2)[1]
         description_line = next(
             line for line in frontmatter.splitlines()
