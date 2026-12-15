@@ -2004,14 +2004,15 @@ demos.push(
 updateCounts();
 renderDemos();
 demos.push(
-...['Giant Serif Fullscreen Nav','Concentric Rings Nav','Rotary Dial Nav','Sticker Badge Nav','Two Column Grid Nav','Ruled List Project Nav','Bento Fullscreen Nav','Blur Panel Nav','Left Rail Nav','Pill Shrink Nav'].map((t,i)=>({id:String(84+i),title:t,category:'nav',tag:'NAV / FULLSCREEN',source:'Navbar Gallery',sourceUrl:'https://www.navbar.gallery/type/full-screen',desc:t+' actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="nav${i}"><canvas width="400" height="260"></canvas><span class="stage-label">${t}</span></div>`,code:'// '+t}))
 );
 updateCounts(); renderDemos();
 demos.push(
-...['Liquid Blob Nav','Magnetic Cursor Nav','Glitch RGB Nav','3D Cube Nav','Particle Field Nav','Audio Reactive Nav','Kinetic Marquee Nav','Hologram Nav','Neon Grid Nav','Origami Fold Nav'].map((t,i)=>({id:String(94+i),title:t,category:'nav',tag:'NAV / FULLSCREEN',source:'Navbar Gallery',sourceUrl:'https://www.navbar.gallery/type/full-screen',desc:t+' actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="coolnav${i}"><canvas width="400" height="260"></canvas><span class="stage-label">${t}</span></div>`,code:'// '+t}))
 );
 updateCounts(); renderDemos();
 demos.push(
-...['Portal Vortex Nav','Crystal Shatter Nav','Ink Splash Nav','Laser Scan Nav','Gravity Orbit Nav','Waveform Nav','Pixel Dissolve Nav','Aurora Gradient Nav','Chrome Liquid Nav','Starfield Warp Nav'].map((t,i)=>({id:String(104+i),title:t,category:'nav',tag:'NAV / FULLSCREEN',source:'Navbar Gallery',sourceUrl:'https://www.navbar.gallery/type/full-screen',desc:t+' actual effect preview.',preview:`<div class="stage" data-motion="coolload" data-mode="cool3${i}"><canvas width="400" height="260"></canvas><span class="stage-label">${t}</span></div>`,code:'// '+t}))
+);
+updateCounts(); renderDemos();
+demos.push(
+...['Giant Index Nav','Five Column Curtain Nav','Circular Expand Nav','Diagonal Band Nav','Bento Card Nav','Marquee Nav','Mouse Preview Nav','Accordion Strip Nav','Dynamic Background Nav','Magazine Nav'].map((t,i)=>({id:String(84+i),title:t,category:'nav',tag:'NAV / FULLSCREEN',source:'Navbar Gallery',sourceUrl:'https://www.navbar.gallery/type/full-screen',desc:t+' practical fullscreen navigation.',preview:`<div class="stage" data-motion="coolload" data-mode="pnav${i}"><canvas width="400" height="260"></canvas><span class="stage-label">${t}</span></div>`,code:'// '+t}))
 );
 updateCounts(); renderDemos();
