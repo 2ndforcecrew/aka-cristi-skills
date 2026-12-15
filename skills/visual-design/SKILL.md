@@ -267,3 +267,17 @@ Activation acceptance:
 - The chosen cases and styles are relevant to the user's brief and are named in the design decision record.
 - The resulting site is implemented and verified by the available build capability; design analysis alone is not reported as a completed website.
 - When the dedicated website builder is absent, report that blocker rather than claiming an automated website-generation handoff.
+
+
+## Mandatory website typography minimum — 16px, no exceptions
+
+This is a hard acceptance gate for every AKA.CRISTI website and every website produced with this Skill. Any legacy lower-size guidance is superseded by this rule.
+
+- Every visible text element must render at **16 CSS px or larger** at 100% browser zoom on desktop and mobile.
+- This applies to body copy, navigation, buttons, form controls, labels, metadata, captions, timestamps, badges, footnotes, helper text, placeholders, tooltips, card descriptions, source lists, code labels, and footer text. No visible text role is exempt.
+- Decorative display typography may be larger; it must never be reduced below 16px at responsive breakpoints.
+- Audit CSS `font-size`, `font` shorthand, component-library tokens, inline styles, pseudo-elements, responsive overrides, and dynamically rendered content. A compliant base font does not excuse a smaller child selector.
+- 16px is the absolute floor for every text role, not only body copy.
+- Keep line-height and contrast readable; never solve layout pressure by shrinking text. Reflow, wrap, simplify, or increase component space instead.
+- Verify at 100% zoom on desktop (including 1440px and 2K widths) and mobile (390px). Inspect the smallest text in every section and state.
+- Record the smallest computed font size found. Any visible text below 16px is a FAILED hard gate; fix it before merge/deployment. If browser computed-style inspection is unavailable, mark visual typography verification NOT_RUN rather than claiming compliance.
