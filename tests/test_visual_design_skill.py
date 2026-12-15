@@ -27,5 +27,13 @@ class VisualDesignSkillContract(unittest.TestCase):
                 self.assertIn(item.lower(), text.lower())
 
 
+    def test_visual_design_keeps_16px_floor_and_field_validation_gate(self):
+        text = SKILL.read_text(encoding="utf-8").lower()
+        self.assertIn("16px", text)
+        self.assertNotIn("14px", text)
+        self.assertIn("field validation remains pending", text)
+        self.assertIn("field validation on real website, poster/editorial and brand-identity briefs remains required", text)
+
+
 if __name__ == "__main__":
     unittest.main()
