@@ -53,6 +53,8 @@ class VisualDesignSkillContract(unittest.TestCase):
         if len(triggers) > 300:
             triggers = triggers[:300].rsplit(" ", 1)[0] + " …"
         index = json.loads((ROOT / "docs" / "skill-index.json").read_text(encoding="utf-8"))
+        bundled_index = json.loads((ROOT / "skills" / "chef-orchestrator" / "references" / "skill-index.json").read_text(encoding="utf-8"))
+        self.assertEqual(bundled_index, index)
         entry = next(item for item in index["skills"] if item["name"] == "visual-design")
         self.assertEqual(entry["description"], first_sentence)
         self.assertEqual(entry["triggers"], triggers)
