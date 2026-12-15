@@ -7,7 +7,7 @@ description: Automatically use when a user asks to create, build, develop, redes
 
 ## Overview
 
-Turn a design brief into an intentional, buildable artifact with traceable aesthetic decisions and honest QA evidence. This skill is brand-neutral: never force AKA.CRISTI colors, logos or tastes onto another user's brand. V0.1 is implemented; it provides the design method and process — no field validation is required.
+Turn a design brief into an intentional, buildable artifact with traceable aesthetic decisions and honest QA evidence. This skill is brand-neutral: never force AKA.CRISTI colors, logos or tastes onto another user's brand. V0.1 provides the design method and process; real-project field validation remains pending and is required before production acceptance or promotion of reusable methods.
 
 ## When to Use
 Select the production route below for each requested deliverable. Respect the user's supplied assets, likenesses, logo geometry and existing project constraints. For reference works, extract principles rather than copying distinctive layouts or copyrighted imagery. Never claim that a screenshot, browser test, or implementation exists without evidence.
@@ -223,7 +223,7 @@ Analyze each supplied design reference according to its distinctive visual value
 
 **Evidence contract:** each gate records status, method, evidence reference, and limitation. Separate VERIFIED, FAILED, NOT_RUN, and SUBJECTIVE_REVIEW. Do not turn unavailable tools into a passing score.
 
-A passing local Skill validation proves file structure only; CI proves automated checks only. This skill provides the method and process — no field validation is required. Never count a concept artifact, historical control, or CI result as proof of a real design outcome.
+A passing local Skill validation proves file structure only; CI proves automated checks only. This skill provides the method and process; field validation on real website, poster/editorial and brand-identity briefs remains required before production acceptance. Never count a concept artifact, historical control, or CI result as proof of a real design outcome.
 
 ## Visual Design Engine (MVP)
 
