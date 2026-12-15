@@ -35,7 +35,8 @@ class VisualDesignSkillContract(unittest.TestCase):
         self.assertNotIn("14px minimum rule", text)
         self.assertNotIn("at least 14px", text)
         self.assertIn("real-project field validation remains pending", text)
-        self.assertIn("field validation on real website, poster/editorial and brand-identity briefs remains required", text)
+        self.assertIn("real-project field validation remains pending", text)
+        self.assertIn("required before production acceptance", text)
 
     def test_visual_design_index_matches_frontmatter_and_digest(self):
         text = SKILL.read_text(encoding="utf-8")
