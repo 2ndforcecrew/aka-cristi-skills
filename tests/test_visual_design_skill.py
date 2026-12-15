@@ -40,16 +40,16 @@ class VisualDesignSkillContract(unittest.TestCase):
 
     def test_skill_index_matches_visual_design_frontmatter_and_digest(self):
         text = SKILL.read_text(encoding="utf-8")
-        frontmatter = re.match(r"^---\\s*\\n(.*?)\\n---\\s*\\n", text, re.DOTALL)
+        frontmatter = re.match(r"^---\s*\n(.*?)\n---\s*\n", text, re.DOTALL)
         self.assertIsNotNone(frontmatter)
-        description_match = re.search(r"^description:\\s*(.*)$", frontmatter.group(1), re.MULTILINE)
+        description_match = re.search(r"^description:\s*(.*)$", frontmatter.group(1), re.MULTILINE)
         self.assertIsNotNone(description_match)
         description = description_match.group(1).strip()
         normalized = " ".join(description.split())
-        first_sentence = re.split(r"\\.\\s+", normalized, maxsplit=1)[0].strip()
+        first_sentence = re.split(r"\.\s+", normalized, maxsplit=1)[0].strip()
         if not first_sentence.endswith("."):
             first_sentence += "."
-        trigger_match = re.search(r"use when\\b", description, re.IGNORECASE)
+        trigger_match = re.search(r"use when\b", description, re.IGNORECASE)
         triggers = " ".join(description[trigger_match.start():].strip().split()) if trigger_match else ""
         if len(triggers) > 300:
             triggers = triggers[:300].rsplit(" ", 1)[0] + " …"
