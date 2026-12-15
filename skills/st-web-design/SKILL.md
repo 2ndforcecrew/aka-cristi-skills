@@ -155,3 +155,8 @@ ST Web Design is the website workflow entry point. Specialist Skills remain auth
 - [ ] Console errors, failed assets, broken links, and horizontal overflow are checked.
 - [ ] Build, typecheck, lint, and project tests pass where available.
 - [ ] Delivery distinguishes COMPLETED, VERIFIED, and NOT_RUN, with evidence for each claim.
+
+## Rules
+- All web text minimum 16px.
+- Before building a page, call practical components from the motion asset library, deduplicate.
+- Vite only patched versions (6.4.6+/7.3.8+/8.1.7+), dev server never --host.

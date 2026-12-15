@@ -325,7 +325,7 @@
       "name": "st-web-design",
       "phase": "Build",
       "route_note": "unified website workflow; coordinates visual direction, optional Awwwards and GSAP, frontend implementation, quality gates, and browser verification",
-      "sha256": "7c29f26980293b2b6a43926814068e6f8dcf11ddbc9bed9e0ac6ef41ef602091",
+      "sha256": "6d04cdb3fe56b7ae364a306c956cfd4a0a19b7e13e87f4f9d462fc5d85fbcd52",
       "source": "native",
       "triggers": "Use when creating, redesigning, evaluating, or significantly improving a website, landing page, portfolio, campaign site, or interactive web experience; automatically route visual direction, Awwwards-level concepts when requested, GSAP motion, frontend implementation, accessibility, performance, …"
     },
