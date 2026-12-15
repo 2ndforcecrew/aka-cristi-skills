@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AKA.CRISTI Visual Design Source Registry",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "sources"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "url",
+          "domain",
+          "title",
+          "category",
+          "license_status",
+          "code_reuse",
+          "asset_reuse",
+          "collected_at",
+          "policy"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{12}$"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https?://"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "creator": {
+            "type": "string"
+          },
+          "license_status": {
+            "enum": [
+              "unknown",
+              "mit",
+              "apache-2.0",
+              "cc-by",
+              "cc0",
+              "proprietary",
+              "other"
+            ]
+          },
+          "code_reuse": {
+            "enum": [
+              "unknown",
+              "allowed",
+              "prohibited"
+            ]
+          },
+          "asset_reuse": {
+            "enum": [
+              "unknown",
+              "allowed",
+              "prohibited"
+            ]
+          },
+          "collected_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "policy": {
+            "enum": [
+              "reference-only",
+              "reuse-permission-recorded"
+            ]
+          },
+          "inspection": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": false
+}
