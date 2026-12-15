@@ -1,6 +1,6 @@
 ---
 name: visual-design
-description: Evaluate, design and independently review visual work across illustration, character and environment design, photography, brand identity, packaging, campaigns, editorial layouts, digital interfaces and motion graphics. Use when a user asks for visual direction, redesign, layout, typography, style analysis, or visual quality assurance. Also use when a Chinese brief mentions poster styles such as 巨字排版, 螢光色, 黑底, 古典雕像拼貼, 液態金屬, 賽博龐克, 塗鴉, or 黑金.
+description: Automatically use when a user asks to create, build, develop, redesign, or improve any website, landing page, portfolio, ecommerce site, dashboard, or web app interface, as well as for visual direction, layout, typography, motion, style analysis, and visual QA. Also use for illustration, character/environment design, photography, brand identity, packaging, campaigns, editorial layouts, and motion graphics. Trigger for Chinese requests such as 做網站、設計網站、網頁設計、網站改版、網頁動效, or poster styles such as 巨字排版、螢光色、黑底、古典雕像拼貼、液態金屬、賽博龐克、塗鴉、黑金.
 ---
 
 # Visual Design Skill
@@ -97,6 +97,17 @@ For web briefs, when useful and permitted, independently select relevant referen
 Evaluate eight dimensions: layout, motion, spatial depth, typography, adaptive color, components, materials/effects, and user experience. Derive palette and grading from actual assets, product, audience and mood; do not default to orange or any fixed house style. Choose minimal or expressive composition based on the brief. Respect consistent English capitalization and intentional typography. Select effects (masking, parallax, shader, blur, grain, fluid or 3D) only when justified by concept, readability and performance. Do not infer animation behavior from static screenshots as fact.
 
 Translate observed principles into original components using the existing stack. Document component states, responsive layout, keyboard/focus behavior, reduced-motion fallback and performance trade-offs. Verify actual running behavior before claiming success; distinguish reference observations, proposed implementations and verified tests. Research Agent, design, implementation and QA are logical roles, not proof of actual multi-agent execution. Promote only validated reusable methods; keep untested techniques as candidates. Preserve all existing quality and release gates.
+
+### Scrolltide motion research and independent implementation
+
+When a brief calls for cinematic scrolling, layered scenes, scroll-scrubbed media, pointer-reactive 3D, shader backgrounds or kinetic typography, consult [Scrolltide motion study](references/scrolltide-motion-study.md) and the [motion design taxonomy](references/motion-design-taxonomy.md).
+
+Treat Scrolltide as a research source, not a template source. Separate the transferable interaction principle from its finished composition, branded copy, media, prompts and implementation. Do not import Scrolltide library builds or assets into AKA.CRISTI projects or our public Skill library. Independently author the visual composition, media, code and interaction; check exact licence terms before any exceptional third-party reuse.
+
+Research sequence: inspect the official source → record trigger and motion sequence → classify the effect → document the transferable principle and constraints → implement an original AKA.CRISTI prototype → verify at desktop/mobile scroll checkpoints and reduced-motion settings → promote only after evidence. Keep uninspected effects marked NOT_RUN; do not describe a pattern as tested merely because the source repository documents it.
+
+Prioritize by the brief. A single clear scroll moment is preferable to stacking unrelated spectacle. Consider frame-sequence films, layered parallax, self-drawing SVG paths, vertical-to-horizontal reels, pointer-deformed WebGL objects, cinematic video heroes, kinetic type and bounded GPU shaders. Use the simplest implementation that achieves the intended visual result, with performance, accessibility, responsive and 16px typography checks.
+
 
 ### Scrolltide motion research and independent implementation
 
@@ -316,7 +327,7 @@ Analyze each supplied design reference according to its distinctive visual value
 
 **Evidence contract:** each gate records status, method, evidence reference, and limitation. Separate VERIFIED, FAILED, NOT_RUN, and SUBJECTIVE_REVIEW. Do not turn unavailable tools into a passing score.
 
-A passing local Skill validation proves file structure only; CI proves automated checks only. This skill provides the method and process — no field validation is required. Never count a concept artifact, historical control, or CI result as proof of a real design outcome.
+A passing local Skill validation proves file structure only; CI proves automated checks only. Real-project field validation remains pending and is required before claiming V0.1 field validation, production acceptance, or promoting a reusable method. Never count a concept artifact, historical control, or CI result as proof of a real design outcome.
 
 
 ## Mandatory website typography minimum — 16px, no exceptions
@@ -334,3 +345,45 @@ This is a hard acceptance gate for every AKA.CRISTI website and every website pr
 - Verify at 100% zoom on desktop (including 1440px and 2K widths) and mobile (390px). Inspect the smallest text in every section and state.
 - Record the smallest computed font size found. Any visible text below 16px is a FAILED hard gate; fix it before merge/deployment. If browser computed-style inspection is unavailable, mark visual typography verification NOT_RUN rather than claiming compliance.
 
+## Visual Design Engine (MVP)
+
+For real browser evidence, install Playwright once (`py -3 -m pip install playwright` and `py -3 -m playwright install chromium`), then run `py -3 -m tools.visual_design_capture https://example.com --output artifacts/example`. The capture produces mobile/tablet/desktop screenshots and a JSON observation report. Feed those artifacts into the visual-analysis stage; capture alone is not an AI design analysis.
+
+For web-reference research, use the repository's Visual Design Engine rather than manually copying pages:
+- Register a public reference with: python -m tools.visual_design_engine add https://example.com --category portfolio --notes "Reason for reference".
+- Record license and reuse permissions separately. Unknown permissions remain reference-only.
+- Inspect bounded public HTML metadata with: python -m tools.visual_design_engine inspect SOURCE_ID. The inspector does not download scripts, stylesheets, images, fonts, videos, or page source for reuse; technology detections are heuristic hints only.
+- Generate a provenance-preserving case draft with: python -m tools.visual_design_engine new-case SOURCE_ID, then complete the visual analysis and update the case index.
+- Run python -m tools.visual_design_engine validate before committing registry changes.
+
+Do not treat public visibility as reuse permission. Do not copy distinctive layouts, text, brand assets, or media. A generated case draft is REFERENCE_ONLY and is not a field-validated implementation. The Engine MVP is a deterministic intake utility, not an autonomous visual-analysis model or website generator.
+
+
+## Motion-design reference and implementation routing
+
+For every website request involving animation, motion, interaction or cinematic presentation, consult `references/motion-design-taxonomy.md` and the source registry. Select references by effect category (scroll, typography, page transitions, cursor, 3D/WebGL, micro-interaction, SVG, media or system motion), then inspect the specific reference rather than treating a gallery thumbnail as evidence.
+
+For every motion-heavy website request:
+1. Identify the intended purpose of motion: explain, orient, provide feedback, tell a story or create atmosphere.
+2. Select only a few compatible references and record the exact effect being borrowed at the principle level.
+3. Define trigger, sequence, duration, easing, stagger, responsive behavior and reduced-motion alternative. Mark anything not observed as UNKNOWN.
+4. Choose implementation based on the project: CSS/Web Animations API for simple motion; GSAP/ScrollTrigger for complex timelines and scroll choreography; Motion/Anime.js for component and DOM animation; Rive/Lottie for authored animation assets; Three.js/React Three Fiber/Spline/WebGL for interactive 3D and shader effects. Do not add a heavy library for a simple effect.
+5. Implement original code and assets; do not copy proprietary code or branded visual assets.
+6. Verify keyboard/focus behavior, touch equivalents, prefers-reduced-motion, mobile performance and real browser execution.
+
+## Website-request automatic dispatch
+
+When a user asks to create or build a website, landing page, portfolio, ecommerce site, dashboard or web application, activate this Visual Design Skill as part of the request — do not wait for the user to name a Skill or issue a slash command.
+
+1. Read the user's brief and identify the site's purpose, audience, brand constraints and requested experience.
+2. Retrieve a small, relevant subset from the observed case index and style index. Load case files only when they match the brief; never dump the whole library into the prompt.
+3. Use the user's preferred reference cases as the primary art-direction signal. Combine compatible principles; do not force unrelated styles together or impose an AKA.CRISTI house style on another brand.
+4. Produce a compact design direction and component/state plan, then hand the implementation requirements to the available website creation/build capability. If a dedicated Website Creation Skill is installed, invoke it for project structure, code generation and build verification. If it is unavailable, continue with the host's available coding tools and state the limitation; never pretend a handoff occurred.
+5. Verify the actual running website, not a static approximation. Record build and browser evidence, responsive checks and known limitations.
+6. Record the case IDs and transferable principles used. When a new reusable result is produced, save it as a case candidate; promote it into a reusable Skill or component only after independent validation and human approval.
+
+Activation acceptance:
+- Natural-language website requests trigger this Skill without requiring a Skill name or slash command.
+- The chosen cases and styles are relevant to the user's brief and are named in the design decision record.
+- The resulting site is implemented and verified by the available build capability; design analysis alone is not reported as a completed website.
+- When the dedicated website builder is absent, report that blocker rather than claiming an automated website-generation handoff.
