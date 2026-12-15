@@ -50,26 +50,6 @@ demos.push(
   code: '// One velocity value, per-layer coefficients, friction decay.\nvel *= 0.92; row.style.transform = translateX(vel * k) skewX(vel * 0.04)'
 },
 {
-  id: '16', title: 'Coverflow Carousel', category: 'carousel', tag: 'CAROUSEL / 3D', source: 'Scrolltide Components',
-  desc: '3D 封面流轮播：拖拽、按钮或方向键切换，卡片带透视旋转与弹簧吸附。',
-  effect: '灵感来源：Scrolltide Components（轮播类组件形态）。原创实现：连续位置值驱动每张卡的 translateX / rotateY / translateZ / 透明度，拖拽松手弹簧吸附到最近一张；按钮与键盘方向键可达，标题与计数同步。',
-  preview: `<div class="stage coverflow-stage" data-motion="coverflow" tabindex="0" role="region" aria-label="3D 封面流轮播，用左右方向键切换">
-    <div class="cf-scene">
-      <article class="cf-card cf-1"><span>01</span><b>FORM</b><i>◐</i></article>
-      <article class="cf-card cf-2"><span>02</span><b>FEEL</b><i>◎</i></article>
-      <article class="cf-card cf-3"><span>03</span><b>FLOW</b><i>≈</i></article>
-      <article class="cf-card cf-4"><span>04</span><b>FOCUS</b><i>✦</i></article>
-      <article class="cf-card cf-5"><span>05</span><b>FIELD</b><i>⬡</i></article>
-    </div>
-    <div class="cf-controls">
-      <button type="button" class="stage-btn cf-prev" aria-label="上一张">←</button>
-      <span class="cf-caption" aria-live="polite">FORM · 1 / 5</span>
-      <button type="button" class="stage-btn cf-next" aria-label="下一张">→</button>
-    </div>
-  </div>`,
-  code: '// Continuous position -> per-card 3D transform; spring snap.\nrotateY = clamp((i - pos) * -38, -55, 55) + "deg"'
-},
-{
   id: '17', title: 'Inertia Drag Carousel', category: 'carousel', tag: 'CAROUSEL / INERTIA', source: 'Scrolltide Components',
   desc: '拖拽惯性轮播：甩动带摩擦滑行，边缘橡皮筋阻力，慢速时吸附对齐。',
   effect: '灵感来源：Scrolltide Components（拖拽轮播形态）。原创实现：指针拖拽采样速度，松手后动量滑行 + 摩擦衰减，越界橡皮筋回弹，速度足够低时弹簧吸附到卡片边界；按钮与方向键同样可达，进度条同步。',
