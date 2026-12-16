@@ -30,7 +30,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[a-f0-9]{12}$"
+            "pattern": "^(?:[a-f0-9]{12}|[a-z0-9]+(?:-[a-z0-9]+)*)$"
           },
           "url": {
             "type": "string",
