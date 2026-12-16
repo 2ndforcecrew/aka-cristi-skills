@@ -1,4 +1,5 @@
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -6,6 +7,15 @@ from unittest.mock import patch
 from tools.visual_design_engine import SourceRegistry, PageParser, normalize_url, inspect_public_page, assert_public_host
 
 class VisualDesignEngineTests(unittest.TestCase):
+    def test_registry_schema_accepts_all_checked_in_source_ids(self):
+        root = Path(__file__).resolve().parents[1]
+        registry = json.loads((root / "skills/visual-design/references/sources/registry.json").read_text(encoding="utf-8"))
+        schema = json.loads((root / "skills/visual-design/references/sources/registry.schema.json").read_text(encoding="utf-8"))
+        pattern = schema["properties"]["sources"]["items"]["properties"]["id"]["pattern"]
+        for row in registry["sources"]:
+            with self.subTest(source_id=row["id"]):
+                self.assertRegex(row["id"], pattern)
+
     def test_url_normalization(self):
         self.assertEqual(normalize_url("HTTPS://Example.COM/path#x"), "https://example.com/path")
     def test_rejects_unsafe_url_shapes(self):
