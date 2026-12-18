@@ -193,16 +193,17 @@ grows with every brief.
 
 ### 组件资产清单 (component asset index, `apps/motion-library/`)
 
-Live demos: https://cristi.kz.ci — 86 prototypes as of 2026-12-16 (harvest
+Live demos: https://cristi.kz.ci — 96 prototypes as of 2026-12-19 (harvest
 batch 01 added 22–31; nav/carousel/loading batches added 32–93 with deleted
-ids omitted; harvest batch 02 added 94–103). Each is an original implementation in this repo;
+ids omitted; harvest batch 02 added 94–103; harvest batch 03 added 104–113). Each is an original implementation in this repo;
 inspiration sources are cited per demo on the site. Call a component by
 copying its stage markup + init + CSS block into the target project and
 adapting copy/colors; keep the ≥16px floor and reduced-motion fallback.
 Registry + page logic: `apps/motion-library/app.js`; premium demos and the
 shared interaction engine: `apps/motion-library/premium.js`; harvest batch
 02 demos + inits: `apps/motion-library/harvest-20261216.js` with styles in
-`harvest-20261216.css`; earlier stage styles: `apps/motion-library/styles.css`.
+`harvest-20261216.css`; harvest batch 03: `harvest-20261219.js` /
+`harvest-20261219.css`; earlier stage styles: `apps/motion-library/styles.css`.
 
 | # | 组件 | 效果 | 适用场景 | 代码位置 |
 | --- | --- | --- | --- | --- |
@@ -293,6 +294,16 @@ shared interaction engine: `apps/motion-library/premium.js`; harvest batch
 | 101 | Before After Wipe | 修图前后对比拖拽擦开，键盘可调 | 修图/改装前后对比 | harvest-20261216.js `h101` |
 | 102 | Gooey Blob CTA | 粘液小球从按钮冒出拉丝融合，点击脉冲 | 趣味主 CTA | harvest-20261216.js `h102` |
 | 103 | Draggable 3D Cube | 六面 3D 立方体拖拽旋转，惯性 + 巡航自转 | 品牌词/服务面展示 | harvest-20261216.js `h103` |
+| 104 | Dial Tick Selector | 机械拨盘拖拽旋转，刻度吸附归位切换项目 | 作品集项目切换、机械感导航 | harvest-20261219.js `h104` |
+| 105 | Cairn Stone Stack | 叠石柱弹簧摇晃，点击换叠法 | 品牌故事、平衡/匠人主题 | harvest-20261219.js `h105` |
+| 106 | Node Web Hover | 节点关系网悬停点亮全部连线 | 能力图谱、关系/生态展示 | harvest-20261219.js `h106` |
+| 107 | Wind Type Field | 指针风力吹斜大字，字母相位摇摆 | 首屏大标题、活字排版 | harvest-20261219.js `h107` |
+| 108 | Contact Sheet Ripple | 照片格按距离放大增饱和的涟漪 | 摄影作品墙、画廊网格 | harvest-20261219.js `h108` |
+| 109 | Page Scale Reveal | 整页缩退圆角露出背后导航层 | 移动菜单、沉浸式导航 | harvest-20261219.js `h109` |
+| 110 | Pixel Mosaic Resolve | 像素块按距离分档解析画面 | 图片揭示、加载转场背景 | harvest-20261219.js `h110` |
+| 111 | Split-Flap Board | 机场翻牌屏逐格翻字停词 | 标题轮换、出发/公告屏 | harvest-20261219.js `h111` |
+| 112 | Elastic Bottom Sheet | 底部抽屉橡皮筋拖拽三档吸附 | 移动端详情抽屉、地图卡片 | harvest-20261219.js `h112` |
+| 113 | Border Beam CTA | 光束沿按钮边框巡游，悬停加速 | 暗色首屏主 CTA | harvest-20261219.js `h113` |
 
 ## Creative Web Toolkit — candidate plan (NOT installed, NOT verified)
 

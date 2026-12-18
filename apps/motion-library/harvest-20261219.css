@@ -1,0 +1,114 @@
+/* AKA.CRISTI Motion Archive — harvest batch 2026-12-19 (demos 104–113).
+   Original implementations; reference sites cited per demo are inspiration
+   for effect/structure only. All text >= 16px. */
+.h104,.h105,.h106,.h107,.h108,.h109,.h110,.h111,.h112,.h113{font-size:16px}
+.h104:focus-visible,.h105:focus-visible,.h111:focus-visible{outline:3px solid #e4572e;outline-offset:-3px}
+
+/* 104 Dial Tick Selector */
+.h104{background:linear-gradient(155deg,#f6f3ec,#e7dfcf);color:#0a0a0a;cursor:grab;touch-action:none}
+.h104:active{cursor:grabbing}
+.h104-copy{position:absolute;left:26px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;max-width:46%}
+.h104-copy span{font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.16em;color:#8a3a34}
+.h104-name{font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em}
+.h104-dialwrap{position:absolute;right:6%;top:50%;width:min(46%,300px);aspect-ratio:1;transform:translateY(-50%)}
+.h104-dial{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 38% 32%,#3a3a3a,#141414 70%);box-shadow:0 24px 44px rgba(10,10,10,.35),inset 0 2px 3px rgba(255,255,255,.35);will-change:transform}
+.h104-dial i{position:absolute;left:calc(50% - 1.5px);top:3%;width:3px;height:9%;background:rgba(245,245,240,.75);border-radius:2px;transform-origin:50% 522%}
+.h104-dial i:nth-child(6n+1){background:#e4572e;width:5px;left:calc(50% - 2.5px)}
+.h104-dial em{position:absolute;left:50%;top:50%;width:34%;height:34%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 38% 32%,#fafaf8,#cfc9b8);box-shadow:inset 0 -4px 8px rgba(10,10,10,.25)}
+.h104-pointer{position:absolute;left:50%;top:-14px;transform:translateX(-50%);width:0;height:0;border:11px solid transparent;border-top:16px solid #e4572e}
+
+/* 105 Cairn Stone Stack */
+.h105{background:linear-gradient(170deg,#dfe8dd,#b9cbb4 60%,#8fae8c);color:#10240f;cursor:pointer}
+.h105-copy{position:absolute;left:26px;top:66px;z-index:2;max-width:52%;display:flex;flex-direction:column;gap:6px}
+.h105-copy span{font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.16em;color:#2c5a2e}
+.h105-copy b{font-size:clamp(28px,4.4vw,42px);letter-spacing:-.01em}
+.h105-stack{position:absolute;left:66%;bottom:15%;width:min(52%,320px);transform:translateX(-50%);display:flex;flex-direction:column-reverse;align-items:flex-start}
+.h105-stone{display:block;height:clamp(34px,6.5vh,52px);border-radius:48% 52% 46% 54%/72% 78% 62% 66%;box-shadow:inset 0 -8px 14px rgba(10,10,10,.28),inset 0 5px 8px rgba(255,255,255,.35);will-change:transform;margin-top:-6px}
+.h105-s1{background:linear-gradient(150deg,#6b7a6e,#42503f)}.h105-s2{background:linear-gradient(150deg,#8a8f7d,#5c614e)}
+.h105-s3{background:linear-gradient(150deg,#7d8b96,#4c5a63)}.h105-s4{background:linear-gradient(150deg,#a39a86,#716854)}
+.h105-s5{background:linear-gradient(150deg,#e4572e,#a83a18)}
+.h105-ground{position:absolute;left:12%;right:12%;bottom:13%;height:3px;border-radius:99px;background:rgba(16,36,15,.45)}
+
+/* 106 Node Web Hover */
+.h106{background:linear-gradient(155deg,#101623,#070b14);color:#f5f5f0}
+.h106 canvas{position:absolute;inset:0;width:100%;height:100%}
+.h106-label{position:absolute;left:22px;bottom:18px;font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.1em;color:rgba(245,245,240,.85)}
+
+/* 107 Wind Type Field */
+.h107{background:linear-gradient(160deg,#fafaf8,#ece7da);color:#0a0a0a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.h107-tag{font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.18em;color:#177245}
+.h107-word{display:flex;gap:.08em;font-size:clamp(64px,13vw,120px);font-weight:800;line-height:1;letter-spacing:-.02em}
+.h107-letter{display:inline-block;transform-origin:50% 88%;will-change:transform}
+.h107-letter:nth-child(2){color:#e4572e}
+.h107 p{font-size:17px;color:#6b6b64;margin:0}
+
+/* 108 Contact Sheet Ripple */
+.h108{background:#141414;color:#f5f5f0}
+.h108-grid{position:absolute;inset:34px 26px 52px;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(4,1fr);gap:10px}
+.h108-cell{border-radius:10px;position:relative;will-change:transform,filter}
+.h108-c0{background:linear-gradient(150deg,#8a3a34,#3d1714)}.h108-c1{background:linear-gradient(150deg,#177245,#0d3d24)}
+.h108-c2{background:linear-gradient(150deg,#274156,#0e1a24)}.h108-c3{background:linear-gradient(150deg,#e4572e,#7a2a12)}
+.h108-c4{background:linear-gradient(150deg,#c9a24b,#7a5c17)}.h108-c5{background:linear-gradient(150deg,#5b4a8a,#2c2145)}
+.h108-tag{position:absolute;left:26px;bottom:16px;font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.14em}
+
+/* 109 Page Scale Reveal */
+.h109{background:linear-gradient(155deg,#1c2b1e,#0d1a10);color:#f5f5f0}
+.h109-back{position:absolute;left:30px;top:50%;transform:translateY(-50%) translateX(-14px);display:flex;flex-direction:column;gap:14px;opacity:0;transition:opacity .55s ease,transform .65s cubic-bezier(.22,1.4,.36,1)}
+.h109.open .h109-back{opacity:1;transform:translateY(-50%) translateX(0)}
+.h109-back span{font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.16em;color:#9fd8ae}
+.h109-link{border:0;background:none;color:#f5f5f0;font-size:clamp(30px,4.6vw,44px);font-weight:800;text-align:left;padding:0;cursor:pointer;letter-spacing:-.01em}
+.h109-link:hover{color:#e4572e}
+.h109-page{position:absolute;inset:0;background:linear-gradient(160deg,#fafaf8,#e9e4d6);color:#0a0a0a;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;padding:36px;transition:transform .65s cubic-bezier(.22,1.25,.36,1),border-radius .65s ease,box-shadow .65s ease;transform-origin:center}
+.h109.open .h109-page{transform:scale(.8) translateX(19%);border-radius:28px;box-shadow:0 34px 60px rgba(0,0,0,.5)}
+.h109-page span{font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.16em;color:#8a3a34}
+.h109-page b{font-size:clamp(32px,5.4vw,54px);line-height:1.05;letter-spacing:-.02em}
+.h109-page p{font-size:17px;color:#6b6b64;margin:0}
+.h109-toggle{margin-top:10px;border:0;border-radius:999px;background:#0a0a0a;color:#fff;padding:15px 30px;font-size:17px;font-weight:800;cursor:pointer}
+.h109-toggle:focus-visible{outline:3px solid #e4572e;outline-offset:3px}
+
+/* 110 Pixel Mosaic Resolve */
+.h110{background:#274156;color:#f5f5f0;cursor:crosshair}
+.h110 canvas{position:absolute;inset:0;width:100%;height:100%}
+.h110-tag{position:absolute;left:22px;top:18px;font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.14em;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+
+/* 111 Split-Flap Board */
+.h111{background:linear-gradient(160deg,#191919,#0a0a0a);color:#f5f5f0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;cursor:pointer}
+.h111-tag{font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.2em;color:#c9a24b}
+.h111-board{display:flex;gap:8px}
+.h111-cell{width:clamp(44px,8vw,66px);height:clamp(64px,11vw,92px);display:grid;place-items:center;background:linear-gradient(180deg,#2e2e2e 49%,#161616 51%);border-radius:10px;font-family:"DM Mono",monospace;font-size:clamp(36px,6.4vw,54px);font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 22px rgba(0,0,0,.45)}
+.h111-cell.flip{animation:h111flip .11s ease}
+@keyframes h111flip{0%{transform:rotateX(38deg)}100%{transform:rotateX(0)}}
+.h111 p{font-size:16px;color:rgba(245,245,240,.65);margin:0}
+
+/* 112 Elastic Bottom Sheet */
+.h112{background:linear-gradient(160deg,#cfe0d4,#9dbfa8);color:#0a0a0a}
+.h112-map{position:absolute;inset:0;padding:26px;display:flex;flex-direction:column;gap:8px;background:
+  repeating-linear-gradient(0deg,transparent 0 63px,rgba(16,36,15,.14) 63px 64px),
+  repeating-linear-gradient(90deg,transparent 0 63px,rgba(16,36,15,.14) 63px 64px)}
+.h112-map span{font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.16em;color:#2c5a2e}
+.h112-map b{font-size:clamp(28px,4.4vw,42px);letter-spacing:-.01em}
+.h112-sheet{position:absolute;left:4%;right:4%;bottom:0;height:52%;background:#fafaf8;border-radius:26px 26px 0 0;box-shadow:0 -18px 44px rgba(10,10,10,.28);padding:16px 28px;cursor:grab;touch-action:none;overflow:hidden}
+.h112-sheet:active{cursor:grabbing}
+.h112-sheet:focus-visible{outline:3px solid #177245;outline-offset:-3px}
+.h112-grab{display:block;width:56px;height:6px;border-radius:99px;background:#c9c9c0;margin:0 auto 16px}
+.h112-sheet b{font-size:24px;letter-spacing:-.01em}
+.h112-sheet p{font-size:17px;color:#6b6b64;margin:8px 0}
+.h112-row{display:flex;justify-content:space-between;border-top:1px solid #e3e3da;padding-top:10px}
+.h112-row strong{color:#0a0a0a}
+
+/* 113 Border Beam CTA */
+.h113{background:linear-gradient(155deg,#171717,#050505);color:#f5f5f0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px}
+.h113-copy{text-align:center}
+.h113-copy span{font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.16em;color:#c9a24b}
+.h113-copy b{display:block;font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin-top:6px}
+@property --beam{syntax:"<angle>";initial-value:0deg;inherits:false}
+.h113-btn{--beam:0deg;position:relative;border:0;border-radius:999px;padding:3px;cursor:pointer;background:conic-gradient(from var(--beam),transparent 0deg,#e4572e 42deg,#ffd9a0 70deg,transparent 120deg,rgba(245,245,240,.22) 180deg,transparent 360deg);transition:box-shadow .35s ease,transform .35s ease}
+.h113-btn em{display:block;font-style:normal;background:#101010;color:#f5f5f0;border-radius:999px;padding:17px 38px;font-size:18px;font-weight:800;letter-spacing:.05em;white-space:nowrap}
+.h113:hover .h113-btn,.h113-btn:focus-visible{box-shadow:0 0 34px rgba(228,87,46,.55);transform:translateY(-2px)}
+.h113-btn:focus-visible{outline:3px solid #ffd9a0;outline-offset:4px}
+.h113-state{font-family:"DM Mono",monospace;font-size:16px;color:rgba(245,245,240,.65);min-height:1.5em}
+
+@media (prefers-reduced-motion: reduce){
+  .h109-back,.h109-page{transition:none}
+  .h111-cell.flip{animation:none}
+}
