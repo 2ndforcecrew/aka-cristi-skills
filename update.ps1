@@ -1,9 +1,11 @@
 # AKA.CRISTI Skills - safe one-command source updater (Windows PowerShell 7+)
 # Run from a reviewed Git checkout: pwsh -File ./update.ps1
+# Bootstrap use: pass -RepoRoot when this script is fetched to a temp file.
 [CmdletBinding()]
 param(
     [switch]$Apply,
-    [switch]$SkipSetup
+    [switch]$SkipSetup,
+    [string]$RepoRoot
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -14,7 +16,9 @@ function Git([string[]]$Args) {
 }
 try {
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'Git is required.' }
-    $root = (Resolve-Path -LiteralPath $PSScriptRoot).Path
+    $requestedRoot = if ([string]::IsNullOrWhiteSpace($RepoRoot)) { $PSScriptRoot } else { $RepoRoot }
+    if ([string]::IsNullOrWhiteSpace($requestedRoot)) { throw 'Repository root is required. Run from the checkout or pass -RepoRoot.' }
+    $root = (Resolve-Path -LiteralPath $requestedRoot).Path
     Set-Location -LiteralPath $root
     if (-not (Test-Path -LiteralPath '.git')) { throw 'Run inside a reviewed aka-cristi-skills Git checkout.' }
     $remote = (& git remote get-url origin).Trim()
@@ -28,7 +32,7 @@ try {
     if ($changes.Count -gt 0 -and ($changes | Where-Object { $_.Trim() })) {
         throw 'Working tree has local changes/untracked files. Commit or back them up first; nothing was changed.'
     }
-    Step 'Fetching main metadata (no local changes yet)...'
+    Step 'Fetching main metadata (no working-tree changes yet)...'
     Git @('fetch','--no-tags','origin','main')
     $localSha = (& git rev-parse HEAD).Trim()
     $remoteSha = (& git rev-parse refs/remotes/origin/main).Trim()
