@@ -132,7 +132,7 @@ jobs:
               report = json.loads((root / (name + ".json")).read_text(encoding="utf-8"))
               assert report["status"] == "FILES_VERIFIED", report["status"]
               assert report["rules"] == "PASS"
-              assert len(SKILLS) == 34 and set(report["skills"]) == set(SKILLS)
+              assert len(SKILLS) == 36 and set(report["skills"]) == set(SKILLS)
               assert all(v == "PASS" for v in report["skills"].values())
               assert len(report["roles"]) == 4 and all(v == "PASS" for v in report["roles"].values())
               assert report["agent_activation"] == "NOT_RUN"
@@ -183,7 +183,7 @@ jobs:
             '    report = json.loads((root / (name + ".json")).read_text(encoding="utf-8"))',
             '    assert report["status"] == "FILES_VERIFIED", report["status"]',
             '    assert report["rules"] == "PASS"',
-            '    assert len(SKILLS) == 34 and set(report["skills"]) == set(SKILLS)',
+            '    assert len(SKILLS) == 36 and set(report["skills"]) == set(SKILLS)',
             '    assert all(v == "PASS" for v in report["skills"].values())',
             '    assert len(report["roles"]) == 4 and all(v == "PASS" for v in report["roles"].values())',
             '    assert report["agent_activation"] == "NOT_RUN"',

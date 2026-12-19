@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the skill index (docs/skill-index.json).
 
-Reads the frontmatter of every SKILL.md under skills/ (all 34 skills
+Reads the frontmatter of every SKILL.md under skills/ (all 36 skills
 are native) and writes one lightweight entry per skill: name, source,
 installable verdict, one-sentence description, trigger keywords,
 routing phase, and the sha256 of the SKILL.md (integrity anchor — the
@@ -64,6 +64,8 @@ PHASES = {
     "native/documentation-and-adrs": "Ship",
     "native/doubt-driven-development": "Build",
     "native/frontend-ui-engineering": "Build",
+    "native/gsap-animation-engineering": "Build",
+    "native/st-web-design": "Build",
     "native/git-workflow-and-versioning": "Ship",
     "native/idea-refine": "Define",
     "native/incremental-implementation": "Build",
@@ -99,6 +101,13 @@ ROUTE_NOTES = {
     ),
     "native/frontend-ui-engineering": (
         "engineering UI implementation; design direction goes to visual-design"
+    ),
+    "native/st-web-design": (
+        "unified website workflow; coordinates visual direction, optional Awwwards and GSAP, "
+        "frontend implementation, quality gates, and browser verification"
+    ),
+    "native/gsap-animation-engineering": (
+        "GSAP motion implementation; use CSS for simple state transitions"
     ),
     "native/test-driven-development": (
         "new logic or behaviour goes TDD first; a reported defect or CI "
