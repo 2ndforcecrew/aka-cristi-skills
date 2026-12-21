@@ -7,6 +7,11 @@ on:
       - 'tests/test_visual_design_skill.py'
       - 'tests/test_visual_design_evidence.py'
       - 'tools/visual_design_evidence.py'
+      - 'tools/visual_design_engine.py'
+      - 'tools/visual_design_capture.py'
+      - 'tests/test_visual_design_capture.py'
+      - 'tests/test_visual_design_engine.py'
+      - 'docs/visual-design-engine/**'
       - 'tools/skill_validator.py'
       - 'docs/visual-design-skill/reviews/**'
       - '.github/workflows/visual-design-skill.yml'
@@ -31,10 +36,20 @@ jobs:
           tests/test_visual_design_skill.py
           tests/test_visual_design_evidence.py
           tools/visual_design_evidence.py
+          tools/visual_design_engine.py
+          tests/test_visual_design_engine.py
+          tools/visual_design_capture.py
+          tests/test_visual_design_capture.py
       - name: Run Visual Design Skill contract tests
         run: python -m unittest discover -s tests -p 'test_visual_design_skill.py' -v
       - name: Run Visual Design evidence-ledger tests
         run: python -m unittest discover -s tests -p 'test_visual_design_evidence.py' -v
+      - name: Run Visual Design Engine tests
+        run: python -m unittest discover -s tests -p 'test_visual_design_engine.py' -v
+      - name: Run Visual Design browser-capture contract tests
+        run: python -m unittest discover -s tests -p 'test_visual_design_capture.py' -v
+      - name: Validate source registry
+        run: python -m tools.visual_design_engine validate
       - name: Run existing structural and safety preflight
         run: python -m tools.skill_validator skills/visual-design
       - name: Check accidental secret material and unsafe links
