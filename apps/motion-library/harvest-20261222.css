@@ -1,0 +1,107 @@
+/* AKA.CRISTI Motion Archive — harvest batch 2026-12-22 (demos 114–123).
+   Original implementations; reference sites cited per demo are inspiration
+   for effect/structure only. All text >= 16px. */
+.h114,.h115,.h116,.h117,.h118,.h119,.h120,.h121,.h122,.h123{font-size:16px}
+.h118:focus-visible,.h121:focus-visible{outline:3px solid #e4572e;outline-offset:-3px}
+.h-tag{font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.16em}
+
+/* 114 Dot Matrix Repel Field */
+.h114{background:linear-gradient(155deg,#101623,#070b14);color:#f5f5f0;cursor:crosshair}
+.h114 canvas{position:absolute;inset:0;width:100%;height:100%}
+.h114 .h-tag{position:absolute;left:22px;top:18px;color:#9fd8ae}
+.h114 b{position:absolute;left:22px;bottom:20px;font-size:clamp(28px,4.4vw,42px);letter-spacing:-.01em;pointer-events:none}
+
+/* 115 Variable Weight Type */
+.h115{background:linear-gradient(160deg,#fafaf8,#ece7da);color:#0a0a0a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.h115 .h-tag{color:#8a3a34}
+.h115-word{display:flex;font-size:clamp(52px,10vw,96px);line-height:1;letter-spacing:.01em}
+.h115-letter{display:inline-block;will-change:font-variation-settings,transform}
+.h115 p{font-size:17px;color:#6b6b64;margin:0}
+
+/* 116 Ink Ripple Field */
+.h116{background:linear-gradient(160deg,#274156,#0e1a24);color:#f5f5f0;cursor:pointer}
+.h116 canvas{position:absolute;inset:0;width:100%;height:100%}
+.h116 .h-tag{position:absolute;left:22px;top:18px;color:#cfe0d4}
+.h116 b{position:absolute;left:22px;bottom:20px;font-size:clamp(28px,4.4vw,42px);pointer-events:none}
+
+/* 117 Billing Toggle Morph */
+.h117{background:linear-gradient(160deg,#fafaf8,#e9e4d6);color:#0a0a0a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.h117 .h-tag{color:#177245}
+.h117-toggle{position:relative;display:flex;background:#e3e3da;border-radius:999px;padding:5px}
+.h117-thumb{position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);background:#0a0a0a;border-radius:999px;transition:transform .5s cubic-bezier(.22,1.4,.36,1)}
+.h117.yearly .h117-thumb{transform:translateX(100%)}
+.h117-opt{position:relative;z-index:1;border:0;background:none;padding:13px 34px;font-size:17px;font-weight:800;color:#6b6b64;cursor:pointer;border-radius:999px;transition:color .3s ease}
+.h117-opt[aria-pressed="true"]{color:#fff}
+.h117-opt:focus-visible{outline:3px solid #e4572e;outline-offset:3px}
+.h117-price{display:flex;align-items:baseline;gap:8px}
+.h117-amount{font-size:clamp(56px,9vw,84px);font-weight:800;letter-spacing:-.03em;line-height:1;display:inline-block}
+.h117-per{font-size:17px;color:#6b6b64}
+.h117-save{font-size:16px;font-weight:800;color:#177245;min-height:1.5em}
+
+/* 118 Card Fan Spread */
+.h118{background:linear-gradient(160deg,#1c2b1e,#0d1a10);color:#f5f5f0;cursor:pointer}
+.h118 .h-tag{position:absolute;left:22px;top:18px;color:#9fd8ae}
+.h118-fan{position:absolute;left:50%;bottom:12%;width:min(52%,330px);height:66%;transform:translateX(-50%)}
+.h118-card{position:absolute;inset:0;border-radius:18px;padding:24px;display:flex;flex-direction:column;justify-content:flex-start;gap:6px;transform-origin:50% 115%;box-shadow:0 24px 44px rgba(0,0,0,.45);will-change:transform}
+.h118-card b{font-size:26px;letter-spacing:-.01em}
+.h118-card span{font-size:16px;opacity:.85}
+.h118-c0{background:linear-gradient(155deg,#e4572e,#7a2a12)}
+.h118-c1{background:linear-gradient(155deg,#c9a24b,#7a5c17)}
+.h118-c2{background:linear-gradient(155deg,#177245,#0d3d24)}
+.h118-c3{background:linear-gradient(155deg,#274156,#0e1a24)}
+.h118-c4{background:linear-gradient(155deg,#8a3a34,#3d1714)}
+
+/* 119 Waveform Scrub Player */
+.h119{background:linear-gradient(160deg,#191919,#0a0a0a);color:#f5f5f0;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:34px}
+.h119 .h-tag{color:#c9a24b}
+.h119 b{font-size:clamp(28px,4.4vw,40px);letter-spacing:-.01em}
+.h119-wave{position:relative;display:flex;align-items:center;gap:3px;height:110px;cursor:ew-resize;touch-action:none}
+.h119-bar{flex:1;border-radius:99px;background:rgba(245,245,240,.28);min-height:8px;will-change:transform,background}
+.h119-bar.played{background:#e4572e}
+.h119-meta{display:flex;justify-content:space-between;font-family:"DM Mono",monospace;font-size:16px;color:rgba(245,245,240,.7)}
+.h119-wave:focus-visible{outline:3px solid #e4572e;outline-offset:6px}
+
+/* 120 Topographic Contour Field */
+.h120{background:linear-gradient(160deg,#f6f3ec,#e7dfcf);color:#0a0a0a;cursor:crosshair}
+.h120 canvas{position:absolute;inset:0;width:100%;height:100%}
+.h120 .h-tag{position:absolute;left:22px;top:18px;color:#8a3a34}
+.h120 b{position:absolute;left:22px;bottom:20px;font-size:clamp(28px,4.4vw,42px);pointer-events:none}
+
+/* 121 Sticky Stack Sections */
+.h121{background:#141414;color:#f5f5f0}
+.h121 .h-tag{position:absolute;left:22px;top:18px;z-index:5;color:#c9a24b}
+.h121-card{position:absolute;left:8%;right:8%;top:16%;height:68%;border-radius:22px;padding:30px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;box-shadow:0 -18px 44px rgba(0,0,0,.5);will-change:transform}
+.h121-card b{font-size:clamp(30px,5vw,46px);letter-spacing:-.02em;line-height:1.05}
+.h121-card p{font-size:17px;margin:0;opacity:.88}
+.h121-c0{background:linear-gradient(155deg,#274156,#0e1a24)}
+.h121-c1{background:linear-gradient(155deg,#177245,#0d3d24)}
+.h121-c2{background:linear-gradient(155deg,#c9a24b,#7a5c17)}
+.h121-c3{background:linear-gradient(155deg,#e4572e,#7a2a12)}
+.h121-dots{position:absolute;right:22px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:5}
+.h121-dots i{width:10px;height:10px;border-radius:50%;background:rgba(245,245,240,.3)}
+.h121-dots i.on{background:#e4572e;transform:scale(1.35)}
+
+/* 122 Confetti Burst CTA */
+.h122{background:linear-gradient(155deg,#171717,#050505);color:#f5f5f0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+.h122 canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.h122 .h-tag{color:#c9a24b}
+.h122 b{font-size:clamp(30px,5vw,44px);letter-spacing:-.02em}
+.h122-btn{position:relative;z-index:2;border:0;border-radius:999px;background:#e4572e;color:#fff;padding:18px 42px;font-size:18px;font-weight:800;cursor:pointer;transition:transform .3s cubic-bezier(.22,1.6,.36,1),box-shadow .3s ease}
+.h122-btn:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 16px 36px rgba(228,87,46,.45)}
+.h122-btn:active{transform:scale(.96)}
+.h122-btn:focus-visible{outline:3px solid #ffd9a0;outline-offset:4px}
+.h122-state{font-family:"DM Mono",monospace;font-size:16px;color:rgba(245,245,240,.65);min-height:1.5em}
+
+/* 123 Day Night Arc Slider */
+.h123{color:#f5f5f0;transition:background .2s linear}
+.h123 .h-tag{position:absolute;left:22px;top:18px}
+.h123-sun{position:absolute;width:64px;height:64px;border-radius:50%;transform:translate(-50%,-50%);will-change:left,top,background,box-shadow}
+.h123-horizon{position:absolute;left:0;right:0;bottom:26%;height:3px;background:rgba(245,245,240,.35)}
+.h123-copy{position:absolute;left:22px;bottom:58px;display:flex;flex-direction:column;gap:4px}
+.h123-time{font-size:clamp(40px,7vw,64px);font-weight:800;letter-spacing:-.02em;line-height:1}
+.h123-phase{font-size:17px;opacity:.9}
+.h123-range{position:absolute;left:22px;right:22px;bottom:18px;width:calc(100% - 44px);accent-color:#e4572e;height:28px;cursor:pointer}
+
+@media (prefers-reduced-motion: reduce){
+  .h117-thumb,.h117-opt,.h122-btn,.h123{transition:none}
+}

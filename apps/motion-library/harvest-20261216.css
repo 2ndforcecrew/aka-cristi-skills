@@ -1,0 +1,142 @@
+/* AKA.CRISTI Motion Archive — harvest batch 2026-12-16 (demos 94–103).
+   Original implementations; reference sites cited per demo are inspiration
+   for effect/structure only. All text >= 16px. */
+.h94,.h95,.h96,.h97,.h98,.h99,.h100,.h101,.h102,.h103{font-size:16px}
+.h94:focus-visible,.h96:focus-visible,.h101:focus-visible,.h103:focus-visible{outline:3px solid #e4572e;outline-offset:-3px}
+
+/* 94 Split Stripe Hover */
+.h94{background:linear-gradient(160deg,#274156,#0e1a24);color:#f5f5f0;cursor:ew-resize}
+.h94-scene{position:absolute;inset:0;background:
+  radial-gradient(420px 240px at 78% 18%,rgba(228,87,46,.55),transparent 65%),
+  radial-gradient(360px 300px at 12% 88%,rgba(23,114,69,.5),transparent 65%),
+  linear-gradient(150deg,#31536e,#101d29 70%)}
+.h94-scene::after{content:"";position:absolute;inset:auto 0 18% 0;height:2px;background:rgba(245,245,240,.35)}
+.h94-arch{position:absolute;left:8%;bottom:18%;width:26%;height:58%;border:2px solid rgba(245,245,240,.75);border-bottom:0;border-radius:999px 999px 0 0}
+.h94-arch::before{content:"";position:absolute;inset:14% 18% 0;border:2px solid rgba(245,245,240,.4);border-bottom:0;border-radius:999px 999px 0 0}
+.h94-sun{position:absolute;right:12%;top:14%;width:74px;height:74px;border-radius:50%;background:#e4572e;box-shadow:0 0 60px rgba(228,87,46,.65)}
+.h94-band{position:absolute;top:0;bottom:0;left:50%;width:0;transform:translateX(-50%);background:#fafaf8;color:#0a0a0a;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+.h94-band b{font-size:clamp(26px,4vw,40px);line-height:1.05;letter-spacing:-.01em;white-space:nowrap}
+.h94-band span{font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.14em;white-space:nowrap;color:#6b6b64}
+.h94-corner{position:absolute;bottom:16px;left:18px;font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.12em}
+.h94-corner-r{left:auto;right:18px;bottom:auto;top:16px;text-align:right}
+
+/* 95 Cursor Label Trail */
+.h95{background:linear-gradient(150deg,#171717,#2b2b2b);color:#f5f5f0;cursor:none}
+.h95-grid{position:absolute;inset:0;background:
+  repeating-linear-gradient(0deg,transparent 0 47px,rgba(245,245,240,.09) 47px 48px),
+  repeating-linear-gradient(90deg,transparent 0 47px,rgba(245,245,240,.09) 47px 48px)}
+.h95-targets{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-evenly;gap:12px;padding:24px}
+.h95-target{border:1px solid rgba(245,245,240,.4);background:rgba(245,245,240,.06);color:#f5f5f0;border-radius:16px;padding:26px 20px;font-size:18px;font-weight:800;letter-spacing:.06em;cursor:none;transition:background .25s ease,border-color .25s ease}
+.h95-target.on{background:#e4572e;border-color:#e4572e}
+.h95-diamond{position:absolute;left:0;top:0;width:14px;height:14px;background:#e4572e;pointer-events:none;will-change:transform}
+.h95-label{position:absolute;left:0;top:0;pointer-events:none;background:#fafaf8;color:#0a0a0a;border-radius:999px;padding:6px 16px;font-family:"DM Mono",monospace;font-size:16px;font-weight:700;letter-spacing:.08em;white-space:nowrap;will-change:transform}
+
+/* 96 Horizontal Work Track */
+.h96{background:#f0f0ec;color:#0a0a0a;cursor:grab}
+.h96:active{cursor:grabbing}
+.h96-track{position:absolute;left:0;top:0;bottom:44px;display:flex;gap:18px;padding:34px 28px;will-change:transform}
+.h96-panel{position:relative;flex:0 0 240px;border-radius:18px;padding:22px;color:#f5f5f0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.h96-panel b{font-size:34px;line-height:1;letter-spacing:-.01em;position:relative;z-index:2}
+.h96-panel span{font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.12em;position:relative;z-index:2}
+.h96-panel i{position:absolute;right:-30px;top:-30px;width:150px;height:150px;border-radius:50%;background:rgba(250,250,248,.22);will-change:transform}
+.h96-p1{background:linear-gradient(150deg,#8a3a34,#3d1714)}.h96-p2{background:linear-gradient(150deg,#177245,#0d3d24)}
+.h96-p3{background:linear-gradient(150deg,#274156,#0e1a24)}.h96-p4{background:linear-gradient(150deg,#e4572e,#7a2a12)}
+.h96-p5{background:linear-gradient(150deg,#2b2b2b,#0a0a0a)}
+.h96-bar{position:absolute;left:28px;right:28px;bottom:20px;height:4px;border-radius:99px;background:#d8d8d0}
+.h96-bar i{display:block;height:100%;width:0;border-radius:99px;background:#e4572e}
+
+/* 97 Hold to Confirm CTA */
+.h97{background:linear-gradient(150deg,#f6f3ec,#e9e2d4);color:#0a0a0a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.h97-copy{text-align:center}
+.h97-copy span{font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.16em;color:#177245}
+.h97-copy b{display:block;font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin-top:6px}
+.h97-btn{white-space:nowrap;position:relative;overflow:hidden;border:0;border-radius:999px;background:#0a0a0a;color:#fff;padding:18px 38px;font-size:18px;font-weight:800;letter-spacing:.05em;touch-action:none;user-select:none;-webkit-user-select:none}
+.h97-btn:focus-visible{outline:3px solid #177245;outline-offset:3px}
+.h97-fill{position:absolute;inset:0;background:#e4572e;transform-origin:left;transform:scaleX(0)}
+.h97-btn em{position:relative;z-index:2;font-style:normal}
+.h97-state{font-family:"DM Mono",monospace;font-size:16px;color:#6b6b64;min-height:1.5em}
+
+/* 98 Aurora Field */
+.h98{background:#070b14;color:#f5f5f0}
+.h98 canvas{position:absolute;inset:0;width:100%;height:100%}
+.h98-copy{position:absolute;left:24px;bottom:20px;pointer-events:none}
+.h98-copy span{font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.16em;color:rgba(245,245,240,.75)}
+.h98-copy b{display:block;font-size:clamp(34px,5.4vw,52px);line-height:1;letter-spacing:-.02em;margin-top:4px}
+
+/* 99 Odometer Number Roll */
+.h99{background:linear-gradient(150deg,#141414,#2b2b2b);color:#f5f5f0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.h99-label{font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.18em;color:rgba(245,245,240,.7)}
+.h99-digits{display:flex;gap:8px}
+.h99-digit{width:58px;height:84px;overflow:hidden;border:1px solid rgba(245,245,240,.25);border-radius:14px;background:rgba(245,245,240,.05)}
+.h99-reel{display:flex;flex-direction:column;will-change:transform}
+.h99-reel span{height:84px;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:800;line-height:1}
+.h99-btns{display:flex;gap:12px}
+.h99-btns button{border:1px solid rgba(245,245,240,.4);background:transparent;color:#f5f5f0;border-radius:999px;padding:10px 24px;font-size:16px;font-weight:800}
+.h99-btns button:hover{background:#e4572e;border-color:#e4572e}
+.h99-btns button:focus-visible{outline:3px solid #e4572e;outline-offset:2px}
+
+/* 100 Accordion Image Strips */
+.h100{display:flex;background:#0a0a0a}
+.h100-strip{position:relative;flex:1 1 0;min-width:0;overflow:hidden;border:0;padding:0;color:#f5f5f0;text-align:left;transition:flex-grow .65s cubic-bezier(.22,1,.36,1)}
+.h100-strip:focus-visible{outline:3px solid #e4572e;outline-offset:-3px;z-index:3}
+.h100-strip i{position:absolute;inset:0;transition:transform .8s cubic-bezier(.22,1,.36,1)}
+.h100-s1 i{background:linear-gradient(160deg,#8a3a34,#3d1714)}
+.h100-s2 i{background:linear-gradient(160deg,#177245,#0d3d24)}
+.h100-s3 i{background:linear-gradient(160deg,#31536e,#0e1a24)}
+.h100-s4 i{background:linear-gradient(160deg,#e4572e,#7a2a12)}
+.h100-s5 i{background:linear-gradient(160deg,#3a3a3a,#0a0a0a)}
+.h100-strip i::after{content:"";position:absolute;right:-46px;top:12%;width:150px;height:150px;border-radius:50%;background:rgba(250,250,248,.2)}
+.h100-strip b{position:absolute;left:18px;bottom:18px;font-size:26px;line-height:1.05;letter-spacing:-.01em;writing-mode:vertical-rl;transform:rotate(180deg);transition:opacity .3s ease;white-space:nowrap}
+.h100-strip span{position:absolute;left:18px;bottom:20px;font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.12em;opacity:0;transition:opacity .3s ease .15s;white-space:nowrap}
+.h100-strip.on{flex-grow:4.2}
+.h100-strip.on i{transform:scale(1.06)}
+.h100-strip.on b{writing-mode:horizontal-tb;transform:none;bottom:48px;font-size:36px}
+.h100-strip.on span{opacity:.85}
+
+/* 101 Before / After Wipe */
+.h101{cursor:ew-resize;background:#101d29;color:#f5f5f0}
+.h101-layer{position:absolute;inset:0;background:
+  radial-gradient(360px 220px at 76% 20%,rgba(228,87,46,.8),transparent 65%),
+  radial-gradient(300px 260px at 14% 90%,rgba(23,114,69,.65),transparent 65%),
+  linear-gradient(150deg,#31536e,#101d29 72%)}
+.h101-layer::after{content:"";position:absolute;left:10%;bottom:16%;width:24%;height:56%;border:2px solid rgba(245,245,240,.8);border-bottom:0;border-radius:999px 999px 0 0}
+.h101-before{filter:grayscale(1) brightness(.82) contrast(.92)}
+.h101-after{clip-path:inset(0 0 0 50%)}
+.h101-tag{position:absolute;bottom:16px;font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.14em;background:rgba(10,10,10,.45);border-radius:999px;padding:4px 14px}
+.h101-tag-l{left:16px}.h101-tag-r{right:16px}
+.h101-handle{position:absolute;top:0;bottom:0;left:50%;width:3px;background:#fafaf8;transform:translateX(-50%);box-shadow:0 0 18px rgba(0,0,0,.45)}
+.h101-knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:52px;height:52px;border-radius:50%;background:#e4572e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;box-shadow:0 10px 26px rgba(0,0,0,.35)}
+
+/* 102 Gooey Blob CTA */
+.h102{background:linear-gradient(150deg,#eef3ee,#dbe7dc);color:#0a0a0a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+.h102-copy{text-align:center}
+.h102-copy span{font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.16em;color:#177245}
+.h102-copy b{display:block;font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin-top:6px}
+.h102-wrap{position:relative;width:340px;height:130px}
+.h102-goo{position:absolute;inset:0;filter:url(#h102goo)}
+.h102-pill{position:absolute;left:50%;top:50%;width:216px;height:66px;transform:translate(-50%,-50%);border-radius:999px;background:#0a0a0a}
+.h102-blob{position:absolute;left:50%;top:50%;border-radius:50%;background:#0a0a0a;will-change:transform}
+.h102-btn{white-space:nowrap;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;border-radius:999px;background:transparent;color:#fff;padding:18px 42px;font-size:18px;font-weight:800;letter-spacing:.05em;z-index:2}
+.h102-btn:focus-visible{outline:3px solid #177245;outline-offset:3px}
+.h102-filter{position:absolute;width:0;height:0}
+
+/* 103 Draggable 3D Cube */
+.h103{background:radial-gradient(480px 300px at 50% 38%,#2b2b2b,#0a0a0a 75%);color:#f5f5f0;cursor:grab;perspective:900px}
+.h103:active{cursor:grabbing}
+.h103-scene{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.h103-cube{position:relative;width:150px;height:150px;transform-style:preserve-3d;will-change:transform}
+.h103-face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid rgba(245,245,240,.35);backface-visibility:hidden}
+.h103-face b{font-size:34px;line-height:1;letter-spacing:.02em}
+.h103-face span{font-family:"DM Mono",monospace;font-size:16px;letter-spacing:.14em;opacity:.8}
+.h103-f1{background:rgba(138,58,52,.92);transform:rotateY(0deg) translateZ(75px)}
+.h103-f2{background:rgba(23,114,69,.92);transform:rotateY(90deg) translateZ(75px)}
+.h103-f3{background:rgba(39,65,86,.95);transform:rotateY(180deg) translateZ(75px)}
+.h103-f4{background:rgba(228,87,46,.92);transform:rotateY(270deg) translateZ(75px)}
+.h103-f5{background:rgba(43,43,43,.95);transform:rotateX(90deg) translateZ(75px)}
+.h103-f6{background:rgba(107,107,100,.95);transform:rotateX(-90deg) translateZ(75px)}
+.h103-shadow{position:absolute;left:50%;bottom:12%;width:210px;height:26px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.65),transparent)}
+
+@media (prefers-reduced-motion: reduce){
+  .h100-strip,.h100-strip i,.h100-strip b,.h100-strip span{transition:none}
+  .h95{cursor:auto}.h95-target{cursor:pointer}
+}
