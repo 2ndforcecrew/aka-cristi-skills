@@ -193,9 +193,9 @@ grows with every brief.
 
 ### 组件资产清单 (component asset index, `apps/motion-library/`)
 
-Live demos: https://cristi.kz.ci — 96 prototypes as of 2026-12-19 (harvest
+Live demos: https://cristi.kz.ci — 106 prototypes as of 2026-12-22 (harvest
 batch 01 added 22–31; nav/carousel/loading batches added 32–93 with deleted
-ids omitted; harvest batch 02 added 94–103; harvest batch 03 added 104–113). Each is an original implementation in this repo;
+ids omitted; harvest batch 02 added 94–103; harvest batch 03 added 104–113; harvest batch 04 added 114–123). Each is an original implementation in this repo;
 inspiration sources are cited per demo on the site. Call a component by
 copying its stage markup + init + CSS block into the target project and
 adapting copy/colors; keep the ≥16px floor and reduced-motion fallback.
@@ -203,7 +203,8 @@ Registry + page logic: `apps/motion-library/app.js`; premium demos and the
 shared interaction engine: `apps/motion-library/premium.js`; harvest batch
 02 demos + inits: `apps/motion-library/harvest-20261216.js` with styles in
 `harvest-20261216.css`; harvest batch 03: `harvest-20261219.js` /
-`harvest-20261219.css`; earlier stage styles: `apps/motion-library/styles.css`.
+`harvest-20261219.css`; harvest batch 04: `harvest-20261222.js` /
+`harvest-20261222.css`; earlier stage styles: `apps/motion-library/styles.css`.
 
 | # | 组件 | 效果 | 适用场景 | 代码位置 |
 | --- | --- | --- | --- | --- |
@@ -304,6 +305,16 @@ shared interaction engine: `apps/motion-library/premium.js`; harvest batch
 | 111 | Split-Flap Board | 机场翻牌屏逐格翻字停词 | 标题轮换、出发/公告屏 | harvest-20261219.js `h111` |
 | 112 | Elastic Bottom Sheet | 底部抽屉橡皮筋拖拽三档吸附 | 移动端详情抽屉、地图卡片 | harvest-20261219.js `h112` |
 | 113 | Border Beam CTA | 光束沿按钮边框巡游，悬停加速 | 暗色首屏主 CTA | harvest-20261219.js `h113` |
+| 114 | Dot Matrix Repel Field | 点阵被指针推开、弹簧弹回 | 科技/数据首屏背景 | harvest-20261222.js `h114` |
+| 115 | Variable Weight Type | 字母字重随指针逐个变粗抬升 | 首屏大标题、活字排版 | harvest-20261222.js `h115` |
+| 116 | Ink Ripple Field | 点击水面涟漪扩散衰减 | 摄影/茶饮品牌安静互动 | harvest-20261222.js `h116` |
+| 117 | Billing Toggle Morph | 月付/年付滑块 + 价格滚动 | 定价区、服务套餐 | harvest-20261222.js `h117` |
+| 118 | Card Fan Spread | 五卡悬停展开成扇形 | 服务/作品分类入口 | harvest-20261222.js `h118` |
+| 119 | Waveform Scrub Player | 波形拖拽擦洗、已播变橙 | 播客/音乐/视频作品页 | harvest-20261222.js `h119` |
+| 120 | Topographic Contour Field | 等高线以指针为峰环绕 | 户外/地理/数据品牌背景 | harvest-20261222.js `h120` |
+| 121 | Sticky Stack Sections | 滚动新卡覆盖、旧卡缩小变暗 | 服务流程/案例叙事段 | harvest-20261222.js `h121` |
+| 122 | Confetti Burst CTA | 点击彩纸粒子重力爆发 | 下单/订阅成功时刻 | harvest-20261222.js `h122` |
+| 123 | Day Night Arc Slider | 滑杆走太阳弧线、天空变色 | 档期/营业时间可视化 | harvest-20261222.js `h123` |
 
 ## Creative Web Toolkit — candidate plan (NOT installed, NOT verified)
 
