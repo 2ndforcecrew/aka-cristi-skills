@@ -326,6 +326,16 @@ shared interaction engine: `apps/motion-library/premium.js`; harvest batch
 | 121 | Sticky Stack Sections | 滚动新卡覆盖、旧卡缩小变暗 | 服务流程/案例叙事段 | harvest-20261222.js `h121` |
 | 122 | Confetti Burst CTA | 点击彩纸粒子重力爆发 | 下单/订阅成功时刻 | harvest-20261222.js `h122` |
 | 123 | Day Night Arc Slider | 滑杆走太阳弧线、天空变色 | 档期/营业时间可视化 | harvest-20261222.js `h123` |
+| 124 | Chromatic Split Type | 红青色差层随指针速度错位合拢 | 音乐/潮流大标题 | harvest-20261225.js `h124` |
+| 125 | Glass Loupe Lens | 放大镜跟随指针、镜内放大 1.6 倍 | 作品细节/材质查看 | harvest-20261225.js `h125` |
+| 126 | Firefly Swarm Field | 萤火虫游荡闪烁、聚拢指针 | 夜景/户外首屏背景 | harvest-20261225.js `h126` |
+| 127 | Vertical Film Strip | 竖胶片拖拽滚轮惯性循环放映 | 视频作品/拍摄花絮 | harvest-20261225.js `h127` |
+| 128 | Holographic Foil Card | 全息卡倾斜、彩虹光泽流动 | 会员卡/支付身份卡 | harvest-20261225.js `h128` |
+| 129 | Bloom Password Field | 密码强度驱动花瓣逐片开放 | 注册表单温柔反馈 | harvest-20261225.js `h129` |
+| 130 | Color Wash Scroll Panels | 全屏色彩章节滚动水洗过渡 | 品牌故事/章节叙事 | harvest-20261225.js `h130` |
+| 131 | Throw Card Stack | 拖拽甩卡、下一张顶上 | 服务/作品快速浏览 | harvest-20261225.js `h131` |
+| 132 | Gravity Ball Pit CTA | 点击掉彩球、重力弹跳堆底 | 活动/抽奖庆祝 CTA | harvest-20261225.js `h132` |
+| 133 | Rain on Glass | 雨痕滑落城市光斑、点击水花 | 摄影/夜景情绪首屏 | harvest-20261225.js `h133` |
 
 ## Creative Web Toolkit — candidate plan (NOT installed, NOT verified)
 
