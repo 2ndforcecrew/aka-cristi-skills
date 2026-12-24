@@ -1,0 +1,100 @@
+/* AKA.CRISTI Motion Archive — harvest batch 2026-12-25 (demos 124–133).
+   Original implementations; reference sites cited per demo are inspiration
+   for effect/structure only. All text >= 16px. */
+.h124,.h125,.h126,.h127,.h128,.h129,.h130,.h131,.h132,.h133{font-size:16px}
+.h125:focus-visible,.h127:focus-visible,.h130:focus-visible,.h131:focus-visible{outline:3px solid #e4572e;outline-offset:-3px}
+
+/* 124 Chromatic Split Type */
+.h124{background:linear-gradient(160deg,#101014,#050507);color:#f5f5f0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;cursor:crosshair}
+.h124 .h-tag{color:#9fd8ae}
+.h124-word{position:relative;font-size:clamp(56px,11vw,104px);font-weight:800;letter-spacing:.02em;line-height:1}
+.h124-layer{position:absolute;inset:0;mix-blend-mode:screen;will-change:transform;pointer-events:none}
+.h124-r{color:#ff3b30}.h124-c{color:#19d3da}.h124-main{position:relative;color:#f5f5f0}
+.h124 p{font-size:17px;color:rgba(245,245,240,.72);margin:0}
+
+/* 125 Glass Loupe Lens */
+.h125{background:linear-gradient(155deg,#f6f3ec,#e6dfcf);color:#0a0a0a;cursor:none;overflow:hidden}
+.h125 .h-tag{position:absolute;left:22px;top:18px;color:#8a3a34;z-index:3}
+.h125-scene,.h125-lens-inner{position:absolute;inset:0;background-image:linear-gradient(rgba(10,10,10,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(10,10,10,.14) 1px,transparent 1px);background-size:44px 44px}
+.h125-scene b,.h125-lens-inner b{position:absolute;left:8%;top:34%;font-size:clamp(44px,9vw,84px);letter-spacing:-.03em;line-height:1.02}
+.h125-scene span,.h125-lens-inner span{position:absolute;left:8%;bottom:16%;font-size:17px;color:#6b6b64}
+.h125-lens{position:absolute;width:168px;height:168px;border-radius:50%;border:4px solid #0a0a0a;overflow:hidden;transform:translate(-50%,-50%);box-shadow:0 24px 50px rgba(10,10,10,.35),inset 0 0 0 2px rgba(255,255,255,.7);background:#f6f3ec;z-index:2;will-change:left,top}
+.h125-lens-inner{inset:auto;transform-origin:0 0}
+.h125-lens::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.55),transparent 42%)}
+
+/* 126 Firefly Swarm Field */
+.h126{background:linear-gradient(165deg,#0d1f16,#040a06);color:#f5f5f0;cursor:crosshair}
+.h126 canvas{position:absolute;inset:0;width:100%;height:100%}
+.h126 .h-tag{position:absolute;left:22px;top:18px;color:#c9e7a8}
+.h126 b{position:absolute;left:22px;bottom:20px;font-size:clamp(28px,4.4vw,42px);pointer-events:none}
+
+/* 127 Vertical Film Strip */
+.h127{background:linear-gradient(160deg,#191919,#070707);color:#f5f5f0;cursor:grab;overflow:hidden;touch-action:none}
+.h127:active{cursor:grabbing}
+.h127 .h-tag{position:absolute;left:22px;top:18px;color:#c9a24b;z-index:3}
+.h127-strip{position:absolute;left:50%;top:0;width:min(56%,360px);height:100%;transform:translateX(-50%);background:#111;border-left:34px solid #000;border-right:34px solid #000;box-sizing:border-box}
+.h127-strip::before,.h127-strip::after{content:"";position:absolute;top:0;bottom:0;width:18px;background-image:repeating-linear-gradient(180deg,#f5f5f0 0 14px,transparent 14px 34px);opacity:.9}
+.h127-strip::before{left:-26px}.h127-strip::after{right:-26px}
+.h127-frame{position:absolute;left:10px;right:10px;height:132px;border-radius:10px;padding:18px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;will-change:transform;box-sizing:border-box}
+.h127-frame b{font-size:26px}.h127-frame span{font-size:16px;opacity:.88}
+.h127-state{position:absolute;right:22px;bottom:20px;font-family:"DM Mono",monospace;font-size:16px;color:rgba(245,245,240,.75);z-index:3}
+
+/* 128 Holographic Foil Card */
+.h128{background:linear-gradient(160deg,#14141c,#07070c);color:#f5f5f0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;perspective:900px}
+.h128 .h-tag{color:#c9a24b}
+.h128-card{position:relative;width:min(72%,380px);aspect-ratio:1.55;border-radius:22px;padding:26px;background:linear-gradient(145deg,#23232f,#101018);border:1px solid rgba(245,245,240,.25);box-shadow:0 34px 70px rgba(0,0,0,.55);overflow:hidden;will-change:transform;transform-style:preserve-3d}
+.h128-sheen{position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 32%,rgba(255,90,90,.5) 42%,rgba(255,220,120,.55) 50%,rgba(110,255,190,.5) 58%,rgba(110,160,255,.5) 66%,transparent 76%);mix-blend-mode:screen;will-change:transform;pointer-events:none}
+.h128-card b{font-size:30px;letter-spacing:.04em;display:block}
+.h128-card span{font-size:16px;color:rgba(245,245,240,.78);display:block;margin-top:8px}
+.h128-chip{position:absolute;left:26px;bottom:26px;width:52px;height:38px;border-radius:8px;background:linear-gradient(145deg,#e8c97a,#a8823a)}
+.h128-num{position:absolute;right:26px;bottom:26px;font-family:"DM Mono",monospace;font-size:17px;letter-spacing:.14em}
+
+/* 129 Bloom Password Field */
+.h129{background:linear-gradient(160deg,#fafaf8,#eee7d8);color:#0a0a0a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:30px}
+.h129 .h-tag{color:#177245}
+.h129-flower{position:relative;width:144px;height:144px}
+.h129-petal{position:absolute;left:50%;top:50%;width:44px;height:62px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:linear-gradient(180deg,#f2a7b8,#e4572e);transform-origin:50% 92%;opacity:.25;will-change:transform,opacity}
+.h129-core{position:absolute;left:50%;top:50%;width:34px;height:34px;border-radius:50%;background:#c9a24b;transform:translate(-50%,-50%);z-index:2}
+.h129-field{position:relative;width:min(86%,420px)}
+.h129-field input{width:100%;box-sizing:border-box;font-size:18px;padding:18px 92px 18px 20px;border:2px solid #0a0a0a;border-radius:16px;background:#fff;color:#0a0a0a}
+.h129-field input:focus-visible{outline:3px solid #e4572e;outline-offset:3px}
+.h129-show{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;border-radius:999px;background:#0a0a0a;color:#fff;font-size:16px;font-weight:700;padding:9px 16px;cursor:pointer}
+.h129-state{font-size:17px;font-weight:700;color:#177245;min-height:1.5em;text-align:center}
+
+/* 130 Color Wash Scroll Panels */
+.h130{color:#f5f5f0;cursor:ns-resize;overflow:hidden;touch-action:none}
+.h130 .h-tag{position:absolute;left:22px;top:18px;z-index:3}
+.h130-word{position:absolute;left:8%;top:32%;font-size:clamp(52px,10vw,96px);font-weight:800;letter-spacing:-.03em;line-height:1;will-change:transform,opacity}
+.h130-sub{position:absolute;left:8%;bottom:20%;font-size:18px;max-width:70%}
+.h130-dots{position:absolute;right:22px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:3}
+.h130-dots i{width:10px;height:10px;border-radius:50%;background:rgba(245,245,240,.35)}
+.h130-dots i.on{background:#fff;transform:scale(1.4)}
+
+/* 131 Throw Card Stack */
+.h131{background:linear-gradient(160deg,#f6f3ec,#e7dfcf);color:#0a0a0a;overflow:hidden;touch-action:none}
+.h131 .h-tag{position:absolute;left:22px;top:18px;color:#8a3a34;z-index:5}
+.h131-card{position:absolute;left:50%;top:47%;width:min(58%,310px);height:74%;border-radius:24px;padding:28px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;color:#f5f5f0;box-shadow:0 30px 60px rgba(10,10,10,.35);will-change:transform;cursor:grab;box-sizing:border-box}
+.h131-card:active{cursor:grabbing}
+.h131-card b{font-size:34px;letter-spacing:-.02em}.h131-card span{font-size:17px;opacity:.9}
+.h131-state{position:absolute;left:22px;bottom:20px;font-family:"DM Mono",monospace;font-size:16px;color:#6b6b64;z-index:5}
+.h131-reset{position:absolute;right:22px;bottom:16px;z-index:5;border:0;border-radius:999px;background:#0a0a0a;color:#fff;font-size:16px;font-weight:700;padding:11px 20px;cursor:pointer}
+
+/* 132 Gravity Ball Pit CTA */
+.h132{background:linear-gradient(165deg,#101623,#05080f);color:#f5f5f0;display:flex;flex-direction:column;align-items:center;padding-top:64px;gap:16px}
+.h132 canvas{position:absolute;inset:0;width:100%;height:100%}
+.h132 .h-tag{position:absolute;left:22px;top:18px;color:#9fd8ae;z-index:2}
+.h132 b{position:relative;z-index:2;font-size:clamp(28px,4.6vw,44px);letter-spacing:-.02em;text-align:center;padding:0 20px}
+.h132-btn{position:relative;z-index:2;border:0;border-radius:999px;background:#e4572e;color:#fff;padding:16px 38px;font-size:18px;font-weight:800;cursor:pointer;transition:transform .3s cubic-bezier(.22,1.6,.36,1)}
+.h132-btn:hover{transform:translateY(-2px) scale(1.03)}
+.h132-btn:active{transform:scale(.96)}
+.h132-btn:focus-visible{outline:3px solid #ffd9a0;outline-offset:4px}
+
+/* 133 Rain on Glass */
+.h133{background:radial-gradient(circle at 22% 70%,rgba(255,190,90,.55),transparent 26%),radial-gradient(circle at 78% 62%,rgba(120,200,255,.5),transparent 28%),radial-gradient(circle at 55% 84%,rgba(255,110,140,.45),transparent 24%),linear-gradient(170deg,#2b3a4a,#0c141d);color:#f5f5f0;cursor:pointer}
+.h133 canvas{position:absolute;inset:0;width:100%;height:100%}
+.h133 .h-tag{position:absolute;left:22px;top:18px;color:#cfe0d4;z-index:2}
+.h133 b{position:absolute;left:22px;bottom:20px;font-size:clamp(28px,4.4vw,42px);z-index:2;pointer-events:none;text-shadow:0 2px 18px rgba(0,0,0,.6)}
+
+@media (prefers-reduced-motion: reduce){
+  .h132-btn{transition:none}
+}
