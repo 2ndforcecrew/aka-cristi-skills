@@ -1,7 +1,7 @@
 {
   "counts": {
-    "installable": 34,
-    "native": 34,
+    "installable": 36,
+    "native": 36,
     "reference_only": 0
   },
   "generated_by": "tools/generate_skill_index.py",
@@ -65,7 +65,7 @@
       "name": "chef-orchestrator",
       "phase": "Orchestrate",
       "route_note": "",
-      "sha256": "f01b4df49b43964cff95e91be7ad37abf78b473cec8347fe8d903394c22c070f",
+      "sha256": "acba1807889e2b9064aa7322ffc877ce1416d020423c78a1120879c70404bec0",
       "source": "native",
       "triggers": "Use when a task spans research, creative design, programming, automation, or multiple agents, or when the user asks CHEF to own the outcome rather than teach implementation."
     },
@@ -200,6 +200,16 @@
       "triggers": "Use when making any code change. Use when committing, branching, resolving conflicts, splitting uncommitted work in a messy working tree into clean atomic commits, opening or reviewing a pull request (PR), pushing to a remote, or when you need to organize work across multiple parallel streams. Use …"
     },
     {
+      "description": "Plans, implements, and verifies high-craft web motion with GSAP.",
+      "installable": true,
+      "name": "gsap-animation-engineering",
+      "phase": "Build",
+      "route_note": "GSAP motion implementation; use CSS for simple state transitions",
+      "sha256": "a64adb65540a81e86beb89f6d3079f94260d3209afb4aa270ae18f7ea93dcba1",
+      "source": "native",
+      "triggers": "Use when creating or refining website animations, kinetic typography, scroll-driven storytelling, pinned or horizontal sections, image reveals, timelines, SVG morphing, FLIP transitions, draggable interactions, or when a web project needs GSAP-based motion rather than generic CSS fades."
+    },
+    {
       "description": "Refines raw ideas into sharp, actionable concepts through structured divergent and convergent thinking.",
       "installable": true,
       "name": "idea-refine",
@@ -308,6 +318,16 @@
       "sha256": "516eaa5fbe8b1dd2e3a675f0a4361443d3828c41aec04750ae4b3143bb4f82ed",
       "source": "native",
       "triggers": "Use when starting a new project, feature, or significant change and no specification exists yet. Use when drafting a PRD or requirements document with objectives and scope, or when requirements are unclear, ambiguous, or only exist as a vague idea. Use when a single requirement spans several …"
+    },
+    {
+      "description": "Coordinates the complete ST Web Design workflow for high-quality commercial websites.",
+      "installable": true,
+      "name": "st-web-design",
+      "phase": "Build",
+      "route_note": "unified website workflow; coordinates visual direction, optional Awwwards and GSAP, frontend implementation, quality gates, and browser verification",
+      "sha256": "6d04cdb3fe56b7ae364a306c956cfd4a0a19b7e13e87f4f9d462fc5d85fbcd52",
+      "source": "native",
+      "triggers": "Use when creating, redesigning, evaluating, or significantly improving a website, landing page, portfolio, campaign site, or interactive web experience; automatically route visual direction, Awwwards-level concepts when requested, GSAP motion, frontend implementation, accessibility, performance, …"
     },
     {
       "description": "Drives development with tests using the red-green-refactor loop.",

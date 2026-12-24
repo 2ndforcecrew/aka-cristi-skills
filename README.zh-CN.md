@@ -18,7 +18,7 @@
 
 | SKILLS | 可安装 | CLI 子命令 | MCP 工具 |
 | :---: | :---: | :---: | :---: |
-| **34** | **34**（全部原生） | **7** | **7** |
+| **36** | **36**（全部原生） | **7** | **7** |
 | 工作方法总数 | 全部可安装，无参考项 | 安装、验证、状态、列出、预检、服务、更新 | 列出、读取、设计案例、安装预览、验证、状态 |
 
 | 共享训练规则 | 全局工作规范 | 专业角色 |
@@ -55,7 +55,7 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; cd ak
 
 安装完成后自动运行运行时验证（真实调用 Codex，会消耗少量额度，约 2–15 分钟）；看到 `runtime_status: PASS` 即表示 Codex 已能读到规则、skill 和角色。
 
-一行命令会一次完成当前 Codex 支持的本地核心配置：全局规则、4 个角色定义及全部 34 个可安装 Skills，并自动执行文件完整性检查；装完默认自动运行运行时验证，不需要你手动运行验证命令。验证会调用模型、消耗少量额度，如需跳过请加 `--no-verify-runtime`（CI 场景）。完成后会报告文件安装状态、运行时验证结果及 Codex CLI 登录状态；首次使用请重新打开 Codex 会话，让宿主加载新规则与 Skills。**MCP Server、私人 Workspace 和真实多角色模型调用属于独立可选能力**，涉及额外依赖、宿主配置或云端／模型授权，不会偷偷改动或冒充已启用。想要先预览再确认，改用 `python3 -m tools.quick_install --interactive`（预览后输入 `INSTALL`，一次确认覆盖安装 + 验证）。
+一行命令会一次完成当前 Codex 支持的本地核心配置：全局规则、4 个角色定义及全部 36 个可安装 Skills，并自动执行文件完整性检查；装完默认自动运行运行时验证，不需要你手动运行验证命令。验证会调用模型、消耗少量额度，如需跳过请加 `--no-verify-runtime`（CI 场景）。完成后会报告文件安装状态、运行时验证结果及 Codex CLI 登录状态；首次使用请重新打开 Codex 会话，让宿主加载新规则与 Skills。**MCP Server、私人 Workspace 和真实多角色模型调用属于独立可选能力**，涉及额外依赖、宿主配置或云端／模型授权，不会偷偷改动或冒充已启用。想要先预览再确认，改用 `python3 -m tools.quick_install --interactive`（预览后输入 `INSTALL`，一次确认覆盖安装 + 验证）。
 
 > **Codex 用户注意 — `--skills-root`：** 上述命令默认把 skill 装进 Codex 的共享目录 `~/.agents/skills`（与该用户其他 Codex 配置共用一处；卸载／升级会影响同一目录下的其他内容）。要把本次安装隔离到单独目录，请给安装命令加 `--skills-root <目录>`，例如 `python3 -m tools.quick_install --apply --skills-root ~/.agents/skills-aka-cristi`；`aka-skills install` / `verify` / `status` / `update` 同样接受 `--skills-root`，传了它就改用 directory 安装目标、不再走共享 Codex 目标。只想用共享目录时不用传。
 
@@ -142,7 +142,7 @@ aka-skills install --interactive  # 预览后输入 YES 才真正安装
 **第 4 步：看看装了什么**
 
 ~~~bash
-aka-skills list-skills             # 列出全部 34 个可安装 Skills
+aka-skills list-skills             # 列出全部 36 个可安装 Skills
 aka-skills validate visual-design  # 只读预检单个 Skill，不写文件
 aka-skills verify                  # 校验已安装的文件
 ~~~
@@ -318,17 +318,17 @@ Visual Design Skill 提供视觉设计全流程方法、QA 与设计参考案例
 
 ### 混合 Agent 系统（Hybrid Agent System，PR #66，已合併）
 
-34 个原生 skill 走同一安装器、同一 CHEF 路由表、同一渐进式载入索引（`docs/skill-index.json`，脚本生成）。没有参考 skill；hooks 不存在、不接线。文件级验证已过：测试 1163 个全过、evals skills 34/34 + 路由 53/53 + index ok、隔离安装演练 34 个 skill 落盘。但**没有一个真机宿主加载过**——7 宿主加载 / 调用一律 NOT_RUN，六道门禁仍 BLOCKED。详见 [去重裁决](docs/dedup-decisions.md) · [载入索引](docs/skill-index.json) · [跨宿主适配](docs/host-adaptation.md)。
+36 个原生 skill 走同一安装器、同一 CHEF 路由表、同一渐进式载入索引（`docs/skill-index.json`，脚本生成）。没有参考 skill；hooks 不存在、不接线。文件级验证已过：测试 1163 个全过、evals skills 36/36 + 路由 59/59 + index ok、隔离安装演练 36 个 skill 落盘。但**没有一个真机宿主加载过**——7 宿主加载 / 调用一律 NOT_RUN，六道门禁仍 BLOCKED。详见 [去重裁决](docs/dedup-decisions.md) · [载入索引](docs/skill-index.json) · [跨宿主适配](docs/host-adaptation.md)。
 
 ### 训练、标准与验收框架
 
 | 能力 | 做什么 | 状态 |
 | :--- | :--- | :--- |
 | **22 项共享训练规则 + 12 章全局工作规范** | CHEF 调度、审美、设计流程、交付验收；沟通、工程、AI 自动化、摄影、电商、安全、测试 | 随 CHEF Skill 分发；入口见 [共享训练规则](skills/chef-orchestrator/references/shared-training) |
-| **[Evals 框架](evals/run_evals.py)** | 结构 + 路由 53 条（格式标准 27 + 转换 26）+ index 覆盖，确定性检查、无 LLM、无联网 | 已实现，exit 0 |
+| **[Evals 框架](evals/run_evals.py)** | 结构 + 路由 59 条（格式标准 33 + 转换 26）+ index 覆盖，确定性检查、无 LLM、无联网 | 已实现，exit 0 |
 | **[Skill 格式标准](docs/skill-format.md)** | 10 节固定顺序 + SKILL.md / references / scripts / assets 目录结构 | 已实现；evals 强制执行 6 个核心节标题 |
 
-共享训练只讲工作方法，不含私人记忆、固定模板或模型权重。两份训练文档有部分主题重叠，不表示 34 项独立可执行功能。[22 项规则全文](shared-training/rules/TRAINING.md) · [12 章全局规范](shared-training/rules/GLOBAL_WORK_RULES.md) · [Agent 入口](shared-training/AGENTS.md) · [单向同步协议](shared-training/docs/SYNC_PROTOCOL.md)
+共享训练只讲工作方法，不含私人记忆、固定模板或模型权重。两份训练文档有部分主题重叠，不表示 36 项独立可执行功能。[22 项规则全文](shared-training/rules/TRAINING.md) · [12 章全局规范](shared-training/rules/GLOBAL_WORK_RULES.md) · [Agent 入口](shared-training/AGENTS.md) · [单向同步协议](shared-training/docs/SYNC_PROTOCOL.md)
 
 ### 四个专业角色（Codex 原生 TOML）
 
@@ -410,7 +410,7 @@ Factory 负责工程、稳定性、代码与测试；Studio 负责视觉语言�
                      VERIFY → DELIVER → LEARN
 ~~~
 
-这是产品架构方向。当前 CHEF 与 34 个原生 Skills 已有安装实现，双引擎为实验性运行时，不代表全部厂商 Agent 已自动在线协作。
+这是产品架构方向。当前 CHEF 与 36 个原生 Skills 已有安装实现，双引擎为实验性运行时，不代表全部厂商 Agent 已自动在线协作。
 
 ---
 
@@ -449,11 +449,11 @@ Factory 负责工程、稳定性、代码与测试；Studio 负责视觉语言�
 | :--- | :--- |
 | 共享训练规则公开至 Skills 源码 | 已完成，PR #55 已合并 |
 | 训练 MD 随 CHEF Skill 分发 | 本次源码集成；安装回归见 PR #57 |
-| 核心安装器、34 个原生可安装 Skills、角色文件、CLI、MCP server | 已有本地实现；干净 venv 安装验证通过 |
+| 核心安装器、36 个原生可安装 Skills、角色文件、CLI、MCP server | 已有本地实现；干净 venv 安装验证通过 |
 | PR #63：4 项核心机制 | 已合并（Rationalizations + Red Flags、interview-me、evals 框架） |
 | PR #64：Skill 格式统一 | 已合并（10 节固定顺序、字面标题、格式标准 docs/skill-format.md） |
 | PR #66：26 个工程 skill 全量引入 + Hybrid Agent System | 已合并（merge 97e4a25，2026-11-26；2026-12-10 已全部转为原生）；全树扫描 235 项（180 误报、55 真问题为未 pin 版本 npx，低风险）；六道门禁仍 BLOCKED；真机加载 NOT_RUN |
-| 全量测试 | 1163 个全过（33 跳过）；evals：skills 34/34、路由 53/53、index ok；0 软建议 |
+| 全量测试 | 1163 个全过（33 跳过）；evals：skills 36/36、路由 59/59、index ok；0 软建议 |
 | 稳定版 | v1.2.0 已发布（2026-12-06，Latest）；独立用户 UAT 与 Windows 代码签名尚未完成；main 此后又合入 #122、#123、#124、#126、#125，未发新版 |
 | 历史 Beta 安装包 | v1.0.0-beta.3／beta.2／beta.1（均为 2026-11-16，Pre-release）已被 v1.2.0 稳定版取代 |
 
@@ -476,7 +476,7 @@ Factory 负责工程、稳定性、代码与测试；Studio 负责视觉语言�
 一键安装（`quick_install --apply`；`full_setup --apply` 的 Codex 分支同样）装完文件后默认自动运行运行时验证，真实调用 Codex 模型（约 2–15 分钟，消耗少量额度），不需要你手动运行验证命令：
 
 - **全局规则**：Codex 在真实回合中逐字复述全局 `AGENTS.md` 里的 3 句话，且轨迹里没有任何工具／读文件事件；
-- **34 个 skill**：34 个 skill 文件齐全，并抽查其中 5 个（`visual-design`、`verified-change-loop`、`chef-orchestrator`、`test-driven-development`、`security-and-hardening`）能被 Codex 列出，其中 1 个（`verified-change-loop`）实际调起来做微型任务并回显随机 nonce；
+- **36 个 skill**：36 个 skill 文件齐全，并抽查其中 5 个（`visual-design`、`verified-change-loop`、`chef-orchestrator`、`test-driven-development`、`security-and-hardening`）能被 Codex 列出，其中 1 个（`verified-change-loop`）实际调起来做微型任务并回显随机 nonce；
 - **4 个角色**：Codex 真实派活给 `aka_research` / `aka_coding` / `aka_qa` / `aka_automation` 四个子 agent，rollout 里有 4 个子 thread、parent 精确匹配根 thread。
 
 看到 `runtime_status: PASS` 即表示 Codex 已能读到规则、skill 和角色。`FILES_VERIFIED` 只代表文件装好，不代表真能用。
