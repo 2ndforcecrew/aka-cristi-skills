@@ -22,7 +22,7 @@ from tools.quick_install import SKILLS
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 EXPECTED_SKILLS = {
-    # Native (36). All skills are native since the 2026-12-10
+    # Native (37). All skills are native since the 2026-12-10
     # conversion; there is no vendored set and no reference-only skill.
     "accessibility-engineering",
     "api-and-interface-design",
@@ -50,6 +50,7 @@ EXPECTED_SKILLS = {
     "observability-and-instrumentation",
     "performance-optimization",
     "planning-and-task-breakdown",
+    "premium-commercial-web-design",
     "security-and-hardening",
     "shipping-and-launch",
     "skill-evaluation-gate",
