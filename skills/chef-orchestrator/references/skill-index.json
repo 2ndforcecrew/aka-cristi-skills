@@ -275,7 +275,7 @@
       "name": "premium-commercial-web-design",
       "phase": "Build",
       "route_note": "premium commercial site orchestration; art direction, authentic media, purposeful motion, responsive engineering and browser QA",
-      "sha256": "1157a800ac0076883dd5caa3bbb877d4f15a5e4b291a284d600a66a5603e5947",
+      "sha256": "fd0b7831ecb3270537ad9ea8997fc8666ab0fe9b6a72f94cba518d743cc52741",
       "source": "native",
       "triggers": "Use when creating, redesigning or elevating a business website, brand site, campaign site, portfolio or product experience that must feel premium, high-end, award-level, cinematic, distinctive or not template-like. Automatically coordinate visual-design, awwwards-web-design, frontend-ui-engineering …"
     },
