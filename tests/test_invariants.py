@@ -3,7 +3,7 @@
 Status table (the verdict for each invariant; "?" is a real verdict,
 not a placeholder -- see the notes):
 
-    I1  ✓  index holds 36 skills (36 native)
+    I1  ✓  index holds 37 skills (37 native)
     I2  ✓  count equations (Z3 proof in tests/test_invariants_z3.py)
     I3  ✓  index rendering is deterministic; --check is the CI guard
     I4  ✓  sha256 anchors; Z3 N/A (hashes are outside SMT scope) --
@@ -14,7 +14,7 @@ not a placeholder -- see the notes):
     I6  ✓  missing phase raises (property + test_evals.py:379)
     I7  ✓  frontmatter name classifier == NAME_RE
     I8  ✓  quick_install.SKILLS == index installable set
-    I9  ✓  routing table 36 rows == index 36 (text E2 fixed f2db28b)
+    I9  ✓  routing table 37 rows == index 37 (text E2 fixed f2db28b)
     I10 ✓  README counts == index (Z3 proof in test_invariants_z3.py)
     I11 ✓  plugin.json counts == index (E5 fixed f2db28b; Z3 proof)
     I12 ✓  TRAINING numbers 01..N (E4 fixed f2db28b; Z3 proof)
@@ -54,8 +54,8 @@ I14 note (closed -- E3 fixed f2db28b, see below): the routing-case
 DATA is correct (33 format-standard cases, 3 per skill; 26 converted;
 59 combined), and the two prose claims that used to state the pre-fix
 numbers were fixed by the same commit:
-  - README.md now reads "路由 59 条（格式标准 33 + 转换 26）"
-  - evals/README.md now reads "59 intent → expected-skill cases,
+  - README.md now reads "路由 62 条（格式标准 36 + 转换 26）"
+  - evals/README.md now reads "62 intent → expected-skill cases,
     3 per format-standard skill (33) plus 1 per converted skill (26)"
 No test here asserts on those lines: they are prose, and the I14
 tests below assert the data files only. The data and the prose now
@@ -200,13 +200,13 @@ def _name_ok(name):
 class I1IndexSizeTests(unittest.TestCase):
     def test_i1_index_holds_36_skills(self):
         counts = load_index_counts()
-        self.assertEqual(counts.total, 36)
-        self.assertEqual(counts.native, 36)
+        self.assertEqual(counts.total, 37)
+        self.assertEqual(counts.native, 37)
         self.assertEqual(counts.vendor, 0)
         self.assertEqual(_NATIVE_SKILL_DIRS, sorted(EXPECTED_FINAL_SKILLS))
         index = json.loads((REPO_ROOT / "docs" / "skill-index.json")
                            .read_text(encoding="utf-8"))
-        self.assertEqual(len(index["skills"]), 36)
+        self.assertEqual(len(index["skills"]), 37)
         self.assertEqual(
             sorted(e["name"] for e in index["skills"] if e["source"] == "native"),
             _NATIVE_SKILL_DIRS)
@@ -323,7 +323,7 @@ class I4ShaAnchorsTests(unittest.TestCase):
 
     def test_gitattributes_forces_lf_for_markdown(self):
         # I4 anchors are computed over LF text; without this rule a
-        # Windows checkout converts LF -> CRLF and all 36 hashes fail.
+        # Windows checkout converts LF -> CRLF and all 37 hashes fail.
         attrs = (REPO_ROOT / ".gitattributes").read_text(encoding="utf-8")
         self.assertIn("*.md text eol=lf", attrs)
 
@@ -400,7 +400,7 @@ class I6PhaseRequiredTests(unittest.TestCase):
         # Existing gate, cited not duplicated:
         # tests/test_evals.py:379 test_missing_phase_raises.
         entries = gsi.collect_skills(REPO_ROOT)
-        self.assertEqual(len(entries), 36)
+        self.assertEqual(len(entries), 37)
         for entry in entries:
             self.assertTrue(entry["phase"], msg=entry["name"])
             self.assertIn(entry["phase"], set(gsi.PHASES.values()))
@@ -471,10 +471,10 @@ class I8InstallerSkillSetTests(unittest.TestCase):
                        if e["installable"]}
         self.assertEqual(set(quick_install.SKILLS), installable)
         self.assertEqual(len(quick_install.SKILLS), counts.installable)
-        self.assertEqual(len(quick_install.SKILLS), 36)
+        self.assertEqual(len(quick_install.SKILLS), 37)
         self.assertEqual(set(quick_install.NATIVE_SKILLS),
                          set(_NATIVE_SKILL_DIRS))
-        self.assertEqual(len(quick_install.NATIVE_SKILLS), 36)
+        self.assertEqual(len(quick_install.NATIVE_SKILLS), 37)
 
     @SETTINGS
     @given(drop=st.sampled_from(sorted(set(quick_install.SKILLS))))
@@ -517,11 +517,11 @@ class I9RoutingTableTests(unittest.TestCase):
         # cross-reference each other in prose, so "the skill is no
         # longer mentioned anywhere" is the WRONG property (most
         # skills are mentioned by other rows too). The real property
-        # is multiset coverage: the 36 row-slots are exactly the 36
+        # is multiset coverage: the 37 row-slots are exactly the 37
         # index skills (one row per skill).
         text = self._orchestrator_text()
         rows = _routing_table_rows(text)
-        self.assertEqual(len(rows), 36)
+        self.assertEqual(len(rows), 37)
         index = json.loads((REPO_ROOT / "docs" / "skill-index.json")
                            .read_text(encoding="utf-8"))
         full = Counter(_row_skill_slot(row) for row in rows)
@@ -541,7 +541,7 @@ class I10ReadmeCountsTests(unittest.TestCase):
     def test_i10_readme_counts_match_index(self):
         counts = load_index_counts()
         text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-        # Table row "| **36** | **36**（全部原生） |": total + installable,
+        # Table row "| **37** | **37**（全部原生） |: total + installable,
         # and "全部原生" means native == total and nothing vendored.
         for total, inst in (
                 (int(m.group("total")), int(m.group("installable")))
@@ -569,7 +569,7 @@ class I10ReadmeCountsTests(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertEqual(
             found[0] == (counts.total, counts.installable),
-            (total, installable) == (36, 36))
+            (total, installable) == (37, 37))
 
 
 # ---------------------------------------------------------------------------
@@ -679,11 +679,11 @@ class I14ExpectedSkillsTests(unittest.TestCase):
         # by commit f2db28b; primary evidence is C's E3 test
         # (test_e3_expected_final_skills_match_disk). This is the
         # invariant framing: the single routing-cases.json now holds
-        # all 59 cases (33 format-standard + 26 converted).
+        # all 62 cases (36 format-standard + 26 converted).
         self.assertEqual(sorted(EXPECTED_FINAL_SKILLS), _NATIVE_SKILL_DIRS)
-        self.assertEqual(len(EXPECTED_FINAL_SKILLS), 36)
+        self.assertEqual(len(EXPECTED_FINAL_SKILLS), 37)
         cases = load_routing_cases(REPO_ROOT / "evals" / "routing-cases.json")
-        self.assertEqual(len(cases), 59)
+        self.assertEqual(len(cases), 62)
         by_skill = Counter(c["expected_skill"] for c in cases)
         format_standard = {s for s, n in by_skill.items() if n >= 3}
         self.assertEqual(len(format_standard), 11)
