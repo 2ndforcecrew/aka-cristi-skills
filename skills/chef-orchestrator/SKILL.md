@@ -48,8 +48,8 @@ the repository generator refreshes them from the canonical sources.
 2. **Load only what matched.** Load the full `SKILL.md` of the 1–2
    skills the intent matched, in chain order. A combination chain
    loads its skills one at a time, in sequence.
-3. **Never load all 36 skills at once.** There is no task
-   that needs 36 full skill files in context; if the routing looks
+3. **Never load all 37 skills at once.** There is no task
+   that needs 37 full skill files in context; if the routing looks
    like it does, the intent is underspecified — route to
    `interview-me` first.
 4. **References and scripts load on demand**, per the matched skill's
