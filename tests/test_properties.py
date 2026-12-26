@@ -254,7 +254,7 @@ def classify_npx_invocations(text):
 class NumericClaimComparatorTests(unittest.TestCase):
     def test_capabilities_checker_accepts_true_claim(self):
         counts = IndexCounts(34, 34, 0, 34, 0)
-        text = "covers all 34 capabilities (34 native + 0 vendored), 34 installable."
+        text = "covers all 37 capabilities (37 native + 0 vendored), 37 installable."
         self.assertEqual(check_capabilities_claims(text, counts), [])
         self.assertEqual(check_count_claims(text, _INSTALLABLE_RE, 34,
                                             "installable"), [])
@@ -294,7 +294,7 @@ class NumericClaimComparatorTests(unittest.TestCase):
         if not assume:
             return
         text = mutate_first_number(
-            "covers all 34 capabilities (34 native + 0 vendored).", n)
+            "covers all 37 capabilities (37 native + 0 vendored).", n)
         self.assertTrue(check_capabilities_claims(text, counts))
 
     def test_fraction_status_checker_ignores_scores_and_targets(self):
@@ -502,7 +502,7 @@ class E2OrchestratorCountsTests(unittest.TestCase):
 
 # --- E3 prose-row comparators: README evals row + evals/README routing row
 # The data file is the oracle: routing-cases.json (single file since
-# PR #126 merged the vendored cases in). The 11 format-standard skills
+# PR #126 merged the vendored cases in). The 12 format-standard skills
 # carry 3 cases each (33); the 25 converted skills carry 1 each plus
 # interview-me's converted case (26); 59 total. The two prose rows
 # below restate those numbers and must agree with the data; the stale
@@ -570,9 +570,9 @@ def check_evals_readme_routing_row(text, total_cases,
 
 class E3ExpectedSkillsTests(unittest.TestCase):
     """E3 (text audit section 6-3): EXPECTED_FINAL_SKILLS == native
-    skill dirs (36); routing cases: 11 format-standard skills carry 3
+    skill dirs (37); routing cases: 12 format-standard skills carry 3
     each (33), 25 converted skills carry 1 each, interview-me carries
-    a 4th (its converted case) -- 59 total; test_evals.py docstring
+    a 4th (its converted case) -- 62 total; test_evals.py docstring
     says 37 skills."""
 
     def test_e3_expected_final_skills_match_disk(self):
@@ -592,7 +592,7 @@ class E3ExpectedSkillsTests(unittest.TestCase):
                 self.assertEqual(by_skill[skill], 1, skill)
         doc = (REPO_ROOT / "tests" / "test_evals.py").read_text(
             encoding="utf-8")
-        # Module docstring (before the first import) must say 36 skills.
+        # Module docstring (before the first import) must say 37 skills.
         docstring = doc.split('"""')[1]
         for claim in re.findall(r"(\d+)\s+skills", docstring):
             self.assertEqual(int(claim), len(EXPECTED_FINAL_SKILLS))
