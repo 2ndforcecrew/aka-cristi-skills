@@ -1,6 +1,6 @@
 # Visual Design Engine — MVP architecture
 
-**Status:** MVP implementation in progress  
+**Status:** Engine utilities and CI contracts integrated into `main`; real-project field validation remains pending  
 **Owner:** AKA.CRISTI  
 **Scope:** additive extension of skills/visual-design; existing case/style corpus and evidence gates remain intact.
 
