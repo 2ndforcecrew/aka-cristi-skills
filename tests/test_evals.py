@@ -154,7 +154,7 @@ class RoutingCasesTests(unittest.TestCase):
             "no unexpected skills",
         )
 
-    def test_routing_cases_total_59(self):
+    def test_routing_cases_total_62(self):
         cases = load_routing_cases(CASES_PATH)
         self.assertEqual(len(cases), 62)
 
