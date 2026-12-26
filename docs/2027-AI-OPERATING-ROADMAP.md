@@ -37,17 +37,39 @@ The current repository already contains substantial foundations. Treat these as 
 
 The repository's own feature catalogue identifies important limits: experimental runtimes are not a continuously running service; installed files do not prove a host loaded or invoked them; real cross-host parent/child orchestration is not universally verified; Personal AI Workspace OAuth and external user acceptance remain incomplete. These distinctions must remain visible in every status report.
 
-### First backlog to reconcile
+### Baseline snapshot — 2026-12-27
 
-Review existing open work before creating overlapping implementations:
+The current `main` base used for this roadmap is `9c62eceba55d64826fbae5e1743298ee81d08488`.
 
-- PR #177 — Visual Design typography floor consistency (16px).
-- PR #129 — Visual Design Engine MVP and Scrolltide motion research.
-- PR #144 — premium commercial web design orchestration skill.
-- PR #143 — safe updater bootstrap for stale checkouts.
-- PR #127 — landing-page design teardown.
+Confirmed repository state:
 
-For each item: inspect current branch/head, CI, review comments, scope and dependencies; run or obtain missing evidence; recommend merge, revise, close, or defer. Do not merge or release automatically.
+- Main contains 36 native/installable Skills, a generated skill index, CHEF routing, 4 Codex role definitions, installer/CLI/MCP tooling, and the experimental Dual-Engine / Host Runtime foundations.
+- Visual Design Engine integration was merged in PR #178 on 2026-12-21. PR #184 (architecture status reconciliation) was merged on 2026-12-26.
+- Motion Library batches PR #180–#183 were merged; PR #183 reports 116 motion demos after the fifth batch. The README's latest-update section still describes an older 15-prototype / 0 reusable-component state and needs a documentation reconciliation against the actual main tree.
+- Stable release remains v1.2.0 (2026-12-06); main has accumulated later changes that are not represented in a new stable release.
+- Premium commercial web design skill is not yet present on main. Its old Draft PR #144 is not safe to merge as-is.
+
+### Open PR reconciliation — observed 2026-12-27
+
+| PR | Current state | Evidence / next action |
+|---|---|---|
+| #185 | Open Draft; this roadmap | Documentation-only; fetched back and verified. No tests, merge or release. |
+| #177 | Open Draft; targets old Visual Design feature branch | Stale child branch of the original #129 line. Latest observed head has Visual Design gate success but Public Skill Installer failure. Compare with merged #178 before deciding whether to close or salvage. |
+| #129 | Open Draft; not mergeable | Superseded by clean current-main integration PR #178, now merged. Keep as historical evidence until owner-approved cleanup; do not merge. |
+| #144 | Open Draft; mergeable flag alone is not sufficient | Installer matrix failed on 2026-12-12: new skill lacked a `PHASES` entry, generated index entry, installer inventory entry, routing row/cases, and synchronized expected-skill fixtures/count assertions. Port to a fresh current-main branch and update every canonical/derived inventory without weakening tests. |
+| #143 | Open Draft; mergeable | Public Skill Installer and Windows Job Object CI runs passed on its observed head. Windows PowerShell runtime acceptance was explicitly NOT_RUN. Run that real host test before merge. |
+| #127 | Open Draft; mergeable | Documentation-only landing-page teardown. Its observed regression workflow failed; inspect whether the failure is unrelated baseline drift before merge. |
+
+Do not equate GitHub's `mergeable=true` with passing checks or acceptance. Do not merge, close, release, deploy, or alter production state as part of baseline reconciliation without the appropriate owner decision.
+
+### First execution priorities
+
+1. Reconcile stale PRs #177 and #129 against the already merged #178; preserve evidence and avoid duplicate integration.
+2. Repair the premium commercial web design skill from #144 on a clean current-main branch, including canonical inventory, routing, index generation, installer inventory, all expected-skill fixtures, and regression tests. Do not hardcode a count update without checking all derived references.
+3. Complete real Windows PowerShell acceptance for #143.
+4. Diagnose the #127 CI failure and either obtain a clean run or document why it is a baseline/environment failure.
+5. Reconcile README, Feature Catalog, Evals README, skill counts, motion-library count, and release notes with the actual main tree.
+6. Run a clean-environment test/eval baseline and publish a single evidence ledger before beginning CHEF runtime changes.
 
 ## 3. Strategic architecture
 
