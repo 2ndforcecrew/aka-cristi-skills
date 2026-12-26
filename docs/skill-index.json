@@ -65,7 +65,7 @@
       "name": "chef-orchestrator",
       "phase": "Orchestrate",
       "route_note": "",
-      "sha256": "acba1807889e2b9064aa7322ffc877ce1416d020423c78a1120879c70404bec0",
+      "sha256": "9f1a847ebbfb9fc7ce50873d3250dcd61a49f7addaddb574b3eff7be82463231",
       "source": "native",
       "triggers": "Use when a task spans research, creative design, programming, automation, or multiple agents, or when the user asks CHEF to own the outcome rather than teach implementation."
     },
