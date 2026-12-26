@@ -158,7 +158,7 @@ description.
 The 25 converted skills under `skills/` (listed in
 `LEGACY_FORMAT_SKILLS` in `evals/run_evals.py`) do **not** follow
 this standard and are **not** checked by the structure gate in
-`evals/run_evals.py`: only 1 of 26 has a literal `## Process`
+`evals/run_evals.py`: only 1 of 25 has a literal `## Process`
 heading, and `using-agent-skills` has no standard sections at all.
 They are checked instead for frontmatter + routing + generated-index
 coverage by the same runner. Never retitle a converted file to make
