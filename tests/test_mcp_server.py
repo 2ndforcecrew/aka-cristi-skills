@@ -29,7 +29,7 @@ from aka_skills import repo as repo_mod  # noqa: E402
 from tools import repo_update  # noqa: E402
 
 EXPECTED_SKILLS = {
-    # Native (36). All skills are native since the 2026-12-10
+    # Native (37). All skills are native since the 2026-12-10
     # conversion; there is no vendored set and no reference-only skill.
     "accessibility-engineering",
     "api-and-interface-design",
@@ -57,6 +57,7 @@ EXPECTED_SKILLS = {
     "observability-and-instrumentation",
     "performance-optimization",
     "planning-and-task-breakdown",
+    "premium-commercial-web-design",
     "security-and-hardening",
     "shipping-and-launch",
     "skill-evaluation-gate",
@@ -115,7 +116,7 @@ class ToolFunctionTests(unittest.TestCase):
         else:
             os.environ["AKA_SKILLS_REPO_ROOT"] = self._old_env
 
-    def test_list_skills_returns_thirty_six_skills(self):
+    def test_list_skills_returns_thirty_seven_skills(self):
         result = mcp_server.list_skills()
         self.assertNotIn("status", result)
         names = {s["name"] for s in result["skills"]}
