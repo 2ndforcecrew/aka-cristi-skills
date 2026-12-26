@@ -269,6 +269,7 @@ Any critical failure in imagery, primary interaction, responsive usability or ru
 - [ ] The brief, target audience, primary action and assumptions are recorded.
 - [ ] Two or three relevant references were inspected and their transferable principles documented.
 - [ ] Art direction, typography, composition, responsive behavior and motion language are defined before implementation.
+- [ ] Body copy is at least 16 CSS px; utility labels are at least 14 px; 12 px tags are used only for secondary category metadata.
 - [ ] Major media has a recorded source, commercial-use rights status, crop/focal point and fallback.
 - [ ] SVG is used only for appropriate graphic roles, never as a substitute for meaningful photography.
 - [ ] Primary navigation, forms, buttons and user journeys work with pointer, touch and keyboard.
