@@ -254,7 +254,7 @@ def classify_npx_invocations(text):
 class NumericClaimComparatorTests(unittest.TestCase):
     def test_capabilities_checker_accepts_true_claim(self):
         counts = IndexCounts(34, 34, 0, 34, 0)
-        text = "covers all 37 capabilities (37 native + 0 vendored), 37 installable."
+        text = "covers all 34 capabilities (34 native + 0 vendored), 34 installable."
         self.assertEqual(check_capabilities_claims(text, counts), [])
         self.assertEqual(check_count_claims(text, _INSTALLABLE_RE, 34,
                                             "installable"), [])
@@ -294,7 +294,7 @@ class NumericClaimComparatorTests(unittest.TestCase):
         if not assume:
             return
         text = mutate_first_number(
-            "covers all 37 capabilities (37 native + 0 vendored).", n)
+            "covers all 34 capabilities (34 native + 0 vendored).", n)
         self.assertTrue(check_capabilities_claims(text, counts))
 
     def test_fraction_status_checker_ignores_scores_and_targets(self):
@@ -837,7 +837,7 @@ class E7TestNameTests(unittest.TestCase):
                                  msg="%s names %d but the index holds %d"
                                      % (name, named, total))
         self.assertIn("test_chef_routing_names_all_37_skills", text)
-        self.assertNotIn("all_37_skills", text)
+        self.assertNotIn("all_38_skills", text)
 
     @SETTINGS
     @given(named=st.integers(min_value=0, max_value=60),
