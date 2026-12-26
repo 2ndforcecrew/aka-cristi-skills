@@ -15,7 +15,7 @@ Use when a user asks to create, redesign or elevate a business website, brand si
 
 ## Process
 
-## Mission
+### Mission
 
 Create websites that feel art-directed by a strong creative director and engineered by a senior frontend team. The goal is not merely valid HTML, a polished mockup, or a collection of trendy effects. The goal is a distinctive, credible, memorable and usable commercial experience whose visual quality survives real-browser inspection.
 
