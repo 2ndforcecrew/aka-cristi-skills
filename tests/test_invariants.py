@@ -52,7 +52,7 @@ not a placeholder -- see the notes):
 
 I14 note (closed -- E3 fixed f2db28b, see below): the routing-case
 DATA is correct (33 format-standard cases, 3 per skill; 26 converted;
-59 combined), and the two prose claims that used to state the pre-fix
+62 combined), and the two prose claims that used to state the pre-fix
 numbers were fixed by the same commit:
   - README.md now reads "路由 62 条（格式标准 36 + 转换 26）"
   - evals/README.md now reads "62 intent → expected-skill cases,
