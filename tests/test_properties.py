@@ -105,7 +105,7 @@ class IndexCounts:
             (Path(path) if path else REPO_ROOT / "docs" / "skill-index.json")
             .read_text(encoding="utf-8"))
         counts = index["counts"]
-        # The index no longer carries a "vendor" key (all 36 skills are
+        # The index no longer carries a "vendor" key (all 37 skills are
         # native since PR #126); default it to 0.
         return cls(len(index["skills"]), counts["native"],
                    counts.get("vendor", 0),
@@ -394,7 +394,7 @@ _NATIVE_SKILL_DIRS = sorted(
 
 
 def _module_refs_in_skill_docs():
-    """{skill: [referenced tools.<mod>]} for all 36 native SKILL.md."""
+    """{skill: [referenced tools.<mod>]} for all 37 native SKILL.md."""
     refs = {}
     for name in _NATIVE_SKILL_DIRS:
         text = (REPO_ROOT / "skills" / name / "SKILL.md").read_text(
@@ -449,8 +449,8 @@ class E1SkillEventsReferenceTests(unittest.TestCase):
 
 class E2OrchestratorCountsTests(unittest.TestCase):
     """E2 (text audit section 6-2): orchestrator SKILL.md numbers must
-    match the index (36 total / 36 native / 0 vendored / 36 installable)
-    and the routing table must have 36 rows."""
+    match the index (37 total / 37 native / 0 vendored / 37 installable)
+    and the routing table must have 37 rows."""
 
     def _orchestrator_text(self):
         return (REPO_ROOT / "skills" / "chef-orchestrator" / "SKILL.md"
@@ -491,7 +491,7 @@ class E2OrchestratorCountsTests(unittest.TestCase):
                                                        vendor):
         counts = load_index_counts()
         text = ("The routing table covers all %d capabilities "
-                "(%d native + %d vendored), 36 installable."
+                "(%d native + %d vendored), 37 installable."
                 % (total, native, vendor))
         flagged = bool(check_capabilities_claims(text, counts))
         self.assertEqual(flagged,
@@ -573,16 +573,16 @@ class E3ExpectedSkillsTests(unittest.TestCase):
     skill dirs (36); routing cases: 11 format-standard skills carry 3
     each (33), 25 converted skills carry 1 each, interview-me carries
     a 4th (its converted case) -- 59 total; test_evals.py docstring
-    says 36 skills."""
+    says 37 skills."""
 
     def test_e3_expected_final_skills_match_disk(self):
         self.assertEqual(sorted(EXPECTED_FINAL_SKILLS),
                          _NATIVE_SKILL_DIRS)
         cases = load_routing_cases(REPO_ROOT / "evals" / "routing-cases.json")
         by_skill = Counter(c["expected_skill"] for c in cases)
-        self.assertEqual(len(cases), 59)
+        self.assertEqual(len(cases), 62)
         format_standard = {s for s, n in by_skill.items() if n >= 3}
-        self.assertEqual(len(format_standard), 11)
+        self.assertEqual(len(format_standard), 12)
         for skill in format_standard:
             self.assertEqual(
                 by_skill[skill], 4 if skill == "interview-me" else 3,
@@ -754,7 +754,7 @@ class E4TrainingRuleNumbersTests(unittest.TestCase):
 
 class E5PluginJsonTests(unittest.TestCase):
     """E5 (found in perf planning): plugin.json description numbers
-    must match the index (36 native, 0 vendored installable)."""
+    must match the index (37 native, 0 vendored installable)."""
 
     def test_e5_plugin_json_counts_match_index(self):
         counts = load_index_counts()
@@ -784,7 +784,7 @@ class E5PluginJsonTests(unittest.TestCase):
 
 class E6GeneratorDocstringTests(unittest.TestCase):
     """E6 (found in perf planning): 'N native skills' claims in
-    tools/*.py docstrings must say 36 (digit or word form)."""
+    tools/*.py docstrings must say 37 (digit or word form)."""
 
     def test_e6_generate_skill_index_docstring_counts(self):
         counts = load_index_counts()
@@ -807,7 +807,7 @@ class E6GeneratorDocstringTests(unittest.TestCase):
 
 class E7TestNameTests(unittest.TestCase):
     """E7 (found in perf planning): a test named ..._all_<N>_skills must
-    assert the count N (currently ..._all_36_skills)."""
+    assert the count N (currently ..._all_37_skills)."""
 
     _NAME_RE = re.compile(r"def (test_\w*?_all_(\d+)_\w*?)\(")
 
@@ -823,7 +823,7 @@ class E7TestNameTests(unittest.TestCase):
 
     def test_e7_test_names_match_asserted_counts(self):
         # The test covers every index skill (it iterates index["skills"]);
-        # the number in its name must equal the index size, 36.
+        # the number in its name must equal the index size, 37.
         index = json.loads((REPO_ROOT / "docs" / "skill-index.json")
                            .read_text(encoding="utf-8"))
         total = len(index["skills"])
@@ -836,7 +836,7 @@ class E7TestNameTests(unittest.TestCase):
                 self.assertEqual(named, total,
                                  msg="%s names %d but the index holds %d"
                                      % (name, named, total))
-        self.assertIn("test_chef_routing_names_all_36_skills", text)
+        self.assertIn("test_chef_routing_names_all_37_skills", text)
         self.assertNotIn("all_37_skills", text)
 
     @SETTINGS
