@@ -1,4 +1,4 @@
-"""CHEF portable project adapter: rules + 36 native Skills + four role definitions.
+"""CHEF portable project adapter: rules + 37 native Skills + four role definitions.
 
 Installs all 37 native skills through the same path. Also installs the
 slash commands for the two hosts that define a commands directory
