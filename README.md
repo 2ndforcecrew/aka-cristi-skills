@@ -90,6 +90,18 @@ cd aka-cristi-skills && python3 -m aka_skills update --apply
 
 `update` 会拉最新 main 再同步全部已发现宿主。已装 `aka-skills` 命令行（`pip install .`）时，`aka-skills update --apply` 效果相同。更新完重启宿主再生效：Codex 开新会话，WorkBuddy 要重启整个应用。详细用法（只预览、只更新某宿主）见下文「第 5 步」。
 
+**高级商业网站设计 / Premium Commercial Web Design**
+
+新增 `premium-commercial-web-design`：把 Visual Design、Awwwards Web Design、Frontend UI Engineering 与真实浏览器验收串成一套高级网站生产流程。目标不是快速生成普通模板，而是从商业定位、独立艺术指导、真实摄影素材、信息叙事、字体与版式、目的性动效，到响应式工程和浏览器验收，交付真正有品牌辨识度的商业网站。
+
+- **自动路由**：按任务调用 `visual-design`、`awwwards-web-design`、`frontend-ui-engineering`、`browser-testing-with-devtools` 等现有专业 Skills；不重复造轮子，也不虚报已加载。
+- **真实素材优先**：摄影与视频必须核实来源、授权、加载和移动端裁切；SVG 仅用于图标、标识、图表、遮罩和辅助图形，禁止拿插画冒充实拍。
+- **先艺术指导，后写代码**：先明确品牌概念、视觉方向、摄影计划、字体系统、页面叙事和动效语言，再进入实现。
+- **以真实浏览器验收**：检查桌面与手机、图片请求、控制台、交互、键盘、Reduced Motion 和视觉节奏；未运行的测试必须标记 NOT_RUN。
+- **高级不是堆特效**：拒绝通用 AI 模板、随机图库、无目的动画、假数据和无法操作的展示稿。
+
+Skill：[`skills/premium-commercial-web-design/SKILL.md`](skills/premium-commercial-web-design/SKILL.md)
+
 **网页设计动效 / Web Motion**
 
 做网站先定方向再实现：视觉方向走 `visual-design`，实现走 `frontend-ui-engineering`。动效服务内容、引导注意力，不为动而动；移动端必测，`prefers-reduced-motion` 必须降级。
