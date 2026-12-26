@@ -194,7 +194,7 @@ def _name_ok(name):
 
 
 # ---------------------------------------------------------------------------
-# I1: index holds 36 skills (36 native)
+# I1: index holds 37 skills (37 native)
 # ---------------------------------------------------------------------------
 
 class I1IndexSizeTests(unittest.TestCase):
@@ -488,7 +488,7 @@ class I8InstallerSkillSetTests(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# I9: routing table 36 rows == index 36 (E2's text counterexample fixed)
+# I9: routing table 37 rows == index 37 (E2's text counterexample fixed)
 # ---------------------------------------------------------------------------
 
 class I9RoutingTableTests(unittest.TestCase):
