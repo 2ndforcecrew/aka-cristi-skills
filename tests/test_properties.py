@@ -503,8 +503,8 @@ class E2OrchestratorCountsTests(unittest.TestCase):
 # --- E3 prose-row comparators: README evals row + evals/README routing row
 # The data file is the oracle: routing-cases.json (single file since
 # PR #126 merged the vendored cases in). The 12 format-standard skills
-# carry 3 cases each (33); the 25 converted skills carry 1 each plus
-# interview-me's converted case (26); 59 total. The two prose rows
+# carry 3 cases each (36); the 25 converted skills carry 1 each plus
+# interview-me's converted case (26); 62 total. The two prose rows
 # below restate those numbers and must agree with the data; the stale
 # 44/18/6 values D found were outside every comparator's coverage,
 # which is what these close.
