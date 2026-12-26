@@ -64,6 +64,9 @@ Do not equate GitHub's `mergeable=true` with passing checks or acceptance. Do no
 
 ### First execution priorities
 
+Execution tracking issue: [#186 — Phase 0 baseline and first pilots](https://github.com/2ndforcecrew/aka-cristi-skills/issues/186).
+
+
 1. Reconcile stale PRs #177 and #129 against the already merged #178; preserve evidence and avoid duplicate integration.
 2. Repair the premium commercial web design skill from #144 on a clean current-main branch, including canonical inventory, routing, index generation, installer inventory, all expected-skill fixtures, and regression tests. Do not hardcode a count update without checking all derived references.
 3. Complete real Windows PowerShell acceptance for #143.
