@@ -56,7 +56,7 @@ DATA is correct (33 format-standard cases, 3 per skill; 26 converted;
 numbers were fixed by the same commit:
   - README.md now reads "路由 62 条（格式标准 36 + 转换 26）"
   - evals/README.md now reads "62 intent → expected-skill cases,
-    3 per format-standard skill (33) plus 1 per converted skill (26)"
+    3 per format-standard skill (36) plus 1 per converted skill (26)"
 No test here asserts on those lines: they are prose, and the I14
 tests below assert the data files only. The data and the prose now
 agree.
