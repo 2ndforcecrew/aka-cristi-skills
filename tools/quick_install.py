@@ -264,7 +264,7 @@ def _ensure_utf8_output():
 def main(argv=None):
     _ensure_utf8_output()
     p = argparse.ArgumentParser(description="AKA.CRISTI CHEF 一键本地安装（默认预览）："
-        "36 个原生 Skills，不装 hooks")
+        "37 个原生 Skills，不装 hooks")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--apply", action="store_true", help="明确同意安装到当前用户")
     mode.add_argument("--interactive", action="store_true", help="先预览所有变更，再询问是否安装")
