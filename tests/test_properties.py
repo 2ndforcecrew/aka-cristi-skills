@@ -571,7 +571,7 @@ def check_evals_readme_routing_row(text, total_cases,
 class E3ExpectedSkillsTests(unittest.TestCase):
     """E3 (text audit section 6-3): EXPECTED_FINAL_SKILLS == native
     skill dirs (37); routing cases: 12 format-standard skills carry 3
-    each (33), 25 converted skills carry 1 each, interview-me carries
+    each (36), 25 converted skills carry 1 each, interview-me carries
     a 4th (its converted case) -- 62 total; test_evals.py docstring
     says 37 skills."""
 
