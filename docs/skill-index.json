@@ -1,7 +1,7 @@
 {
   "counts": {
-    "installable": 36,
-    "native": 36,
+    "installable": 37,
+    "native": 37,
     "reference_only": 0
   },
   "generated_by": "tools/generate_skill_index.py",
@@ -268,6 +268,16 @@
       "sha256": "79a81f25f4e32ad94fb654e6fa85f63cc69455f1ff2edc8704647d4e0d6c23e1",
       "source": "native",
       "triggers": "Use when you have a spec or clear requirements and need to break work into implementable tasks. Use when a task feels too large to start, when you need to estimate scope, or when parallel work is possible."
+    },
+    {
+      "description": "Plan, art-direct, design, build and verify premium commercial websites with distinctive brand identity, authentic imagery, editorial composition, purposeful motion and production-quality engineering.",
+      "installable": true,
+      "name": "premium-commercial-web-design",
+      "phase": "Build",
+      "route_note": "premium commercial site orchestration; art direction, authentic media, purposeful motion, responsive engineering and browser QA",
+      "sha256": "f7a99e7971809cb93482f5a73a7a1723142a458efccc8957797aa8716764bdbf",
+      "source": "native",
+      "triggers": "Use when creating, redesigning or elevating a business website, brand site, campaign site, portfolio or product experience that must feel premium, high-end, award-level, cinematic, distinctive or not template-like. Automatically coordinate visual-design, awwwards-web-design, frontend-ui-engineering and browser-testing-with-devtools when available."
     },
     {
       "description": "Hardens code against vulnerabilities.",
