@@ -89,6 +89,7 @@ Define before coding:
 - Brand voice and emotional register.
 - Palette roles (normally 2–4 intentional core colors, plus neutrals).
 - Typography pairing and responsive type scale.
++- Readability floor: body copy is at least 16 CSS px; small utility labels are at least 14 px; 12 px tags are reserved for clearly secondary category metadata. Never shrink primary content just to make a layout fit.
 - Grid, spacing rhythm, content width and image aspect-ratio system.
 - Photography/video art direction: subject, location/context, lighting, framing, texture, crop and color grade.
 - Graphic language: rules, labels, numbering, borders, data marks and icon style.
