@@ -511,7 +511,7 @@ class I9RoutingTableTests(unittest.TestCase):
         self.assertEqual(missing, [])
 
     @SETTINGS
-    @given(drop=st.integers(min_value=0, max_value=35))
+    @given(drop=st.integers(min_value=0, max_value=36))
     def test_i9_dropping_any_routing_row_is_detected(self, drop):
         # The row's skill is the first backticked token; rows
         # cross-reference each other in prose, so "the skill is no
@@ -527,7 +527,7 @@ class I9RoutingTableTests(unittest.TestCase):
         full = Counter(_row_skill_slot(row) for row in rows)
         self.assertEqual(full, Counter(e["name"] for e in index["skills"]))
         kept = [row for i, row in enumerate(rows) if i != drop]
-        self.assertEqual(len(kept), 35)
+        self.assertEqual(len(kept), 36)
         self.assertNotEqual(Counter(_row_skill_slot(row) for row in kept),
                             full,
                             msg="dropping row %d changed nothing" % drop)
@@ -686,7 +686,7 @@ class I14ExpectedSkillsTests(unittest.TestCase):
         self.assertEqual(len(cases), 62)
         by_skill = Counter(c["expected_skill"] for c in cases)
         format_standard = {s for s, n in by_skill.items() if n >= 3}
-        self.assertEqual(len(format_standard), 11)
+        self.assertEqual(len(format_standard), 12)
         for skill in format_standard:
             self.assertEqual(
                 by_skill[skill], 4 if skill == "interview-me" else 3,
