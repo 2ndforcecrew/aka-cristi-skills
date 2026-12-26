@@ -9,6 +9,17 @@
 - **部分实现（适配/检测）**：有发现、预览、文件安装等局部能力，没有完整任务运行能力。
 - **规划中**：已有设计、接口或路线图，但相关端到端产品功能尚未交付。
 
+## Premium Commercial Web Design｜高级商业网站生产流程
+
+**状态：技能候选已从 PR #144 移植到当前 main 基线，等待本分支 CI 与评审。**
+
+- 目标：从商业简报、参考研究、独立艺术指导、真实素材授权，到响应式实现、目的性动效及真实浏览器验收，形成完整商业网站交付流程。
+- 自动协作：`visual-design`、`awwwards-web-design`、`frontend-ui-engineering`、`browser-testing-with-devtools`；仅在实际读取并应用时记录已调用。
+- 质量门禁：真实媒体来源与授权、移动端重组、Reduced Motion、交互和截图证据；未运行项目标记 NOT_RUN。
+- 限制：技能存在不等于任何宿主已自动加载或运行；真实网站项目仍需浏览器和用户验收。
+
+源码：[Premium Commercial Web Design](../skills/premium-commercial-web-design/SKILL.md)
+
 ## 01｜CHEF Orchestrator：总指挥与工作规则
 
 **状态：本地安装已实现；自动跨 Agent 调度尚未完全实现。**
