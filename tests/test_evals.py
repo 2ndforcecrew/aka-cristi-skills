@@ -510,7 +510,7 @@ class IndexFinalStateTests(unittest.TestCase):
         # PHASES coverage lock (WP4 issue 2): every collected skill
         # must carry a non-empty routing phase; a missing entry raises
         # in build_index (see test_missing_phase_raises), this gate
-        # pins the real repo at 38/38.
+        # pins the real repo at 39/39.
         index = build_index(REPO_ROOT)
         self.assertEqual(len(index["skills"]), 39)
         missing = [
