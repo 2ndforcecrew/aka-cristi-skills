@@ -90,6 +90,8 @@ def validate_brief(brief):
                 parsed = urlsplit(url.strip())
                 if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
                     errors.append(f"{label}.url: must be an HTTPS URL without embedded credentials")
+                else:
+                    _ = parsed.port  # Accessing port validates its syntax and range.
             except ValueError:
                 errors.append(f"{label}.url: malformed URL")
         source_type = source.get("source_type")
