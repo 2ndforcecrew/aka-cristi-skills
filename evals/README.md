@@ -76,7 +76,7 @@ For each case in `routing-cases.json`, the expected skill must exist
 and be named by `skills/chef-orchestrator/SKILL.md`. Parse basis:
 the whole file text is searched for the skill name
 (word-boundary match). chef-orchestrator carries a `## Routing`
-table naming all 39 capabilities (all native); the table is the
+table naming all 40 capabilities (all native); the table is the
 routing surface, and the whole-file match is the parse that checks
 it. A match on the orchestrator's own name is an identity match (it
 IS the router); the substantive signal is the other names.
