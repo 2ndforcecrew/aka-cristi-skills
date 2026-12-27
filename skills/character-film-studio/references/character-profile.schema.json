@@ -12,7 +12,7 @@
     "body_proportions": {"type": "object", "required": ["lock_to_reference", "beautify", "alter_body"], "properties": {"lock_to_reference": {"const": true}, "beautify": {"const": false}, "alter_body": {"const": false}, "ratio": {"type": ["object", "null"], "properties": {"upper": {"type": "number", "exclusiveMinimum": 0}, "lower": {"type": "number", "exclusiveMinimum": 0}}}}},
     "hair": {"type": "object", "required": ["lock_to_reference", "description"], "properties": {"lock_to_reference": {"const": true}, "description": {"type": "string"}}},
     "makeup": {"type": "object", "required": ["lock_to_reference", "description"], "properties": {"lock_to_reference": {"const": true}, "description": {"type": "string"}}},
-    "wardrobe": {"type": "object", "required": ["lock_to_reference", "allow_outfit_changes"], "properties": {"lock_to_reference": {"type": "boolean"}, "allow_outfit_changes": {"type": "boolean"}}},
+    "wardrobe": {"type": "object", "required": ["lock_to_reference", "allow_outfit_changes", "outfit_change_approved"], "properties": {"lock_to_reference": {"type": "boolean"}, "allow_outfit_changes": {"type": "boolean"}, "outfit_change_approved": {"type": "boolean"}}},
     "accessories": {"type": "object", "required": ["lock_to_reference", "description"], "properties": {"lock_to_reference": {"const": true}, "description": {"type": "string"}}},
     "allowed_variations": {"type": "array", "items": {"type": "string"}},
     "forbidden_changes": {"type": "array", "items": {"type": "string"}},
