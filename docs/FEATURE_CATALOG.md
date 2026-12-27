@@ -11,7 +11,7 @@
 
 ## Premium Commercial Web Design｜高级商业网站生产流程
 
-**状态：技能候选已从 PR #144 移植到当前 main 基线，等待本分支 CI 与评审。**
+**状态：已合并 PR #187；全平台 CI 通过。真实宿主加载和多项目浏览器结果仍为 NOT_RUN。**
 
 - 目标：从商业简报、参考研究、独立艺术指导、真实素材授权，到响应式实现、目的性动效及真实浏览器验收，形成完整商业网站交付流程。
 - 自动协作：`visual-design`、`awwwards-web-design`、`frontend-ui-engineering`、`browser-testing-with-devtools`；仅在实际读取并应用时记录已调用。
@@ -65,6 +65,8 @@ python3 -m tools.chef_dual_engine --kind hybrid \
 `--workspace` 必须是可信且干净的 Git 仓库，`--db` 放在源码目录之外。该运行时**不是 `tools.full_setup` 安装后自动启动的后台服务**。代码中有本地脚本宿主 E2E、隔离、恢复、SQLite 与回归测试，但此前真实 Codex 云端尝试遇到 HTTP451 / WebSocket / Token 刷新故障，未拿到完整 Factory→Studio→QA 交付证据；因此不能称为生产级自治引擎。
 
 源码：[Dual-Engine](../tools/chef_dual_engine.py) · [架构路线图](CHEF_DUAL_ENGINE_V03_ROADMAP.md) · [运行机制与测试记录](CHEF_DUAL_ENGINE_V03_RUNTIME.md) · [真实尝试记录](evidence/chef-dual-engine-v03-live-attempt.json)
+
+**任务可观测性补充：** [CHEF Control Center](../skills/chef-control-center/SKILL.md) 现在提供对 Dual-Engine SQLite `tasks` / `events` / `attempts` 的只读摘要，可查看任务状态、角色尝试和事件计数；它不启动 Agent、不执行重试，也不暴露 prompt、项目路径或原始输出。该能力是状态查看器，不等于统一后台调度服务。
 
 ## 03｜四个原生 Codex Agent 角色
 

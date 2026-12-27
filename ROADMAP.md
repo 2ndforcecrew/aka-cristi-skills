@@ -19,3 +19,8 @@ Existing gates [#8–#13](docs/SIX_GATE_STATUS.md) remain open. A new feature do
 - [ ] Release/security review, signed distributable and user acceptance. No automatic release, merge or production deployment.
 
 See [implementation and installation](docs/PERSONAL_AI_WORKSPACE.md), [plan](docs/plans/2026-11-16-personal-ai-workspace.md) and the new growth record. Historical files are retained.
+
+
+## AKA.CRISTI AI OS 2027
+
+The product roadmap and quarterly acceptance criteria are tracked in [AKA.CRISTI AI OS 2027](docs/AKA_Cristi_AI_OS_2027_ROADMAP.md). This is a plan; module states remain evidence-based and are not considered shipped merely because they appear there.
