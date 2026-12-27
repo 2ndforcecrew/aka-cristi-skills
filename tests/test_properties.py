@@ -394,7 +394,7 @@ _NATIVE_SKILL_DIRS = sorted(
 
 
 def _module_refs_in_skill_docs():
-    """{skill: [referenced tools.<mod>]} for all 38 native SKILL.md."""
+    """{skill: [referenced tools.<mod>]} for all 39 native SKILL.md."""
     refs = {}
     for name in _NATIVE_SKILL_DIRS:
         text = (REPO_ROOT / "skills" / name / "SKILL.md").read_text(
@@ -816,7 +816,7 @@ class E6GeneratorDocstringTests(unittest.TestCase):
 
 class E7TestNameTests(unittest.TestCase):
     """E7 (found in perf planning): a test named ..._all_<N>_skills must
-    assert the count N (currently ..._all_38_skills)."""
+    assert the count N (currently ..._all_39_skills)."""
 
     _NAME_RE = re.compile(r"def (test_\w*?_all_(\d+)_\w*?)\(")
 
