@@ -201,7 +201,7 @@ class I1IndexSizeTests(unittest.TestCase):
     def test_i1_index_holds_39_skills(self):
         counts = load_index_counts()
         self.assertEqual(counts.total, 39)
-        self.assertEqual(counts.native, 38)
+        self.assertEqual(counts.native, 39)
         self.assertEqual(counts.vendor, 0)
         self.assertEqual(_NATIVE_SKILL_DIRS, sorted(EXPECTED_FINAL_SKILLS))
         index = json.loads((REPO_ROOT / "docs" / "skill-index.json")
@@ -400,7 +400,7 @@ class I6PhaseRequiredTests(unittest.TestCase):
         # Existing gate, cited not duplicated:
         # tests/test_evals.py:379 test_missing_phase_raises.
         entries = gsi.collect_skills(REPO_ROOT)
-        self.assertEqual(len(entries), 38)
+        self.assertEqual(len(entries), 39)
         for entry in entries:
             self.assertTrue(entry["phase"], msg=entry["name"])
             self.assertIn(entry["phase"], set(gsi.PHASES.values()))
@@ -471,7 +471,7 @@ class I8InstallerSkillSetTests(unittest.TestCase):
                        if e["installable"]}
         self.assertEqual(set(quick_install.SKILLS), installable)
         self.assertEqual(len(quick_install.SKILLS), counts.installable)
-        self.assertEqual(len(quick_install.SKILLS), 38)
+        self.assertEqual(len(quick_install.SKILLS), 39)
         self.assertEqual(set(quick_install.NATIVE_SKILLS),
                          set(_NATIVE_SKILL_DIRS))
         self.assertEqual(len(quick_install.NATIVE_SKILLS), 38)
