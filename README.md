@@ -331,7 +331,7 @@ Visual Design Skill 提供视觉设计全流程方法、QA 与设计参考案例
 
 ### Hybrid Agent System（PR #66，已合併）
 
-38 个原生 skill 走同一安装器、同一 CHEF 路由表、同一渐进式载入索引（`docs/skill-index.json`，脚本生成）。没有参考 skill；hooks 不存在、不接线。文件级验证已过：测试 1163 个全过、evals skills 36/36 + 路由 59/59 + index ok、隔离安装演练 38 个 skill 落盘。但**没有一个真机宿主加载过**——7 宿主加载 / 调用一律 NOT_RUN，六道门禁仍 BLOCKED。详见 [去重裁决](docs/dedup-decisions.md) · [载入索引](docs/skill-index.json) · [跨宿主适配](docs/host-adaptation.md)。
+38 个原生 skill 走同一安装器、同一 CHEF 路由表、同一渐进式载入索引（`docs/skill-index.json`，脚本生成）。没有参考 skill；hooks 不存在、不接线。文件级验证已过：全量测试结果以当前 main 对应的 GitHub Actions 为准；evals skills 38/38 + 路由 65/65 + index ok、隔离安装演练 38 个 skill 落盘。但**没有一个真机宿主加载过**——7 宿主加载 / 调用一律 NOT_RUN，六道门禁仍 BLOCKED。详见 [去重裁决](docs/dedup-decisions.md) · [载入索引](docs/skill-index.json) · [跨宿主适配](docs/host-adaptation.md)。
 
 ### 训练、标准与验收框架
 
@@ -423,7 +423,7 @@ Factory 负责工程、稳定性、代码与测试；Studio 负责视觉语言�
                      VERIFY → DELIVER → LEARN
 ~~~
 
-这是产品架构方向。当前 CHEF 与 36 个原生 Skills 已有安装实现，双引擎为实验性运行时，不代表全部厂商 Agent 已自动在线协作。
+这是产品架构方向。当前 CHEF 与 38 个原生 Skills 已有安装实现，双引擎为实验性运行时，不代表全部厂商 Agent 已自动在线协作。
 
 ---
 
@@ -462,7 +462,7 @@ Factory 负责工程、稳定性、代码与测试；Studio 负责视觉语言�
 | :--- | :--- |
 | 共享训练规则公开至 Skills 源码 | 已完成，PR #55 已合并 |
 | 训练 MD 随 CHEF Skill 分发 | 本次源码集成；安装回归见 PR #57 |
-| 核心安装器、36 个原生可安装 Skills、角色文件、CLI、MCP server | 已有本地实现；干净 venv 安装验证通过 |
+| 核心安装器、38 个原生可安装 Skills、角色文件、CLI、MCP server | 已有本地实现；干净 venv 安装验证通过 |
 | PR #63：4 项核心机制 | 已合并（Rationalizations + Red Flags、interview-me、evals 框架） |
 | PR #64：Skill 格式统一 | 已合并（10 节固定顺序、字面标题、格式标准 docs/skill-format.md） |
 | PR #66：26 个工程 skill 全量引入 + Hybrid Agent System | 已合并（merge 97e4a25，2026-11-26；2026-12-10 已全部转为原生）；全树扫描 235 项（180 误报、55 真问题为未 pin 版本 npx，低风险）；六道门禁仍 BLOCKED；真机加载 NOT_RUN |
