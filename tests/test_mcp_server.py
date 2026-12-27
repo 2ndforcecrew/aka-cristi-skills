@@ -29,7 +29,7 @@ from aka_skills import repo as repo_mod  # noqa: E402
 from tools import repo_update  # noqa: E402
 
 EXPECTED_SKILLS = {
-    # Native (37). All skills are native since the 2026-12-10
+    # Native (38). All skills are native since the 2026-12-10
     # conversion; there is no vendored set and no reference-only skill.
     "accessibility-engineering",
     "api-and-interface-design",
@@ -53,6 +53,7 @@ EXPECTED_SKILLS = {
     "gsap-animation-engineering",
     "idea-refine",
     "incremental-implementation",
+    "industry-research-engine",
     "interview-me",
     "observability-and-instrumentation",
     "performance-optimization",
