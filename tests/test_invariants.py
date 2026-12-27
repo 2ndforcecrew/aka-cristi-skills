@@ -323,7 +323,7 @@ class I4ShaAnchorsTests(unittest.TestCase):
 
     def test_gitattributes_forces_lf_for_markdown(self):
         # I4 anchors are computed over LF text; without this rule a
-        # Windows checkout converts LF -> CRLF and all 38 hashes fail.
+        # Windows checkout converts LF -> CRLF and all 39 hashes fail.
         attrs = (REPO_ROOT / ".gitattributes").read_text(encoding="utf-8")
         self.assertIn("*.md text eol=lf", attrs)
 
