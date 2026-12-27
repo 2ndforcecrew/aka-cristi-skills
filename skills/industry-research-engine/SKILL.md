@@ -1,6 +1,6 @@
 ---
 name: industry-research-engine
-description: Produces source-grounded industry and market intelligence with claim-level citations, independent corroboration, confidence, freshness and decision analysis. Use for industry deep dives, market sizing, competitor landscapes, value-chain analysis, technology shifts, business opportunities or recurring industry research.
+description: Produces source-grounded industry and market intelligence with claim-level citations, independent corroboration, confidence, freshness and decision analysis. Use when the user requests an industry deep dive, market sizing, competitor landscape, value-chain analysis, technology shifts, business opportunities or recurring industry intelligence.
 ---
 
 # Industry Research Engine
