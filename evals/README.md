@@ -76,7 +76,7 @@ For each case in `routing-cases.json`, the expected skill must exist
 and be named by `skills/chef-orchestrator/SKILL.md`. Parse basis:
 the whole file text is searched for the skill name
 (word-boundary match). chef-orchestrator carries a `## Routing`
-table naming all 36 capabilities (all native); the table is the
+table naming all 38 capabilities (all native); the table is the
 routing surface, and the whole-file match is the parse that checks
 it. A match on the orchestrator's own name is an identity match (it
 IS the router); the substantive signal is the other names.
@@ -94,8 +94,8 @@ python3 tools/generate_skill_index.py   # regenerate docs/skill-index.json
 python3 tools/generate_skill_index.py --check  # fail when the index is stale
 ```
 
-Current state: structure 36/36 (11 format-standard + 25 legacy
-frontmatter — `interview-me` is format-standard) + routing 59/59 +
+Current state: structure 38/38 (13 format-standard + 25 legacy
+frontmatter — `interview-me` is format-standard) + routing 65/65 +
 index ok.
 
 ## Known red — closed in this PR (history)
@@ -118,6 +118,6 @@ catch real problems:
 
 Current state: no known red. `python3 -m evals.run_evals` exits 0
 (skills 36/36 ok; routing 59/59 ok; index ok). 0 soft
-recommendations: all eleven format-standard skill descriptions carry
+recommendations: all thirteen format-standard skill descriptions carry
 `Use when` trigger language, and the structure gate enforces the
 literal titles in `docs/skill-format.md`.
