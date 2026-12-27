@@ -1,7 +1,7 @@
 {
   "counts": {
-    "installable": 39,
-    "native": 39,
+    "installable": 40,
+    "native": 40,
     "reference_only": 0
   },
   "generated_by": "tools/generate_skill_index.py",
@@ -60,6 +60,16 @@
       "triggers": "Use when the user requests business process automation, order or inventory workflows, fulfillment orchestration, CRM operations, data synchronization or recurring business reporting."
     },
     {
+      "description": "Maintains consistent character identity across portraits, expression sheets, turnarounds, fashion editorials, cinematic stills and multi-scene image sets.",
+      "installable": true,
+      "name": "character-film-studio",
+      "phase": "Build",
+      "route_note": "character continuity; canonical references, identity and body locks, styling invariants, controlled shot variations and visual review",
+      "sha256": "33f312ed610d34a3ff2500ec24d7000a98dbf756098edc350922689835173833",
+      "source": "native",
+      "triggers": "Use when the user requests character design, reference sheets, face or body consistency, identity locking, makeup and hair continuity, costume changes or cinematic character photography."
+    },
+    {
       "description": "Track actual Agent work using portable task events, summarize progress, failures, retries and verification evidence, and require explicit approval for consequential actions.",
       "installable": true,
       "name": "chef-control-center",
@@ -75,7 +85,7 @@
       "name": "chef-orchestrator",
       "phase": "Orchestrate",
       "route_note": "",
-      "sha256": "7d643464a25cdc75cee4178ef10379f7f1c3754f24ce9a4c17eac792937436fa",
+      "sha256": "b0e00af8f4c7009910ac21b8ccc113836dbf7f1ad0daa95f85428b61cffe430b",
       "source": "native",
       "triggers": "Use when a task spans research, creative design, programming, automation, or multiple agents, or when the user asks CHEF to own the outcome rather than teach implementation."
     },
@@ -375,7 +385,7 @@
       "name": "using-agent-skills",
       "phase": "Meta",
       "route_note": "meta — discovery flowchart reference, not a task skill",
-      "sha256": "5e565e433a31426247ab3f29fb487dc9bedc6ca8a60751638806990858e2ce67",
+      "sha256": "bbacd7de790294c9305fb158b99034f2e0beefa2decefdcba3e92cf153a212d5",
       "source": "native",
       "triggers": "Use when starting a session, or when you need to decide which skill or workflow applies to the piece of work at hand. This is the meta-skill that governs how all other skills are discovered and invoked."
     },
