@@ -611,7 +611,7 @@ class E3ExpectedSkillsTests(unittest.TestCase):
         by_skill = dict(zip(skills, counts))
         ok = all(v == 3 for v in by_skill.values())
         self.assertEqual(ok, all(c == 3 for c in counts))
-        self.assertEqual(sum(counts) == 39, sum(counts) == 39)
+        self.assertEqual(sum(counts) == 39, all(c == 3 for c in counts))
 
     def test_e3_readme_evals_row_matches_routing_data(self):
         total, format_standard_cases, converted_cases, _, _ = (
