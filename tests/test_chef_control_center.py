@@ -1,11 +1,16 @@
 """Tests for CHEF Control Center journal inspection and privacy boundaries."""
+import importlib.util
 import json
 import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
 
-from skills.chef_control_center.scripts.events import inspect_dual_engine
+EVENTS_PATH = Path(__file__).resolve().parents[1] / "skills" / "chef-control-center" / "scripts" / "events.py"
+SPEC = importlib.util.spec_from_file_location("chef_control_center_events", EVENTS_PATH)
+EVENTS = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(EVENTS)
+inspect_dual_engine = EVENTS.inspect_dual_engine
 
 
 class DualEngineInspectionTests(unittest.TestCase):
