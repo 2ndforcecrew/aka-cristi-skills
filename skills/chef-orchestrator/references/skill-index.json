@@ -65,7 +65,7 @@
       "name": "chef-orchestrator",
       "phase": "Orchestrate",
       "route_note": "",
-      "sha256": "8abcff8185661e1d0221766878f064f6cba4a4d2f9f993700516c1eab99d518e",
+      "sha256": "91f45053402f4f26bfacf3cd633faf079566f8517f9b8cf0cb9e4fa6f19cc6ad",
       "source": "native",
       "triggers": "Use when a task spans research, creative design, programming, automation, or multiple agents, or when the user asks CHEF to own the outcome rather than teach implementation."
     },
@@ -235,9 +235,9 @@
       "name": "industry-research-engine",
       "phase": "Plan",
       "route_note": "industry and market research; claim-level sources, independent corroboration, geography/date scope, confidence and decision-ready analysis",
-      "sha256": "5fb921090b62eb3e449494200f1ed4391714af20adca26ea8b81ef0b10f9d87a",
+      "sha256": "e7cc1d70266d007bcc68f12a4d4833d1d53642c8496517e2be0e47065781804b",
       "source": "native",
-      "triggers": "."
+      "triggers": "Use when the user requests an industry deep dive, market sizing, competitor landscape, value-chain analysis, technology shifts, business opportunities or recurring industry intelligence."
     },
     {
       "description": "Extract what the user actually wants instead of what they think they should want, one question at a time, until about 95% confidence.",
@@ -365,7 +365,7 @@
       "name": "using-agent-skills",
       "phase": "Meta",
       "route_note": "meta — discovery flowchart reference, not a task skill",
-      "sha256": "cdf7aa3303891840df5788edd44cbb38645a6c53eff4aa546a54bae59ea1550b",
+      "sha256": "c070e39c26531bb9f10b567b0dd4fabc41d05fb9bbd784cd512097e501e44bb7",
       "source": "native",
       "triggers": "Use when starting a session, or when you need to decide which skill or workflow applies to the piece of work at hand. This is the meta-skill that governs how all other skills are discovered and invoked."
     },
