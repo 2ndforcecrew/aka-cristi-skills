@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AKA.CRISTI Character Profile",
+  "type": "object",
+  "required": ["schema_version", "profile_id", "identity_lock", "references", "identity_anchors", "body_proportions", "hair", "makeup", "wardrobe", "accessories", "allowed_variations", "forbidden_changes", "shots", "prompt_constraints"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "profile_id": {"type": "string", "minLength": 1, "maxLength": 80},
+    "identity_lock": {"const": true},
+    "references": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["id", "role", "source"], "properties": {"id": {"type": "string"}, "role": {"enum": ["face", "full_body", "side", "back", "expression", "costume"]}, "source": {"type": "string"}}}},
+    "identity_anchors": {"type": "object", "required": ["face_shape", "eyes", "nose", "lips", "skin_tone", "age_appearance"], "properties": {"face_shape": {"type": "string"}, "eyes": {"type": "string"}, "nose": {"type": "string"}, "lips": {"type": "string"}, "skin_tone": {"type": "string"}, "age_appearance": {"type": "string"}}},
+    "body_proportions": {"type": "object", "required": ["lock_to_reference", "beautify", "alter_body"], "properties": {"lock_to_reference": {"const": true}, "beautify": {"const": false}, "alter_body": {"const": false}, "ratio": {"type": ["object", "null"], "properties": {"upper": {"type": "number", "exclusiveMinimum": 0}, "lower": {"type": "number", "exclusiveMinimum": 0}}}}},
+    "hair": {"type": "object", "required": ["lock_to_reference", "description"], "properties": {"lock_to_reference": {"const": true}, "description": {"type": "string"}}},
+    "makeup": {"type": "object", "required": ["lock_to_reference", "description"], "properties": {"lock_to_reference": {"const": true}, "description": {"type": "string"}}},
+    "wardrobe": {"type": "object", "required": ["lock_to_reference", "allow_outfit_changes"], "properties": {"lock_to_reference": {"type": "boolean"}, "allow_outfit_changes": {"type": "boolean"}}},
+    "accessories": {"type": "object", "required": ["lock_to_reference", "description"], "properties": {"lock_to_reference": {"const": true}, "description": {"type": "string"}}},
+    "allowed_variations": {"type": "array", "items": {"type": "string"}},
+    "forbidden_changes": {"type": "array", "items": {"type": "string"}},
+    "shots": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["id", "pose", "camera", "environment"], "properties": {"id": {"type": "string"}, "pose": {"type": "string"}, "camera": {"type": "string"}, "environment": {"type": "string"}, "wardrobe_change": {"type": "boolean"}}}},
+    "prompt_constraints": {"type": "array", "minItems": 3, "items": {"type": "string"}}
+  }
+}
