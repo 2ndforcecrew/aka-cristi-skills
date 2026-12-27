@@ -55,7 +55,7 @@
       "name": "chef-control-center",
       "phase": "Verify",
       "route_note": "",
-      "sha256": "9ec7462c9b15041c10b7265e8fb00bb0095f2e38685bbe36cc612792f2538687",
+      "sha256": "2b1e38b468fcbfe17dca74f5818408efdfabaf1c7c833515d50a6e26c28d793f",
       "source": "native",
       "triggers": "Use when a user asks which Agent is working, what step it reached, why it failed, how long it took, whether it was tested, or requests retry/approval tracking."
     },
