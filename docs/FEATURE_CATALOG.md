@@ -11,7 +11,7 @@
 
 ## Premium Commercial Web Design｜高级商业网站生产流程
 
-**状态：技能候选已从 PR #144 移植到当前 main 基线，等待本分支 CI 与评审。**
+**状态：已合并 PR #187；全平台 CI 通过。真实宿主加载和多项目浏览器结果仍为 NOT_RUN。**
 
 - 目标：从商业简报、参考研究、独立艺术指导、真实素材授权，到响应式实现、目的性动效及真实浏览器验收，形成完整商业网站交付流程。
 - 自动协作：`visual-design`、`awwwards-web-design`、`frontend-ui-engineering`、`browser-testing-with-devtools`；仅在实际读取并应用时记录已调用。
