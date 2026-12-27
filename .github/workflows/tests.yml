@@ -132,11 +132,11 @@ jobs:
               report = json.loads((root / (name + ".json")).read_text(encoding="utf-8"))
               assert report["status"] == "FILES_VERIFIED", report["status"]
               assert report["rules"] == "PASS"
-              assert len(SKILLS) == 39 and set(report["skills"]) == set(SKILLS)
+              assert len(SKILLS) == 40 and set(report["skills"]) == set(SKILLS)
               assert all(v == "PASS" for v in report["skills"].values())
               assert len(report["roles"]) == 4 and all(v == "PASS" for v in report["roles"].values())
               assert report["agent_activation"] == "NOT_RUN"
-              print(name + ": FILES_VERIFIED, 39/39 skills, 4/4 roles, global rules PASS, activation NOT_RUN")
+              print(name + ": FILES_VERIFIED, 40/40 skills, 4/4 roles, global rules PASS, activation NOT_RUN")
           assert (root / "codex" / "AGENTS.md").is_file()
           for role in ("research", "coding", "qa", "automation"):
               assert (root / "codex" / "agents" / (role + ".toml")).is_file()
@@ -183,13 +183,13 @@ jobs:
             '    report = json.loads((root / (name + ".json")).read_text(encoding="utf-8"))',
             '    assert report["status"] == "FILES_VERIFIED", report["status"]',
             '    assert report["rules"] == "PASS"',
-            '    assert len(SKILLS) == 39 and set(report["skills"]) == set(SKILLS)',
+            '    assert len(SKILLS) == 40 and set(report["skills"]) == set(SKILLS)',
             '    assert all(v == "PASS" for v in report["skills"].values())',
             '    assert len(report["roles"]) == 4 and all(v == "PASS" for v in report["roles"].values())',
             '    assert report["agent_activation"] == "NOT_RUN"',
             '    assert report["runtime_verification"]["status"] == "NOT_RUN"',
             '    assert report["runtime_status"] == "NOT_RUN"',
-            '    print(name + ": FILES_VERIFIED, 39/39 skills, 4/4 roles, global rules PASS, activation NOT_RUN, runtime verification skipped (--no-verify-runtime)")',
+            '    print(name + ": FILES_VERIFIED, 40/40 skills, 4/4 roles, global rules PASS, activation NOT_RUN, runtime verification skipped (--no-verify-runtime)")',
             'assert (root / "codex" / "AGENTS.md").is_file()',
             'for role in ("research", "coding", "qa", "automation"):',
             '    assert (root / "codex" / "agents" / (role + ".toml")).is_file()',
