@@ -15,7 +15,7 @@ CATEGORIES = {"read", "internal_write", "external_write", "financial", "customer
 WRITE_CATEGORIES = CATEGORIES - {"read"}
 HIGH_RISK_CATEGORIES = {"external_write", "financial", "customer_message", "destructive"}
 RETRY_STRATEGIES = {"fixed", "exponential"}
-SECRET_KEYS = {"api_key", "access_token", "refresh_token", "password", "client_secret", "private_key", "secret_value"}
+SECRET_KEYS = {"api_key", "access_token", "refresh_token", "password", "client_secret", "private_key", "secret_value", "secret", "token", "secret_ref"}
 
 
 def _nonempty(value):
@@ -54,7 +54,7 @@ def validate_workflow(workflow):
         errors.append("name: required non-empty string")
 
     environment = workflow.get("environment")
-    if environment not in {"sandbox", "staging", "production"}:
+    if not isinstance(environment, str) or environment not in {"sandbox", "staging", "production"}:
         errors.append("environment: expected sandbox, staging or production")
         environment = "INVALID"
     if environment == "production" and workflow.get("production_approval") is not True:
@@ -138,7 +138,7 @@ def validate_workflow(workflow):
         if not isinstance(permissions, list) or not permissions or any(not _nonempty(x) for x in permissions):
             errors.append(f"{label}.permissions: expected non-empty permission scope array")
             permissions = []
-        elif any(x.strip() == "*" or x.strip().casefold() == "admin" or x.strip().casefold().startswith("admin:") for x in permissions):
+        elif any("*" in x or x.strip().casefold() == "admin" or x.strip().casefold().startswith("admin:") for x in permissions):
             errors.append(f"{label}.permissions: wildcard or admin scopes are not allowed")
 
         approval = step.get("approval_required")
@@ -158,7 +158,7 @@ def validate_workflow(workflow):
         if not _positive_int(attempts, 1, 5):
             errors.append(f"{label}.retry.max_attempts: expected integer from 1 to 5")
             attempts = 1
-        if retry.get("strategy") not in RETRY_STRATEGIES:
+        if not isinstance(retry.get("strategy"), str) or retry.get("strategy") not in RETRY_STRATEGIES:
             errors.append(f"{label}.retry.strategy: expected fixed or exponential")
         if not _positive_int(retry.get("backoff_seconds"), 1, 300):
             errors.append(f"{label}.retry.backoff_seconds: expected integer from 1 to 300")
