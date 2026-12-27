@@ -18,7 +18,7 @@ difference. An explicit --output only reads/writes that output.
 
 Stdlib only, no network. Every skill is installable. The phase
 taxonomy mirrors the discovery flowchart in
-skills/using-agent-skills/SKILL.md, with the nine format-standard
+skills/using-agent-skills/SKILL.md, with the fifteen format-standard
 skills slotted into their phases.
 """
 
@@ -50,7 +50,7 @@ PHASES = {
     "native/chef-control-center": "Verify",
     "native/industry-research-engine": "Plan",
     "native/business-automation-engine": "Build",
-    "native/character-film-studio": "Create",
+    "native/character-film-studio": "Build",
     "native/skill-evaluation-gate": "Review",
     "native/visual-design": "Build",
     "native/awwwards-web-design": "Build",
