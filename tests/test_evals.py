@@ -267,7 +267,7 @@ class RoutingCheckFixtureTests(unittest.TestCase):
 
 class RunnerCliTests(unittest.TestCase):
     def _fixture_repo(self, d, with_red_flags=True):
-        # A complete fixture repo: all 39 final skills, each fully
+        # A complete fixture repo: all 40 final skills, each fully
         # conforming, plus a generated index. run_all hard-fails on an
         # expected skill that is absent and on a missing/stale index,
         # so a partial fixture would (correctly) exit 1.
