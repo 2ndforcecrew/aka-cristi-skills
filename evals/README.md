@@ -83,7 +83,7 @@ IS the router); the substantive signal is the other names.
 
 ## Check 3 — index coverage
 
-`docs/skill-index.json` must list all 36 skills with source
+`docs/skill-index.json` must list all 38 skills with source
 `native`, installable true, and a sha256 per `SKILL.md` matching the
 working tree, so an accidental edit to a skill file is caught.
 Full-tree byte identity against any outside source is not an eval —
