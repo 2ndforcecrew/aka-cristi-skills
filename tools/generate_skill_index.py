@@ -49,6 +49,7 @@ PHASES = {
     "native/verified-change-loop": "Verify",
     "native/chef-control-center": "Verify",
     "native/industry-research-engine": "Plan",
+    "native/business-automation-engine": "Build",
     "native/skill-evaluation-gate": "Review",
     "native/visual-design": "Build",
     "native/awwwards-web-design": "Build",
@@ -103,6 +104,10 @@ ROUTE_NOTES = {
     ),
     "native/frontend-ui-engineering": (
         "engineering UI implementation; design direction goes to visual-design"
+    ),
+    "native/business-automation-engine": (
+        "business process automation; idempotent writes, least-privilege scopes, "
+        "approval gates, bounded retries, compensation and auditability"
     ),
     "native/industry-research-engine": (
         "industry and market research; claim-level sources, independent corroboration, "
