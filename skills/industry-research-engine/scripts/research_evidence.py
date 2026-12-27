@@ -6,7 +6,6 @@ This tool performs no network requests and does not prove that a source or claim
 import argparse
 import json
 import re
-import sys
 from collections import Counter
 from datetime import date
 from pathlib import Path
