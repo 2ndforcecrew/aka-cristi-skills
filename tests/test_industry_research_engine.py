@@ -96,6 +96,28 @@ class ResearchEvidenceTests(unittest.TestCase):
         self.assertEqual(result["status"], "BLOCKED")
         self.assertTrue(any("later than research as_of" in error for error in result["errors"]))
 
+    def test_malformed_enum_and_url_types_return_blocked_instead_of_crashing(self):
+        brief = valid_brief()
+        brief["sources"][0]["source_type"] = []
+        brief["sources"][1]["url"] = "https://[malformed"
+        brief["claims"][0]["claim_type"] = {}
+        brief["claims"][0]["status"] = []
+        brief["claims"][0]["materiality"] = []
+        result = validate_brief(brief)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertTrue(any("source_type" in error for error in result["errors"]))
+        self.assertTrue(any("malformed URL" in error for error in result["errors"]))
+        self.assertTrue(any("claim_type" in error for error in result["errors"]))
+        self.assertTrue(any("status" in error for error in result["errors"]))
+        self.assertTrue(any("materiality" in error for error in result["errors"]))
+
+    def test_brief_schema_and_starter_template_are_valid_json(self):
+        root = Path(__file__).resolve().parents[1] / "skills" / "industry-research-engine"
+        schema = json.loads((root / "references" / "research-brief.schema.json").read_text(encoding="utf-8"))
+        template = json.loads((root / "assets" / "industry-research-brief.json").read_text(encoding="utf-8"))
+        self.assertEqual(schema["properties"]["schema_version"]["const"], 1)
+        self.assertEqual(validate_brief(template)["status"], "REVIEW_REQUIRED")
+
     def test_cli_writes_new_report_and_never_overwrites(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
