@@ -6,10 +6,10 @@ Two layers:
    text prove the runner logic itself — section aliases, frontmatter
    parsing, routing matching, exit-code contract.
 
-2. Final-state gates for the real repo: 39 skills (14 format-standard
+2. Final-state gates for the real repo: 40 skills (15 format-standard
    with all six structure concepts, 25 legacy-format with frontmatter
    only), every routing case resolved by chef-orchestrator, and the
-   generated index covering all 39. These gates are green on main; a
+   generated index covering all 40. These gates are green on main; a
    failure here is a todo list, not a broken runner — do not weaken
    the assertions to force green.
 """
@@ -157,9 +157,9 @@ class RoutingCasesTests(unittest.TestCase):
             "no unexpected skills",
         )
 
-    def test_routing_cases_total_68(self):
+    def test_routing_cases_total_71(self):
         cases = load_routing_cases(CASES_PATH)
-        self.assertEqual(len(cases), 68)
+        self.assertEqual(len(cases), 71)
 
     def test_bad_cases_file_is_rejected(self):
         with tempfile.TemporaryDirectory() as d:
@@ -495,7 +495,7 @@ class IndexFixtureTests(unittest.TestCase):
 class IndexFinalStateTests(unittest.TestCase):
     """Final-state gates for the generated index and routing table."""
 
-    def test_chef_routing_names_all_39_skills(self):
+    def test_chef_routing_names_all_40_skills(self):
         index = json.loads(INDEX_PATH.read_text(encoding="utf-8"))
         chef_text = (
             REPO_ROOT / "skills" / "chef-orchestrator" / "SKILL.md"
@@ -513,7 +513,7 @@ class IndexFinalStateTests(unittest.TestCase):
         # in build_index (see test_missing_phase_raises), this gate
         # pins the real repo at 38/38.
         index = build_index(REPO_ROOT)
-        self.assertEqual(len(index["skills"]), 39)
+        self.assertEqual(len(index["skills"]), 40)
         missing = [
             f"{e['source']}/{e['name']}"
             for e in index["skills"]
