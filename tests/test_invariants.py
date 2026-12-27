@@ -474,7 +474,7 @@ class I8InstallerSkillSetTests(unittest.TestCase):
         self.assertEqual(len(quick_install.SKILLS), 39)
         self.assertEqual(set(quick_install.NATIVE_SKILLS),
                          set(_NATIVE_SKILL_DIRS))
-        self.assertEqual(len(quick_install.NATIVE_SKILLS), 38)
+        self.assertEqual(len(quick_install.NATIVE_SKILLS), 39)
 
     @SETTINGS
     @given(drop=st.sampled_from(sorted(set(quick_install.SKILLS))))
