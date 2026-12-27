@@ -22,7 +22,7 @@
   },
   "hair": {"lock_to_reference": true, "description": "preserve reference hairline, cut, length, texture and color"},
   "makeup": {"lock_to_reference": true, "description": "preserve reference makeup design, placement, color and finish"},
-  "wardrobe": {"lock_to_reference": true, "allow_outfit_changes": false},
+  "wardrobe": {"lock_to_reference": true, "allow_outfit_changes": false, "outfit_change_approved": false},
   "accessories": {"lock_to_reference": true, "description": "preserve signature jewelry and accessories"},
   "allowed_variations": ["pose", "expression", "camera", "lighting", "background", "environment"],
   "forbidden_changes": ["face_shape", "facial_features", "skin_tone", "age_appearance", "body_proportions", "hair_style", "makeup", "signature_accessories"],
