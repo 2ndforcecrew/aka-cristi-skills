@@ -22,12 +22,13 @@ from tools.quick_install import SKILLS
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 EXPECTED_SKILLS = {
-    # Native (39). All skills are native since the 2026-12-10
+    # Native (40). All skills are native since the 2026-12-10
     # conversion; there is no vendored set and no reference-only skill.
     "accessibility-engineering",
     "api-and-interface-design",
     "awwwards-web-design",
     "business-automation-engine",
+    "character-film-studio",
     "browser-testing-with-devtools",
     "chef-control-center",
     "chef-orchestrator",
@@ -224,7 +225,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result["preview"]["status"], "PREVIEW")
         self.assertEqual((tree(self.home), tree(self.skills)), before)
 
-    def test_list_skills_returns_all_thirty_nine(self):
+    def test_list_skills_returns_all_forty(self):
         code, out = run_cli(["list-skills", "--json"])
         self.assertEqual(code, 0)
         skills = json.loads(out)
