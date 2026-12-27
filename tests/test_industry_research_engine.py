@@ -64,6 +64,13 @@ class ResearchEvidenceTests(unittest.TestCase):
         self.assertEqual(result["status"], "BLOCKED")
         self.assertTrue(any("two independent source groups" in error for error in result["errors"]))
 
+    def test_copied_or_same_group_sources_do_not_count_as_independent(self):
+        brief = valid_brief()
+        brief["sources"][1]["independence_group"] = "agency-a.gov"
+        result = validate_brief(brief)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertTrue(any("two independent source groups" in error for error in result["errors"]))
+
     def test_duplicate_source_ids_and_unknown_citations_are_blocked(self):
         brief = valid_brief()
         brief["sources"].append(dict(brief["sources"][0]))
