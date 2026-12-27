@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the skill index (docs/skill-index.json).
 
-Reads the frontmatter of every SKILL.md under skills/ (all 36 skills
+Reads the frontmatter of every SKILL.md under skills/ (all 37 skills
 are native) and writes one lightweight entry per skill: name, source,
 installable verdict, one-sentence description, trigger keywords,
 routing phase, and the sha256 of the SKILL.md (integrity anchor — the
@@ -78,6 +78,7 @@ PHASES = {
     "native/spec-driven-development": "Define",
     "native/test-driven-development": "Verify",
     "native/using-agent-skills": "Meta",
+    "native/premium-commercial-web-design": "Build",
 }
 
 # Short routing notes, only where the default trigger text is not
@@ -105,6 +106,10 @@ ROUTE_NOTES = {
     "native/st-web-design": (
         "unified website workflow; coordinates visual direction, optional Awwwards and GSAP, "
         "frontend implementation, quality gates, and browser verification"
+    ),
+    "native/premium-commercial-web-design": (
+        "premium commercial site orchestration; art direction, authentic media, "
+        "purposeful motion, responsive engineering and browser QA"
     ),
     "native/gsap-animation-engineering": (
         "GSAP motion implementation; use CSS for simple state transitions"

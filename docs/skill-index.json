@@ -1,7 +1,7 @@
 {
   "counts": {
-    "installable": 36,
-    "native": 36,
+    "installable": 37,
+    "native": 37,
     "reference_only": 0
   },
   "generated_by": "tools/generate_skill_index.py",
@@ -65,7 +65,7 @@
       "name": "chef-orchestrator",
       "phase": "Orchestrate",
       "route_note": "",
-      "sha256": "acba1807889e2b9064aa7322ffc877ce1416d020423c78a1120879c70404bec0",
+      "sha256": "9f1a847ebbfb9fc7ce50873d3250dcd61a49f7addaddb574b3eff7be82463231",
       "source": "native",
       "triggers": "Use when a task spans research, creative design, programming, automation, or multiple agents, or when the user asks CHEF to own the outcome rather than teach implementation."
     },
@@ -268,6 +268,16 @@
       "sha256": "79a81f25f4e32ad94fb654e6fa85f63cc69455f1ff2edc8704647d4e0d6c23e1",
       "source": "native",
       "triggers": "Use when you have a spec or clear requirements and need to break work into implementable tasks. Use when a task feels too large to start, when you need to estimate scope, or when parallel work is possible."
+    },
+    {
+      "description": "Plan, art-direct, design, build and verify premium commercial websites with distinctive brand identity, authentic imagery, editorial composition, purposeful motion and production-quality engineering.",
+      "installable": true,
+      "name": "premium-commercial-web-design",
+      "phase": "Build",
+      "route_note": "premium commercial site orchestration; art direction, authentic media, purposeful motion, responsive engineering and browser QA",
+      "sha256": "fd0b7831ecb3270537ad9ea8997fc8666ab0fe9b6a72f94cba518d743cc52741",
+      "source": "native",
+      "triggers": "Use when creating, redesigning or elevating a business website, brand site, campaign site, portfolio or product experience that must feel premium, high-end, award-level, cinematic, distinctive or not template-like. Automatically coordinate visual-design, awwwards-web-design, frontend-ui-engineering …"
     },
     {
       "description": "Hardens code against vulnerabilities.",
