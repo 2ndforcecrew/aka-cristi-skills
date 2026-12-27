@@ -60,6 +60,7 @@ the repository generator refreshes them from the canonical sources.
 | Intent (user's words) | Skill | Combine with | Do NOT trigger when |
 |---|---|---|---|
 | "own the whole thing" — a task spans research, design, coding and review | `chef-orchestrator` | all skills below, in chain order | a single well-specified change |
+| "deep dive into an industry" / "market sizing, competitors and value chain" / "行业深度研究" / "产业链与市场机会分析" | `industry-research-engine` | `source-driven-development`, `chef-orchestrator`, `planning-and-task-breakdown` | a single factual lookup or code/API documentation question |
 | "this needs both engineering and product judgment" / "route this through Factory and Studio" | `dual-engine-routing` | `chef-orchestrator`, `verified-change-loop`, `feature-journey-map` | a single well-specified change in one lane only |
 | "I don't know what I want yet — ask me" / "grill me" | `interview-me` | `spec-driven-development` | requirements are already clear |
 | "ideate" / "refine this idea" / "stress-test my plan" | `idea-refine` | `spec-driven-development` | requirements are already clear |
