@@ -20,6 +20,18 @@
 
 源码：[Premium Commercial Web Design](../skills/premium-commercial-web-design/SKILL.md)
 
+## Character & Film Studio｜角色与电影视觉连续性
+
+**状态：角色档案 Skill、JSON schema、身份/镜头连续性校验器与模板已实现；像素级身份比对、MUSE 宿主执行和实际多镜头验收仍为 NOT_RUN。**
+
+- 身份锁：参考图作为唯一身份依据，锁定脸型、五官、肤色、年龄感和身体比例；不擅自美化或改变身材。
+- 造型锁：发型、妆面、服装和标志性配饰独立锁定；只有明确授权才允许换装。
+- 可变层：姿势、表情、镜头、灯光、背景和环境；不得借此改变人物身份。
+- 执行：MUSE 优先负责图像生成，CHEF 负责角色档案、提示词、连续性 QA 和归档。
+- 校验器只检查档案结构，不分析图片像素；最终仍须人工对照参考图验收。
+
+源码：[Character & Film Studio](../skills/character-film-studio/SKILL.md) · [Character Profile Validator](../skills/character-film-studio/scripts/character_profile.py)
+
 ## Business Automation Engine｜业务流程自动化
 
 **状态：Skill、工作流契约校验器、模板与路由集成已实现；真实店铺连接、生产执行和运营验收仍为 NOT_RUN。**
