@@ -23,7 +23,7 @@ ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
 def _date(value, field, errors, *, required=False):
     if value in (None, "") and not required:
         return None
-    if not isinstance(value, str) or not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", value):
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
         errors.append(f"{field}: expected ISO date YYYY-MM-DD")
         return None
     try:
