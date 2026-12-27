@@ -17,7 +17,7 @@ A user asks which Agent is working, what step it reached, why it failed, how lon
 
 1. Discover host capabilities and existing task logs. Do not assume Codex, a running daemon, cloud account or another Agent is connected.
 2. Record the real task/role/status transition with the bundled Python CLI if local execution is authorized and available; otherwise produce a structured handoff for the host's own logging system.
-3. Read task state using `python skills/chef-control-center/scripts/events.py --db <private-db> list` from the repository checkout, or the installed Skill's `scripts/events.py` directly.
+3. Read standalone journal state using `python skills/chef-control-center/scripts/events.py --db <private-db> list`. Inspect the actual CHEF Dual-Engine database with `python skills/chef-control-center/scripts/events.py --db <dual-engine-db> inspect` (optionally `--task TASK_ID`). The `inspect` command is read-only and reports only task/role/status metadata; it deliberately omits prompts, workspace paths, output text and raw evidence payloads.
 4. Report actual task IDs, actor names, stage, timestamps, elapsed time and evidence references. Never invent active workers or tests.
 5. On failure, record the error evidence and keep the task in an active recovery state: diagnose root cause, apply a safe repair, rerun, then revise the hypothesis and change strategy if it fails. A retry requires a supported runtime, matching source revision and authorization for its effects. A per-strategy retry cap prevents blind repetition; it does not end the task. Continue with a new strategy while safe and viable. Do not retry a genuinely BLOCKED action unless its missing prerequisite has changed.
 6. For paid calls, publication, external sharing, credential changes, destructive operations or production changes, request user approval before execution; store decision metadata only, not secrets.
@@ -39,9 +39,10 @@ See `references/event-schema.md`. Events must be append-only, timestamped, actor
 python scripts/events.py --db /private/chef-events.sqlite3 record --task TASK-001 --actor coding --status STARTED --stage implementation
 python scripts/events.py --db /private/chef-events.sqlite3 list
 python scripts/events.py --db /private/chef-events.sqlite3 timeline --task TASK-001
+python scripts/events.py --db /private/chef-dual-engine.sqlite3 inspect
 ```
 
-Use a private database outside source control. This CLI does not spawn Agents, grant approvals, or execute retries.
+Use a private database outside source control. The `inspect` command can summarize a Dual-Engine database without changing it. The CLI does not spawn Agents, grant approvals, or execute retries.
 
 ## Security
 
