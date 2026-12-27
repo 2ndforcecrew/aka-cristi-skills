@@ -14,7 +14,7 @@ from pathlib import Path
 from tools import chef_global_rules, codex_subagents, skill_installer
 from tools.prereq_check import check_all, check_python, format_guidance
 
-# Native skills shipped in skills/ (alphabetical). All 37 skills are
+# Native skills shipped in skills/ (alphabetical). All 38 skills are
 # native. Must stay in sync with the installable set in
 # docs/skill-index.json (see
 # tests/test_quick_install.py::test_skills_match_skill_index).
