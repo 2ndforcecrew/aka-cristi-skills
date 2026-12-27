@@ -51,7 +51,7 @@ not a placeholder -- see the notes):
             or upstream names the authority for the phase taxonomy.
 
 I14 note (closed -- E3 fixed f2db28b, see below): the routing-case
-DATA is correct (39 format-standard cases, 3 per skill; 26 converted;
+DATA is correct (42 format-standard cases, 3 per skill; 26 converted;
 68 combined), and the two prose claims that used to state the pre-fix
 numbers were fixed by the same commit:
   - README.md now reads "路由 68 条（格式标准 42 + 转换 26）"
