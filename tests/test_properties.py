@@ -604,14 +604,23 @@ class E3ExpectedSkillsTests(unittest.TestCase):
         self.assertNotEqual(sorted(reduced), _NATIVE_SKILL_DIRS)
 
     @SETTINGS
-    @given(counts=st.lists(st.integers(min_value=0, max_value=5),
-                           min_size=13, max_size=13))
-    def test_e3_routing_case_counts_verdict(self, counts):
-        skills = sorted(EXPECTED_FINAL_SKILLS)
-        by_skill = dict(zip(skills, counts))
-        ok = all(v == 3 for v in by_skill.values())
-        self.assertEqual(ok, all(c == 3 for c in counts))
-        self.assertEqual(sum(counts) == 39, all(c == 3 for c in counts))
+    @given(standard_skills=st.integers(min_value=0, max_value=20),
+           converted_skills=st.integers(min_value=0, max_value=20))
+    def test_e3_routing_row_parser_accepts_matching_counts(self, standard_skills, converted_skills):
+        standard_cases = 3 * standard_skills
+        converted_cases = converted_skills
+        total_cases = standard_cases + converted_cases
+        row = (
+            f"{total_cases} intent → expected-skill cases: "
+            f"3 per format-standard skill ({standard_cases}) plus "
+            f"1 per converted skill ({converted_cases})"
+        )
+        self.assertEqual(
+            check_evals_readme_routing_row(
+                row, total_cases, standard_cases, converted_cases), [])
+        mutated = row.replace(f"({standard_cases})", f"({standard_cases + 1})", 1)
+        self.assertTrue(check_evals_readme_routing_row(
+            mutated, total_cases, standard_cases, converted_cases))
 
     def test_e3_readme_evals_row_matches_routing_data(self):
         total, format_standard_cases, converted_cases, _, _ = (
