@@ -23,7 +23,7 @@ ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
 def _date(value, field, errors, *, required=False):
     if value in (None, "") and not required:
         return None
-    if not isinstance(value, str):
+    if not isinstance(value, str) or not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", value):
         errors.append(f"{field}: expected ISO date YYYY-MM-DD")
         return None
     try:
@@ -86,11 +86,14 @@ def validate_brief(brief):
         if not _nonempty(url):
             errors.append(f"{label}.url: required HTTPS URL")
         else:
-            parsed = urlsplit(url.strip())
-            if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
-                errors.append(f"{label}.url: must be an HTTPS URL without embedded credentials")
+            try:
+                parsed = urlsplit(url.strip())
+                if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+                    errors.append(f"{label}.url: must be an HTTPS URL without embedded credentials")
+            except ValueError:
+                errors.append(f"{label}.url: malformed URL")
         source_type = source.get("source_type")
-        if source_type not in SOURCE_TYPES:
+        if not isinstance(source_type, str) or source_type not in SOURCE_TYPES:
             errors.append(f"{label}.source_type: unsupported source type")
         else:
             source_type_counts[source_type] += 1
@@ -129,16 +132,19 @@ def validate_brief(brief):
             claim_ids.add(claim_id.strip())
         if not _nonempty(claim.get("text")):
             errors.append(f"{label}.text: required non-empty claim")
-        if claim.get("claim_type") not in CLAIM_TYPES:
+        claim_type = claim.get("claim_type")
+        if not isinstance(claim_type, str) or claim_type not in CLAIM_TYPES:
             errors.append(f"{label}.claim_type: unsupported claim type")
         status = claim.get("status")
-        if status not in CLAIM_STATUSES:
+        if not isinstance(status, str) or status not in CLAIM_STATUSES:
             errors.append(f"{label}.status: unsupported evidence status")
+            status = "INVALID"
         else:
             claim_status_counts[status] += 1
         materiality = claim.get("materiality")
-        if materiality not in MATERIALITY:
+        if not isinstance(materiality, str) or materiality not in MATERIALITY:
             errors.append(f"{label}.materiality: expected high, medium or low")
+            materiality = "INVALID"
         confidence = claim.get("confidence")
         if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
             errors.append(f"{label}.confidence: expected number from 0 to 1")
