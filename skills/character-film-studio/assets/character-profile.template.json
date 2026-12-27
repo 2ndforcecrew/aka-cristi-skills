@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "profile_id": "character-canon-v1",
+  "identity_lock": true,
+  "references": [
+    {"id": "REF-FACE-01", "role": "face", "source": "user-supplied canonical face reference"},
+    {"id": "REF-BODY-01", "role": "full_body", "source": "user-supplied canonical full-body reference"}
+  ],
+  "identity_anchors": {
+    "face_shape": "preserve exactly as shown in the canonical face reference",
+    "eyes": "preserve shape, spacing and expression character",
+    "nose": "preserve original shape and proportions",
+    "lips": "preserve original shape and proportions",
+    "skin_tone": "preserve reference skin tone and texture",
+    "age_appearance": "preserve the appearance shown in the reference; do not age-shift"
+  },
+  "body_proportions": {
+    "lock_to_reference": true,
+    "beautify": false,
+    "alter_body": false,
+    "ratio": null
+  },
+  "hair": {"lock_to_reference": true, "description": "preserve reference hairline, cut, length, texture and color"},
+  "makeup": {"lock_to_reference": true, "description": "preserve reference makeup design, placement, color and finish"},
+  "wardrobe": {"lock_to_reference": true, "allow_outfit_changes": false},
+  "accessories": {"lock_to_reference": true, "description": "preserve signature jewelry and accessories"},
+  "allowed_variations": ["pose", "expression", "camera", "lighting", "background", "environment"],
+  "forbidden_changes": ["face_shape", "facial_features", "skin_tone", "age_appearance", "body_proportions", "hair_style", "makeup", "signature_accessories"],
+  "shots": [
+    {"id": "hero-full-body", "pose": "neutral full-body standing pose", "camera": "eye-level full-length portrait", "environment": "clean studio background", "wardrobe_change": false}
+  ],
+  "prompt_constraints": [
+    "Use the supplied references as the only identity source.",
+    "Do not reshape, beautify, slim or otherwise alter the face or body.",
+    "Do not change hair, makeup, wardrobe or signature accessories unless explicitly requested.",
+    "Vary only the pose, expression, camera, lighting or environment specified for this shot."
+  ],
+  "execution": {
+    "preferred_agent": "MUSE",
+    "archive_profile_and_prompts": true,
+    "image_text": "omit unless explicitly requested"
+  }
+}
