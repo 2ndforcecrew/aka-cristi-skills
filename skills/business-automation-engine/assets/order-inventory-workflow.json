@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "workflow_id": "paid-order-stock-reservation",
+  "name": "Paid order to warehouse picklist",
+  "environment": "sandbox",
+  "production_approval": false,
+  "currency": "CNY",
+  "warehouse_count": 1,
+  "monthly_order_band": "100-1000",
+  "commerce_profile": {
+    "sales_channel": "independent_storefront",
+    "checkout_and_payment": "existing",
+    "scope": "post-payment order and inventory operations"
+  },
+  "trigger": {"event": "order.paid", "source": "storefront"},
+  "max_concurrency": 5,
+  "rate_limit": {"max_per_minute": 30},
+  "secrets": [],
+  "observability": {
+    "dead_letter_queue": "ops.order-inventory.dead-letter",
+    "alert_channel": "ops.order-inventory.alerts",
+    "redact_fields": ["customer.name", "customer.phone", "customer.email", "payment.token"],
+    "audit_log": true
+  },
+  "steps": [
+    {"id": "verify-paid-order", "action": "orders.verify_paid", "category": "read", "permissions": ["orders.read", "payments.read"], "idempotency_key": null, "compensation": null, "approval_required": false, "retry": {"max_attempts": 3, "strategy": "exponential", "backoff_seconds": 2}, "on_failure": "stop_and_alert"},
+    {"id": "reserve-stock", "action": "inventory.reserve", "category": "internal_write", "permissions": ["inventory.read", "inventory.reserve"], "idempotency_key": "{{order.id}}:{{line.id}}:reserve:v1", "compensation": "inventory.release_reservation", "approval_required": false, "retry": {"max_attempts": 3, "strategy": "exponential", "backoff_seconds": 2}, "on_failure": "release_reservations_and_alert"},
+    {"id": "create-picklist", "action": "warehouse.picklist.create", "category": "internal_write", "permissions": ["warehouse.picklist.create"], "idempotency_key": "{{order.id}}:picklist:v1", "compensation": "warehouse.picklist.cancel", "approval_required": false, "retry": {"max_attempts": 2, "strategy": "exponential", "backoff_seconds": 5}, "on_failure": "release_reservations_and_alert"},
+    {"id": "mark-order-ready", "action": "orders.status.set_ready", "category": "internal_write", "permissions": ["orders.status.update"], "idempotency_key": "{{order.id}}:status:ready:v1", "compensation": "orders.status.restore_previous", "approval_required": false, "retry": {"max_attempts": 2, "strategy": "exponential", "backoff_seconds": 5}, "on_failure": "manual_review"},
+    {"id": "write-audit-event", "action": "audit.events.append", "category": "internal_write", "permissions": ["audit.events.write"], "idempotency_key": "{{order.id}}:workflow:paid-order:v1", "compensation": "audit.events.append_correction", "approval_required": false, "retry": {"max_attempts": 2, "strategy": "exponential", "backoff_seconds": 2}, "on_failure": "manual_review"}
+  ]
+}
