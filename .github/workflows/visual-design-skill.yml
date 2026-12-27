@@ -15,6 +15,22 @@ on:
       - 'tools/skill_validator.py'
       - 'docs/visual-design-skill/reviews/**'
       - '.github/workflows/visual-design-skill.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'skills/visual-design/**'
+      - 'tests/test_visual_design_skill.py'
+      - 'tests/test_visual_design_evidence.py'
+      - 'tools/visual_design_evidence.py'
+      - 'tools/visual_design_engine.py'
+      - 'tools/visual_design_capture.py'
+      - 'tests/test_visual_design_capture.py'
+      - 'tests/test_visual_design_engine.py'
+      - 'docs/visual-design-engine/**'
+      - 'tools/skill_validator.py'
+      - 'docs/visual-design-skill/reviews/**'
+      - '.github/workflows/visual-design-skill.yml'
   workflow_dispatch:
 
 permissions:
