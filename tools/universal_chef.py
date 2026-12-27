@@ -1,6 +1,6 @@
-"""CHEF portable project adapter: rules + 39 native Skills + four role definitions.
+"""CHEF portable project adapter: rules + 40 native Skills + four role definitions.
 
-Installs all 39 native skills through the same path. Also installs the
+Installs all 40 native skills through the same path. Also installs the
 slash commands for the two hosts that define a commands directory
 (Claude Code: .claude/commands/*.md, Gemini CLI: .gemini/commands/*.toml),
 sourced from commands/claude/ and commands/gemini/ in this repo. Codex
