@@ -156,9 +156,9 @@ class RoutingCasesTests(unittest.TestCase):
             "no unexpected skills",
         )
 
-    def test_routing_cases_total_65(self):
+    def test_routing_cases_total_68(self):
         cases = load_routing_cases(CASES_PATH)
-        self.assertEqual(len(cases), 65)
+        self.assertEqual(len(cases), 68)
 
     def test_bad_cases_file_is_rejected(self):
         with tempfile.TemporaryDirectory() as d:
@@ -266,7 +266,7 @@ class RoutingCheckFixtureTests(unittest.TestCase):
 
 class RunnerCliTests(unittest.TestCase):
     def _fixture_repo(self, d, with_red_flags=True):
-        # A complete fixture repo: all 38 final skills, each fully
+        # A complete fixture repo: all 39 final skills, each fully
         # conforming, plus a generated index. run_all hard-fails on an
         # expected skill that is absent and on a missing/stale index,
         # so a partial fixture would (correctly) exit 1.
@@ -494,7 +494,7 @@ class IndexFixtureTests(unittest.TestCase):
 class IndexFinalStateTests(unittest.TestCase):
     """Final-state gates for the generated index and routing table."""
 
-    def test_chef_routing_names_all_38_skills(self):
+    def test_chef_routing_names_all_39_skills(self):
         index = json.loads(INDEX_PATH.read_text(encoding="utf-8"))
         chef_text = (
             REPO_ROOT / "skills" / "chef-orchestrator" / "SKILL.md"
