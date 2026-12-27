@@ -22,6 +22,7 @@ Task arrives
     ├── No quality bar written down? ──→ constraint-driven-development
     ├── Need industry / market intelligence? → industry-research-engine
     ├── Automating a business process? ─→ business-automation-engine
+    ├── Need character identity continuity or a model sheet? → character-film-studio
     ├── Have a spec, need tasks? ──────→ planning-and-task-breakdown
     ├── Implementing code? ────────────→ incremental-implementation
     │   ├── UI work? ─────────────────→ frontend-ui-engineering
