@@ -78,7 +78,7 @@ def _range_set(n):
 # --- README (I10) count-claim extractors (Chinese forms) -----------------
 # C's comparator covers the English "<N> native skills" forms; the
 # README states the same counts in Chinese, so these live here.
-# NOTE: README.md ("路由 59 条（格式标准 33 + 转换 26）") is
+# NOTE: README.md ("路由 65 条（格式标准 39 + 转换 26）") is
 # deliberately NOT extracted here -- it states the same routing
 # total the extractors below already cover from the README counts
 # table/prose (36 native, 0 vendored), so it is a second statement
