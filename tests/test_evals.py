@@ -6,10 +6,10 @@ Two layers:
    text prove the runner logic itself — section aliases, frontmatter
    parsing, routing matching, exit-code contract.
 
-2. Final-state gates for the real repo: 38 skills (13 format-standard
+2. Final-state gates for the real repo: 39 skills (14 format-standard
    with all six structure concepts, 25 legacy-format with frontmatter
    only), every routing case resolved by chef-orchestrator, and the
-   generated index covering all 38. These gates are green on main; a
+   generated index covering all 39. These gates are green on main; a
    failure here is a todo list, not a broken runner — do not weaken
    the assertions to force green.
 """
@@ -44,6 +44,7 @@ INDEX_PATH = REPO_ROOT / "docs" / "skill-index.json"
 # chef-control-center and dual-engine-routing now have cases too.
 FORMAT_STANDARD_WITH_CASES = (
     "awwwards-web-design",
+    "business-automation-engine",
     "chef-control-center",
     "chef-orchestrator",
     "dual-engine-routing",
@@ -511,7 +512,7 @@ class IndexFinalStateTests(unittest.TestCase):
         # in build_index (see test_missing_phase_raises), this gate
         # pins the real repo at 38/38.
         index = build_index(REPO_ROOT)
-        self.assertEqual(len(index["skills"]), 38)
+        self.assertEqual(len(index["skills"]), 39)
         missing = [
             f"{e['source']}/{e['name']}"
             for e in index["skills"]
