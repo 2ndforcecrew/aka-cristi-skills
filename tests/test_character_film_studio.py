@@ -69,6 +69,13 @@ class CharacterProfileTests(unittest.TestCase):
         self.assertEqual(result["status"], "BLOCKED")
         self.assertTrue(any("body_proportions.ratio" in error for error in result["errors"]))
 
+    def test_body_ratio_rejects_non_finite_values(self):
+        profile = valid_profile()
+        profile["body_proportions"]["ratio"] = {"upper": float("inf"), "lower": 7}
+        result = validate_profile(profile)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertTrue(any("body_proportions.ratio" in error for error in result["errors"]))
+
     def test_identity_features_cannot_be_allowed_variations(self):
         profile = valid_profile()
         profile["allowed_variations"].append("face_shape")
