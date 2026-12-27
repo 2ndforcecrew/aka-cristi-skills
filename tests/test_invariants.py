@@ -527,7 +527,7 @@ class I9RoutingTableTests(unittest.TestCase):
         full = Counter(_row_skill_slot(row) for row in rows)
         self.assertEqual(full, Counter(e["name"] for e in index["skills"]))
         kept = [row for i, row in enumerate(rows) if i != drop]
-        self.assertEqual(len(kept), 40)
+        self.assertEqual(len(kept), 39)
         self.assertNotEqual(Counter(_row_skill_slot(row) for row in kept),
                             full,
                             msg="dropping row %d changed nothing" % drop)
