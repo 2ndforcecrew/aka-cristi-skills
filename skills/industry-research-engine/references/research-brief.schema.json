@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AKA.CRISTI Industry Research Brief",
+  "type": "object",
+  "required": ["schema_version", "research_id", "topic", "industry", "geography", "decision_context", "as_of", "sources", "claims"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "research_id": {"type": "string", "minLength": 1, "maxLength": 80},
+    "topic": {"type": "string", "minLength": 1},
+    "industry": {"type": "string", "minLength": 1},
+    "geography": {"type": "string", "minLength": 1},
+    "time_window": {"type": ["string", "null"]},
+    "audience": {"type": ["string", "null"]},
+    "decision_context": {"type": "string", "minLength": 1},
+    "as_of": {"type": "string", "format": "date"},
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "publisher", "url", "accessed_at", "source_type", "independence_group"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "title": {"type": "string", "minLength": 1},
+          "publisher": {"type": "string", "minLength": 1},
+          "url": {"type": "string", "format": "uri"},
+          "published_at": {"type": ["string", "null"], "format": "date"},
+          "accessed_at": {"type": "string", "format": "date"},
+          "source_type": {"enum": ["primary", "government", "academic", "trade", "news", "company", "other"]},
+          "independence_group": {"type": "string", "minLength": 1},
+          "notes": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "text", "claim_type", "source_ids", "confidence", "status", "materiality"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "text": {"type": "string", "minLength": 1},
+          "claim_type": {"enum": ["fact", "estimate", "forecast", "assumption", "recommendation"]},
+          "source_ids": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+          "status": {"enum": ["supported", "partial", "unsupported", "unverified"]},
+          "materiality": {"enum": ["high", "medium", "low"]},
+          "caveat": {"type": ["string", "null"]}
+        }
+      }
+    }
+  }
+}
