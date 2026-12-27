@@ -23,6 +23,7 @@ NATIVE_SKILLS = (
     "api-and-interface-design",
     "awwwards-web-design",
     "business-automation-engine",
+    "character-film-studio",
     "browser-testing-with-devtools",
     "chef-control-center",
     "chef-orchestrator",
