@@ -143,7 +143,7 @@ def run(*, apply=False, interactive=False, workspace=False, test_agents=False,
     }
     if not (apply or interactive):
         return report
-    if interactive and not _approve("Install managed CHEF rules, 37 native Skills and 4 Codex role files?", input_fn):
+    if interactive and not _approve("Install managed CHEF rules, 38 native Skills and 4 Codex role files?", input_fn):
         report["core_install"] = "CANCELLED"
         report["runtime_verification"] = {"status": "NOT_RUN", "reason": "交互取消，未安装"}
         report["runtime_status"] = "NOT_RUN"
