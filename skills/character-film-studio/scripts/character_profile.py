@@ -5,6 +5,7 @@ This checks profile structure only; it does not inspect images or generate media
 """
 import argparse
 import json
+import math
 import re
 from pathlib import Path
 
@@ -28,7 +29,7 @@ def _nonempty(value):
 
 
 def _positive_number(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value > 0
 
 
 def validate_profile(profile):
