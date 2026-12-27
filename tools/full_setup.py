@@ -74,7 +74,7 @@ def _run_portable_host(*, host, project, apply, interactive, workspace,
     if not (apply or interactive):
         return report
     if interactive and not _approve(
-        "Install native CHEF project rules, four role definitions and 37 native Skills?",
+        "Install native CHEF project rules, four role definitions and 38 native Skills?",
         input_fn,
     ):
         report["core_install"] = "CANCELLED"
