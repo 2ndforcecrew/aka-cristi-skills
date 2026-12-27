@@ -17,7 +17,7 @@ Do not use this workflow as a substitute for legal, medical, financial or invest
 
 ## Process
 
-1. **Frame the decision.** Record the research question, industry, geography, time window, audience, decision context and as-of date. If a missing detail changes the answer materially, ask one focused question; otherwise state a bounded assumption.
+1. **Frame the decision.** Start from `assets/industry-research-brief.json` when no brief exists. Record the research question, industry, geography, time window, audience, decision context and as-of date. If a missing detail changes the answer materially, ask one focused question; otherwise state a bounded assumption.
 2. **Build the source plan.** Prefer primary evidence: regulators, official statistics, filings, company disclosures, standards bodies, peer-reviewed research and original datasets. Use trade publications and reputable reporting for context. Search for contradictory evidence, not only confirmation.
 3. **Capture provenance.** Every source gets a stable ID, title, publisher, URL, source type, publication date when available, access date and an independence group. A publisher/domain is not automatically independent from its subsidiaries or syndicated copies.
 4. **Extract claims.** Give every material statement a claim ID and map it to source IDs. Label each claim as fact, estimate, forecast, assumption or recommendation. Record materiality, confidence and evidence status separately.
