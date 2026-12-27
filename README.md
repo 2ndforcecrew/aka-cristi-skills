@@ -68,7 +68,7 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; cd ak
 
 安装完成后自动运行运行时验证（真实调用 Codex，会消耗少量额度，约 2–15 分钟）；看到 `runtime_status: PASS` 即表示 Codex 已能读到规则、skill 和角色。
 
-一行命令会一次完成当前 Codex 支持的本地核心配置：全局规则、4 个角色定义及全部 36 个可安装 Skills，并自动执行文件完整性检查；装完默认自动运行运行时验证，不需要你手动运行验证命令。验证会调用模型、消耗少量额度，如需跳过请加 `--no-verify-runtime`（CI 场景）。完成后会报告文件安装状态、运行时验证结果及 Codex CLI 登录状态；首次使用请重新打开 Codex 会话，让宿主加载新规则与 Skills。**MCP Server、私人 Workspace 和真实多角色模型调用属于独立可选能力**，涉及额外依赖、宿主配置或云端／模型授权，不会偷偷改动或冒充已启用。想要先预览再确认，改用 `python3 -m tools.quick_install --interactive`（预览后输入 `INSTALL`，一次确认覆盖安装 + 验证）。
+一行命令会一次完成当前 Codex 支持的本地核心配置：全局规则、4 个角色定义及全部 38 个可安装 Skills，并自动执行文件完整性检查；装完默认自动运行运行时验证，不需要你手动运行验证命令。验证会调用模型、消耗少量额度，如需跳过请加 `--no-verify-runtime`（CI 场景）。完成后会报告文件安装状态、运行时验证结果及 Codex CLI 登录状态；首次使用请重新打开 Codex 会话，让宿主加载新规则与 Skills。**MCP Server、私人 Workspace 和真实多角色模型调用属于独立可选能力**，涉及额外依赖、宿主配置或云端／模型授权，不会偷偷改动或冒充已启用。想要先预览再确认，改用 `python3 -m tools.quick_install --interactive`（预览后输入 `INSTALL`，一次确认覆盖安装 + 验证）。
 
 > **Codex 用户注意 — `--skills-root`：** 上述命令默认把 skill 装进 Codex 的共享目录 `~/.agents/skills`（与该用户其他 Codex 配置共用一处；卸载／升级会影响同一目录下的其他内容）。要把本次安装隔离到单独目录，请给安装命令加 `--skills-root <目录>`，例如 `python3 -m tools.quick_install --apply --skills-root ~/.agents/skills-aka-cristi`；`aka-skills install` / `verify` / `status` / `update` 同样接受 `--skills-root`，传了它就改用 directory 安装目标、不再走共享 Codex 目标。只想用共享目录时不用传。
 
@@ -95,7 +95,7 @@ cd aka-cristi-skills && python3 -m aka_skills update --apply
 做网站先定方向再实现：视觉方向走 `visual-design`，实现走 `frontend-ui-engineering`。动效服务内容、引导注意力，不为动而动；移动端必测，`prefers-reduced-motion` 必须降级。
 
 - **滚动动效**：视差滚动 Parallax、滚动触发 Scroll-Triggered、滚动驱动 Scroll-Driven、水平滚动、滚动定位 Scroll Snapping、无限滚动、黏性定位 Sticky——先用中英对照表对齐名词再谈实现。
-- **动效选型**：本地 motion-lib 36 个效果按目标速查——标题出现用淡入／分裂文字／打字机，展示产品用水平滚动／视差，讲故事用钉住／ScrollTrigger，按钮交互用悬停／按钮动画。
+- **动效选型**：本地 Motion Library 106 个原型按目标速查——标题出现用淡入／分裂文字／打字机，展示产品用水平滚动／视差，讲故事用钉住／ScrollTrigger，按钮交互用悬停／按钮动画。
 - **视频遮罩**：视频透过自定义形状、字体或分层显示，成为页面构图的一部分（CSS clip-path、mask-image、SVG clipPath、background-clip: text）。
 - **加载转场**：只用一套——全屏 ink 面板从底部 wipe 上来，白色品牌 Logo 中央闪现，面板向上 wipe 出，总时长 500–700ms，冷冽 editorial，无 glow 无 spin 无 3D。
 
@@ -155,7 +155,7 @@ aka-skills install --interactive  # 预览后输入 YES 才真正安装
 **第 4 步：看看装了什么**
 
 ~~~bash
-aka-skills list-skills             # 列出全部 36 个可安装 Skills
+aka-skills list-skills             # 列出全部 38 个可安装 Skills
 aka-skills validate visual-design  # 只读预检单个 Skill，不写文件
 aka-skills verify                  # 校验已安装的文件
 ~~~
@@ -344,7 +344,7 @@ Visual Design Skill 提供视觉设计全流程方法、QA 与设计参考案例
 | **[Evals 框架](evals/run_evals.py)** | 结构 + 路由 65 条（格式标准 39 + 转换 26）+ index 覆盖，确定性检查、无 LLM、无联网 | 已实现，exit 0 |
 | **[Skill 格式标准](docs/skill-format.md)** | 10 节固定顺序 + SKILL.md / references / scripts / assets 目录结构 | 已实现；evals 强制执行 6 个核心节标题 |
 
-共享训练只讲工作方法，不含私人记忆、固定模板或模型权重。两份训练文档有部分主题重叠，不表示 36 项独立可执行功能。[22 项规则全文](shared-training/rules/TRAINING.md) · [12 章全局规范](shared-training/rules/GLOBAL_WORK_RULES.md) · [Agent 入口](shared-training/AGENTS.md) · [单向同步协议](shared-training/docs/SYNC_PROTOCOL.md)
+共享训练只讲工作方法，不含私人记忆、固定模板或模型权重。两份训练文档有部分主题重叠，不表示 38 项独立可执行功能。[22 项规则全文](shared-training/rules/TRAINING.md) · [12 章全局规范](shared-training/rules/GLOBAL_WORK_RULES.md) · [Agent 入口](shared-training/AGENTS.md) · [单向同步协议](shared-training/docs/SYNC_PROTOCOL.md)
 
 ### 四个专业角色（Codex 原生 TOML）
 
@@ -492,7 +492,7 @@ Factory 负责工程、稳定性、代码与测试；Studio 负责视觉语言�
 一键安装（`quick_install --apply`；`full_setup --apply` 的 Codex 分支同样）装完文件后默认自动运行运行时验证，真实调用 Codex 模型（约 2–15 分钟，消耗少量额度），不需要你手动运行验证命令：
 
 - **全局规则**：Codex 在真实回合中逐字复述全局 `AGENTS.md` 里的 3 句话，且轨迹里没有任何工具／读文件事件；
-- **36 个 skill**：36 个 skill 文件齐全，并抽查其中 5 个（`visual-design`、`verified-change-loop`、`chef-orchestrator`、`test-driven-development`、`security-and-hardening`）能被 Codex 列出，其中 1 个（`verified-change-loop`）实际调起来做微型任务并回显随机 nonce；
+- **38 个 skill**：38 个 skill 文件齐全，并抽查其中 5 个（`visual-design`、`verified-change-loop`、`chef-orchestrator`、`test-driven-development`、`security-and-hardening`）能被 Codex 列出，其中 1 个（`verified-change-loop`）实际调起来做微型任务并回显随机 nonce；
 - **4 个角色**：Codex 真实派活给 `aka_research` / `aka_coding` / `aka_qa` / `aka_automation` 四个子 agent，rollout 里有 4 个子 thread、parent 精确匹配根 thread。
 
 看到 `runtime_status: PASS` 即表示 Codex 已能读到规则、skill 和角色。`FILES_VERIFIED` 只代表文件装好，不代表真能用。
