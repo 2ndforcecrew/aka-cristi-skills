@@ -81,7 +81,7 @@ def _range_set(n):
 # NOTE: README.md ("路由 65 条（格式标准 39 + 转换 26）") is
 # deliberately NOT extracted here -- it states the same routing
 # total the extractors below already cover from the README counts
-# table/prose (38 native, 0 vendored), so it is a second statement
+# table/prose (39 native, 0 vendored), so it is a second statement
 # of one claim, not a separate claim. (It used to read 44/18+26 and
 # was fixed by f2db28b; see tests/test_invariants.py I14 note.)
 _README_TABLE_RE = re.compile(
@@ -162,7 +162,7 @@ class I2CountsEquationZ3Tests(unittest.TestCase):
 
     def test_i2_mutated_count_breaks_the_equation(self):
         """Teeth: the proof distinguishes the true counts from a
-        one-off mutation (installable 38 -> 37)."""
+        one-off mutation (installable 39 -> 38)."""
         counts = load_index_counts()
         native = z3.IntVal(counts.native)
         vendor = z3.IntVal(counts.vendor)

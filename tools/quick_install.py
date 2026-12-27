@@ -1,6 +1,6 @@
 """Unified Codex install entry; read-only by default, --apply writes local files.
 
-Installs 38 native Skills from ``skills/``. All skills are native and
+Installs 39 native Skills from ``skills/``. All skills are native and
 installable; there is no vendored set and no reference-only skill.
 Hooks are never installed or wired by this installer.
 """
@@ -14,7 +14,7 @@ from pathlib import Path
 from tools import chef_global_rules, codex_subagents, skill_installer
 from tools.prereq_check import check_all, check_python, format_guidance
 
-# Native skills shipped in skills/ (alphabetical). All 38 skills are
+# Native skills shipped in skills/ (alphabetical). All 39 skills are
 # native. Must stay in sync with the installable set in
 # docs/skill-index.json (see
 # tests/test_quick_install.py::test_skills_match_skill_index).
@@ -22,6 +22,7 @@ NATIVE_SKILLS = (
     "accessibility-engineering",
     "api-and-interface-design",
     "awwwards-web-design",
+    "business-automation-engine",
     "browser-testing-with-devtools",
     "chef-control-center",
     "chef-orchestrator",
