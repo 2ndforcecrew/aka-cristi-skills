@@ -50,6 +50,7 @@ PHASES = {
     "native/chef-control-center": "Verify",
     "native/industry-research-engine": "Plan",
     "native/business-automation-engine": "Build",
+    "native/character-film-studio": "Create",
     "native/skill-evaluation-gate": "Review",
     "native/visual-design": "Build",
     "native/awwwards-web-design": "Build",
@@ -104,6 +105,10 @@ ROUTE_NOTES = {
     ),
     "native/frontend-ui-engineering": (
         "engineering UI implementation; design direction goes to visual-design"
+    ),
+    "native/character-film-studio": (
+        "character continuity; canonical references, identity and body locks, "
+        "styling invariants, controlled shot variations and visual review"
     ),
     "native/business-automation-engine": (
         "business process automation; idempotent writes, least-privilege scopes, "
