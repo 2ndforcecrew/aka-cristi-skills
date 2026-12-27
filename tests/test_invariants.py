@@ -14,7 +14,7 @@ not a placeholder -- see the notes):
     I6  ✓  missing phase raises (property + test_evals.py:379)
     I7  ✓  frontmatter name classifier == NAME_RE
     I8  ✓  quick_install.SKILLS == index installable set
-    I9  ✓  routing table 38 rows == index 37 (text E2 fixed f2db28b)
+    I9  ✓  routing table 38 rows == index 38 (text E2 fixed f2db28b)
     I10 ✓  README counts == index (Z3 proof in test_invariants_z3.py)
     I11 ✓  plugin.json counts == index (E5 fixed f2db28b; Z3 proof)
     I12 ✓  TRAINING numbers 01..N (E4 fixed f2db28b; Z3 proof)
@@ -51,12 +51,12 @@ not a placeholder -- see the notes):
             or upstream names the authority for the phase taxonomy.
 
 I14 note (closed -- E3 fixed f2db28b, see below): the routing-case
-DATA is correct (33 format-standard cases, 3 per skill; 26 converted;
+DATA is correct (39 format-standard cases, 3 per skill; 26 converted;
 65 combined), and the two prose claims that used to state the pre-fix
 numbers were fixed by the same commit:
   - README.md now reads "路由 65 条（格式标准 39 + 转换 26）"
   - evals/README.md now reads "65 intent → expected-skill cases,
-    3 per format-standard skill (36) plus 1 per converted skill (26)"
+    3 per format-standard skill (39) plus 1 per converted skill (26)"
 No test here asserts on those lines: they are prose, and the I14
 tests below assert the data files only. The data and the prose now
 agree.
@@ -323,7 +323,7 @@ class I4ShaAnchorsTests(unittest.TestCase):
 
     def test_gitattributes_forces_lf_for_markdown(self):
         # I4 anchors are computed over LF text; without this rule a
-        # Windows checkout converts LF -> CRLF and all 37 hashes fail.
+        # Windows checkout converts LF -> CRLF and all 38 hashes fail.
         attrs = (REPO_ROOT / ".gitattributes").read_text(encoding="utf-8")
         self.assertIn("*.md text eol=lf", attrs)
 
@@ -488,7 +488,7 @@ class I8InstallerSkillSetTests(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# I9: routing table 38 rows == index 37 (E2's text counterexample fixed)
+# I9: routing table 38 rows == index 38 (E2's text counterexample fixed)
 # ---------------------------------------------------------------------------
 
 class I9RoutingTableTests(unittest.TestCase):
@@ -517,7 +517,7 @@ class I9RoutingTableTests(unittest.TestCase):
         # cross-reference each other in prose, so "the skill is no
         # longer mentioned anywhere" is the WRONG property (most
         # skills are mentioned by other rows too). The real property
-        # is multiset coverage: the 38 row-slots are exactly the 37
+        # is multiset coverage: the 38 row-slots are exactly the 38
         # index skills (one row per skill).
         text = self._orchestrator_text()
         rows = _routing_table_rows(text)
