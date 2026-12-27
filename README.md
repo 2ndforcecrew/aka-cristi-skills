@@ -326,6 +326,9 @@ Visual Design Skill 提供视觉设计全流程方法、QA 与设计参考案例
 | **[Skill Evaluation Gate](skills/skill-evaluation-gate/SKILL.md)** | 评估风险、质量、兼容性及发布证据 | 已有本地安装实现 |
 | **[Visual Design](skills/visual-design/SKILL.md)** | 视觉设计全流程 + QA + 设计参考案例 | V0.1 已实现；提供方法与流程，无需验收，见 [§01](#visual-design) |
 | **[Awwwards Web Design](skills/awwwards-web-design/SKILL.md)** | Awwwards 风格网页方向 + 模式库 + 24 个 SOTD 案例 | V0.1 已实现，未实战验证 |
+| **[Premium Commercial Web Design](skills/premium-commercial-web-design/SKILL.md)** | 商业简报、真实素材、独立艺术指导、动效、响应式实现与浏览器验收 | 已合并 PR #187；宿主加载和多项目浏览器验收 NOT_RUN |
+| **[ST Web Design](skills/st-web-design/SKILL.md)** | 网站创作统一入口，协调视觉方向、动效、前端实现与质量门禁 | 已合并 PR #187；真实项目验收 NOT_RUN |
+| **[Industry Research Engine](skills/industry-research-engine/SKILL.md)** | 行业深度研究、claim-to-source 证据链、独立来源核对与决策简报 | 技能与本地证据校验器开发中；外部数据采集/报告验收 NOT_RUN |
 | **[interview-me](skills/interview-me/SKILL.md)** | 一次一问、每问附推荐答案，榨需求到 ~95% 信心再开工 | 已实现（PR #63 新增） |
 | **[工程 skills × 25](skills/)** | spec、TDD、code-review、ship 等 25 个工程 skill，补齐原生 9 个之外的生命周期覆盖（2026-12-10 已全部转为原生） | 已合併（PR #66，2026-11-26）；同一安装器、CHEF 路由 + 渐进式载入；真机加载 NOT_RUN，见下 |
 
