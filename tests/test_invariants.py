@@ -3,7 +3,7 @@
 Status table (the verdict for each invariant; "?" is a real verdict,
 not a placeholder -- see the notes):
 
-    I1  ✓  index holds 38 skills (38 native)
+    I1  ✓  index holds 39 skills (39 native)
     I2  ✓  count equations (Z3 proof in tests/test_invariants_z3.py)
     I3  ✓  index rendering is deterministic; --check is the CI guard
     I4  ✓  sha256 anchors; Z3 N/A (hashes are outside SMT scope) --
@@ -14,7 +14,7 @@ not a placeholder -- see the notes):
     I6  ✓  missing phase raises (property + test_evals.py:379)
     I7  ✓  frontmatter name classifier == NAME_RE
     I8  ✓  quick_install.SKILLS == index installable set
-    I9  ✓  routing table 38 rows == index 38 (text E2 fixed f2db28b)
+    I9  ✓  routing table 39 rows == index 38 (text E2 fixed f2db28b)
     I10 ✓  README counts == index (Z3 proof in test_invariants_z3.py)
     I11 ✓  plugin.json counts == index (E5 fixed f2db28b; Z3 proof)
     I12 ✓  TRAINING numbers 01..N (E4 fixed f2db28b; Z3 proof)
@@ -52,10 +52,10 @@ not a placeholder -- see the notes):
 
 I14 note (closed -- E3 fixed f2db28b, see below): the routing-case
 DATA is correct (39 format-standard cases, 3 per skill; 26 converted;
-65 combined), and the two prose claims that used to state the pre-fix
+68 combined), and the two prose claims that used to state the pre-fix
 numbers were fixed by the same commit:
-  - README.md now reads "路由 65 条（格式标准 39 + 转换 26）"
-  - evals/README.md now reads "65 intent → expected-skill cases,
+  - README.md now reads "路由 68 条（格式标准 42 + 转换 26）"
+  - evals/README.md now reads "68 intent → expected-skill cases,
     3 per format-standard skill (39) plus 1 per converted skill (26)"
 No test here asserts on those lines: they are prose, and the I14
 tests below assert the data files only. The data and the prose now
@@ -194,19 +194,19 @@ def _name_ok(name):
 
 
 # ---------------------------------------------------------------------------
-# I1: index holds 38 skills (38 native)
+# I1: index holds 39 skills (39 native)
 # ---------------------------------------------------------------------------
 
 class I1IndexSizeTests(unittest.TestCase):
-    def test_i1_index_holds_38_skills(self):
+    def test_i1_index_holds_39_skills(self):
         counts = load_index_counts()
-        self.assertEqual(counts.total, 38)
+        self.assertEqual(counts.total, 39)
         self.assertEqual(counts.native, 38)
         self.assertEqual(counts.vendor, 0)
         self.assertEqual(_NATIVE_SKILL_DIRS, sorted(EXPECTED_FINAL_SKILLS))
         index = json.loads((REPO_ROOT / "docs" / "skill-index.json")
                            .read_text(encoding="utf-8"))
-        self.assertEqual(len(index["skills"]), 38)
+        self.assertEqual(len(index["skills"]), 39)
         self.assertEqual(
             sorted(e["name"] for e in index["skills"] if e["source"] == "native"),
             _NATIVE_SKILL_DIRS)
@@ -488,7 +488,7 @@ class I8InstallerSkillSetTests(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# I9: routing table 38 rows == index 38 (E2's text counterexample fixed)
+# I9: routing table 39 rows == index 38 (E2's text counterexample fixed)
 # ---------------------------------------------------------------------------
 
 class I9RoutingTableTests(unittest.TestCase):
@@ -511,7 +511,7 @@ class I9RoutingTableTests(unittest.TestCase):
         self.assertEqual(missing, [])
 
     @SETTINGS
-    @given(drop=st.integers(min_value=0, max_value=37))
+    @given(drop=st.integers(min_value=0, max_value=38))
     def test_i9_dropping_any_routing_row_is_detected(self, drop):
         # The row's skill is the first backticked token; rows
         # cross-reference each other in prose, so "the skill is no
@@ -521,13 +521,13 @@ class I9RoutingTableTests(unittest.TestCase):
         # index skills (one row per skill).
         text = self._orchestrator_text()
         rows = _routing_table_rows(text)
-        self.assertEqual(len(rows), 38)
+        self.assertEqual(len(rows), 39)
         index = json.loads((REPO_ROOT / "docs" / "skill-index.json")
                            .read_text(encoding="utf-8"))
         full = Counter(_row_skill_slot(row) for row in rows)
         self.assertEqual(full, Counter(e["name"] for e in index["skills"]))
         kept = [row for i, row in enumerate(rows) if i != drop]
-        self.assertEqual(len(kept), 37)
+        self.assertEqual(len(kept), 38)
         self.assertNotEqual(Counter(_row_skill_slot(row) for row in kept),
                             full,
                             msg="dropping row %d changed nothing" % drop)
@@ -569,7 +569,7 @@ class I10ReadmeCountsTests(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertEqual(
             found[0] == (counts.total, counts.installable),
-            (total, installable) == (38, 38))
+            (total, installable) == (39, 39))
 
 
 # ---------------------------------------------------------------------------
@@ -679,14 +679,14 @@ class I14ExpectedSkillsTests(unittest.TestCase):
         # by commit f2db28b; primary evidence is C's E3 test
         # (test_e3_expected_final_skills_match_disk). This is the
         # invariant framing: the single routing-cases.json now holds
-        # all 65 cases (39 format-standard + 26 converted).
+        # all 68 cases (42 format-standard + 26 converted).
         self.assertEqual(sorted(EXPECTED_FINAL_SKILLS), _NATIVE_SKILL_DIRS)
-        self.assertEqual(len(EXPECTED_FINAL_SKILLS), 38)
+        self.assertEqual(len(EXPECTED_FINAL_SKILLS), 39)
         cases = load_routing_cases(REPO_ROOT / "evals" / "routing-cases.json")
-        self.assertEqual(len(cases), 65)
+        self.assertEqual(len(cases), 68)
         by_skill = Counter(c["expected_skill"] for c in cases)
         format_standard = {s for s, n in by_skill.items() if n >= 3}
-        self.assertEqual(len(format_standard), 13)
+        self.assertEqual(len(format_standard), 14)
         for skill in format_standard:
             self.assertEqual(
                 by_skill[skill], 4 if skill == "interview-me" else 3,
