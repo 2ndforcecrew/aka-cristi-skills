@@ -45,6 +45,7 @@ INDEX_PATH = REPO_ROOT / "docs" / "skill-index.json"
 FORMAT_STANDARD_WITH_CASES = (
     "awwwards-web-design",
     "business-automation-engine",
+    "character-film-studio",
     "chef-control-center",
     "chef-orchestrator",
     "dual-engine-routing",
