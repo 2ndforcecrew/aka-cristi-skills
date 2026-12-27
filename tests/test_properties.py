@@ -807,7 +807,7 @@ class E6GeneratorDocstringTests(unittest.TestCase):
 
 class E7TestNameTests(unittest.TestCase):
     """E7 (found in perf planning): a test named ..._all_<N>_skills must
-    assert the count N (currently ..._all_39_skills)."""
+    assert the count N (currently ..._all_38_skills)."""
 
     _NAME_RE = re.compile(r"def (test_\w*?_all_(\d+)_\w*?)\(")
 
@@ -836,7 +836,7 @@ class E7TestNameTests(unittest.TestCase):
                 self.assertEqual(named, total,
                                  msg="%s names %d but the index holds %d"
                                      % (name, named, total))
-        self.assertIn("test_chef_routing_names_all_39_skills", text)
+        self.assertIn("test_chef_routing_names_all_38_skills", text)
         self.assertNotIn("all_39_skills", text)
 
     @SETTINGS
