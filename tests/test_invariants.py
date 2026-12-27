@@ -14,7 +14,7 @@ not a placeholder -- see the notes):
     I6  ✓  missing phase raises (property + test_evals.py:379)
     I7  ✓  frontmatter name classifier == NAME_RE
     I8  ✓  quick_install.SKILLS == index installable set
-    I9  ✓  routing table 40 rows == index 38 (text E2 fixed f2db28b)
+    I9  ✓  routing table 40 rows == index 40 (text E2 fixed f2db28b)
     I10 ✓  README counts == index (Z3 proof in test_invariants_z3.py)
     I11 ✓  plugin.json counts == index (E5 fixed f2db28b; Z3 proof)
     I12 ✓  TRAINING numbers 01..N (E4 fixed f2db28b; Z3 proof)
@@ -56,7 +56,7 @@ DATA is correct (45 format-standard cases, 3 per skill; 26 converted;
 numbers were fixed by the same commit:
   - README.md now reads "路由 71 条（格式标准 45 + 转换 26）"
   - evals/README.md now reads "71 intent → expected-skill cases,
-    3 per format-standard skill (39) plus 1 per converted skill (26)"
+    3 per format-standard skill (45) plus 1 per converted skill (26)"
 No test here asserts on those lines: they are prose, and the I14
 tests below assert the data files only. The data and the prose now
 agree.
@@ -488,7 +488,7 @@ class I8InstallerSkillSetTests(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# I9: routing table 40 rows == index 38 (E2's text counterexample fixed)
+# I9: routing table 40 rows == index 40 (E2's text counterexample fixed)
 # ---------------------------------------------------------------------------
 
 class I9RoutingTableTests(unittest.TestCase):
@@ -517,7 +517,7 @@ class I9RoutingTableTests(unittest.TestCase):
         # cross-reference each other in prose, so "the skill is no
         # longer mentioned anywhere" is the WRONG property (most
         # skills are mentioned by other rows too). The real property
-        # is multiset coverage: the 38 row-slots are exactly the 38
+        # is multiset coverage: the 40 row-slots are exactly the 40
         # index skills (one row per skill).
         text = self._orchestrator_text()
         rows = _routing_table_rows(text)
@@ -527,7 +527,7 @@ class I9RoutingTableTests(unittest.TestCase):
         full = Counter(_row_skill_slot(row) for row in rows)
         self.assertEqual(full, Counter(e["name"] for e in index["skills"]))
         kept = [row for i, row in enumerate(rows) if i != drop]
-        self.assertEqual(len(kept), 39)
+        self.assertEqual(len(kept), 40)
         self.assertNotEqual(Counter(_row_skill_slot(row) for row in kept),
                             full,
                             msg="dropping row %d changed nothing" % drop)
@@ -541,7 +541,7 @@ class I10ReadmeCountsTests(unittest.TestCase):
     def test_i10_readme_counts_match_index(self):
         counts = load_index_counts()
         text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-        # Table row "| **38** | **38**（全部原生） |: total + installable,
+        # Table row "| **40** | **40**（全部原生） |: total + installable,
         # and "全部原生" means native == total and nothing vendored.
         for total, inst in (
                 (int(m.group("total")), int(m.group("installable")))
