@@ -96,7 +96,7 @@ cd aka-cristi-skills && python3 -m aka_skills update --apply
 做网站先定方向再实现：视觉方向走 `visual-design`，实现走 `frontend-ui-engineering`。动效服务内容、引导注意力，不为动而动；移动端必测，`prefers-reduced-motion` 必须降级。
 
 - **滚动动效**：视差滚动 Parallax、滚动触发 Scroll-Triggered、滚动驱动 Scroll-Driven、水平滚动、滚动定位 Scroll Snapping、无限滚动、黏性定位 Sticky——先用中英对照表对齐名词再谈实现。
-- **动效选型**：本地 motion-lib 36 个效果按目标速查——标题出现用淡入／分裂文字／打字机，展示产品用水平滚动／视差，讲故事用钉住／ScrollTrigger，按钮交互用悬停／按钮动画。
+- **动效选型**：本地 Motion Library 106 个原型按目标速查——标题出现用淡入／分裂文字／打字机，展示产品用水平滚动／视差，讲故事用钉住／ScrollTrigger，按钮交互用悬停／按钮动画。
 - **视频遮罩**：视频透过自定义形状、字体或分层显示，成为页面构图的一部分（CSS clip-path、mask-image、SVG clipPath、background-clip: text）。
 - **加载转场**：只用一套——全屏 ink 面板从底部 wipe 上来，白色品牌 Logo 中央闪现，面板向上 wipe 出，总时长 500–700ms，冷冽 editorial，无 glow 无 spin 无 3D。
 
