@@ -62,7 +62,8 @@ def validate_profile(profile):
             errors.append(f"{label}.id: duplicate reference ID")
         else:
             reference_ids.add(reference_id)
-        if reference.get("role") not in REFERENCE_ROLES:
+        role = reference.get("role")
+        if not isinstance(role, str) or role not in REFERENCE_ROLES:
             errors.append(f"{label}.role: unsupported reference role")
         if not _nonempty(reference.get("source")):
             errors.append(f"{label}.source: record where the reference came from")
