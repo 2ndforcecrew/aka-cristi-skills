@@ -65,7 +65,7 @@
       "name": "character-film-studio",
       "phase": "Build",
       "route_note": "character continuity; canonical references, identity and body locks, styling invariants, controlled shot variations and visual review",
-      "sha256": "33f312ed610d34a3ff2500ec24d7000a98dbf756098edc350922689835173833",
+      "sha256": "e3e2f7613a6ad7a74e97006604c8dfbc3bfe284630760fe6000fd2ed0b9b4458",
       "source": "native",
       "triggers": "Use when the user requests character design, reference sheets, face or body consistency, identity locking, makeup and hair continuity, costume changes or cinematic character photography."
     },
@@ -85,7 +85,7 @@
       "name": "chef-orchestrator",
       "phase": "Orchestrate",
       "route_note": "",
-      "sha256": "b0e00af8f4c7009910ac21b8ccc113836dbf7f1ad0daa95f85428b61cffe430b",
+      "sha256": "873ae0ae31828d2608c17116ed8dccd2415059d9a39b18102d2f458cce26a222",
       "source": "native",
       "triggers": "Use when a task spans research, creative design, programming, automation, or multiple agents, or when the user asks CHEF to own the outcome rather than teach implementation."
     },
@@ -385,7 +385,7 @@
       "name": "using-agent-skills",
       "phase": "Meta",
       "route_note": "meta — discovery flowchart reference, not a task skill",
-      "sha256": "bbacd7de790294c9305fb158b99034f2e0beefa2decefdcba3e92cf153a212d5",
+      "sha256": "616d6fdd9203e97fde6b46940e5a884cd7c95210a7adbe6eca3a056af55f29cc",
       "source": "native",
       "triggers": "Use when starting a session, or when you need to decide which skill or workflow applies to the piece of work at hand. This is the meta-skill that governs how all other skills are discovered and invoked."
     },
