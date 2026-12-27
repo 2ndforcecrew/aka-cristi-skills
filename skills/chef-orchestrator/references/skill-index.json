@@ -235,7 +235,7 @@
       "name": "industry-research-engine",
       "phase": "Plan",
       "route_note": "industry and market research; claim-level sources, independent corroboration, geography/date scope, confidence and decision-ready analysis",
-      "sha256": "e7cc1d70266d007bcc68f12a4d4833d1d53642c8496517e2be0e47065781804b",
+      "sha256": "b1da7eafeb083d7b037f58922cd7679c5791e82f12cc6b6e02fe1271b69e2740",
       "source": "native",
       "triggers": "Use when the user requests an industry deep dive, market sizing, competitor landscape, value-chain analysis, technology shifts, business opportunities or recurring industry intelligence."
     },
