@@ -83,7 +83,7 @@ IS the router); the substantive signal is the other names.
 
 ## Check 3 — index coverage
 
-`docs/skill-index.json` must list all 38 skills with source
+`docs/skill-index.json` must list all 39 skills with source
 `native`, installable true, and a sha256 per `SKILL.md` matching the
 working tree, so an accidental edit to a skill file is caught.
 Full-tree byte identity against any outside source is not an eval —
@@ -117,7 +117,7 @@ catch real problems:
   Closed by updating their EXPECTED_SKILLS to 6.
 
 Current state: no known red. `python3 -m evals.run_evals` exits 0
-(skills 38/38 ok; routing 65/65 ok; index ok). 0 soft
+(skills 39/39 ok; routing 68/68 ok; index ok). 0 soft
 recommendations: all fourteen format-standard skill descriptions carry
 `Use when` trigger language, and the structure gate enforces the
 literal titles in `docs/skill-format.md`.
