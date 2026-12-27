@@ -55,6 +55,8 @@ python3 -m tools.chef_dual_engine --kind hybrid \
 
 源码：[Dual-Engine](../tools/chef_dual_engine.py) · [架构路线图](CHEF_DUAL_ENGINE_V03_ROADMAP.md) · [运行机制与测试记录](CHEF_DUAL_ENGINE_V03_RUNTIME.md) · [真实尝试记录](evidence/chef-dual-engine-v03-live-attempt.json)
 
+**任务可观测性补充：** [CHEF Control Center](../skills/chef-control-center/SKILL.md) 现在提供对 Dual-Engine SQLite `tasks` / `events` / `attempts` 的只读摘要，可查看任务状态、角色尝试和事件计数；它不启动 Agent、不执行重试，也不暴露 prompt、项目路径或原始输出。该能力是状态查看器，不等于统一后台调度服务。
+
 ## 03｜四个原生 Codex Agent 角色
 
 **状态：原生 TOML 配置与受控安装已实现；部分真实只读联动有证据，外部环境需要复验。**
