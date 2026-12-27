@@ -70,7 +70,7 @@ SETTINGS = settings(max_examples=100, deadline=None)
 NUMBER_WORDS = {
     "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
     "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
-    "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14,
+    "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
     "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18,
     "nineteen": 19, "twenty": 20,
 }
@@ -832,7 +832,7 @@ class E7TestNameTests(unittest.TestCase):
 
     def test_e7_test_names_match_asserted_counts(self):
         # The test covers every index skill (it iterates index["skills"]);
-        # the number in its name must equal the index size, 38.
+        # the number in its name must equal the index size, 40.
         index = json.loads((REPO_ROOT / "docs" / "skill-index.json")
                            .read_text(encoding="utf-8"))
         total = len(index["skills"])
