@@ -823,7 +823,7 @@ class E7TestNameTests(unittest.TestCase):
 
     def test_e7_test_names_match_asserted_counts(self):
         # The test covers every index skill (it iterates index["skills"]);
-        # the number in its name must equal the index size, 37.
+        # the number in its name must equal the index size, 38.
         index = json.loads((REPO_ROOT / "docs" / "skill-index.json")
                            .read_text(encoding="utf-8"))
         total = len(index["skills"])
