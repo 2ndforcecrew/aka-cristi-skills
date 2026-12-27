@@ -117,7 +117,7 @@ catch real problems:
   Closed by updating their EXPECTED_SKILLS to 6.
 
 Current state: no known red. `python3 -m evals.run_evals` exits 0
-(skills 36/36 ok; routing 59/59 ok; index ok). 0 soft
+(skills 38/38 ok; routing 65/65 ok; index ok). 0 soft
 recommendations: all thirteen format-standard skill descriptions carry
 `Use when` trigger language, and the structure gate enforces the
 literal titles in `docs/skill-format.md`.
