@@ -41,6 +41,7 @@ NATIVE_SKILLS = (
     "gsap-animation-engineering",
     "idea-refine",
     "incremental-implementation",
+    "industry-research-engine",
     "interview-me",
     "observability-and-instrumentation",
     "performance-optimization",
