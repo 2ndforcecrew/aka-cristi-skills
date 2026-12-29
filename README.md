@@ -335,7 +335,7 @@ Visual Design Skill 提供视觉设计全流程方法、QA 与设计参考案例
 
 ### Hybrid Agent System（PR #66，已合併）
 
-39 个原生 skill 走同一安装器、同一 CHEF 路由表、同一渐进式载入索引（`docs/skill-index.json`，脚本生成）。没有参考 skill；hooks 不存在、不接线。文件级验证已过：全量测试结果以当前 main 对应的 GitHub Actions 为准；evals skills 39/39 + 路由 68/68 + index ok、隔离安装演练 38 个 skill 落盘。但**没有一个真机宿主加载过**——7 宿主加载 / 调用一律 NOT_RUN，六道门禁仍 BLOCKED。详见 [去重裁决](docs/dedup-decisions.md) · [载入索引](docs/skill-index.json) · [跨宿主适配](docs/host-adaptation.md)。
+39 个原生 skill 走同一安装器、同一 CHEF 路由表、同一渐进式载入索引（`docs/skill-index.json`，脚本生成）。没有参考 skill；hooks 不存在、不接线。文件级验证已过：全量测试结果以当前 main 对应的 GitHub Actions 为准；evals skills 39/39 + 路由 68/68 + index ok、隔离安装演练 39 个 skill 落盘。但**没有一个真机宿主加载过**——7 宿主加载 / 调用一律 NOT_RUN，六道门禁仍 BLOCKED。详见 [去重裁决](docs/dedup-decisions.md) · [载入索引](docs/skill-index.json) · [跨宿主适配](docs/host-adaptation.md)。
 
 ### 训练、标准与验收框架
 
