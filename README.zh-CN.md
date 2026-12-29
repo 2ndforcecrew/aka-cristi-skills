@@ -61,21 +61,44 @@ git clone --depth 1 https://github.com/2ndforcecrew/aka-cristi-skills.git; cd ak
 
 上述命令启动 Codex 核心一键安装，默认完成本地核心功能安装、文件完整性检查与运行时自动验证（真实调用 Codex 模型，会消耗少量额度，约 2–15 分钟）。其他宿主及可选个人 Workspace、MCP Server、四角色加严复测请使用 [跨宿主安装与完整向导](#quick-start)，这些扩展能力按需启用并遵循独立授权。
 
-**更新 / Update（仓有新内容后，同步已装的宿主）**
+**更新 / Update（本地旧版本也适用）**
 
-**Codex · Windows PowerShell**
+**Windows · PowerShell 7（推荐：自动取得最新更新程序）**
+
+在本地仓库目录执行以下命令。无需先安装 `aka_skills` Python 模块：
 
 ~~~powershell
-Set-Location aka-cristi-skills; py -3 -m aka_skills update --apply
+$repo = (Get-Location).Path
+git fetch --no-tags origin main
+if ($LASTEXITCODE -ne 0) { throw 'Git fetch failed; no working-tree files were changed.' }
+$updater = git show origin/main:update.ps1
+if ($LASTEXITCODE -ne 0 -or -not $updater) { throw 'Could not read update.ps1 from origin/main.' }
+$temp = Join-Path $env:TEMP "aka-cristi-update-$PID.ps1"
+try {
+    Set-Content -LiteralPath $temp -Value $updater -Encoding utf8
+    & pwsh -NoProfile -File $temp -RepoRoot $repo
+    if ($LASTEXITCODE -ne 0) { throw "Updater stopped with exit code $LASTEXITCODE." }
+}
+finally {
+    Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue
+}
 ~~~
 
-**Codex · macOS / Linux**
+**Windows · 已有最新版更新脚本**
+
+~~~powershell
+pwsh -NoProfile -File .\update.ps1
+~~~
+
+**macOS / Linux**
 
 ~~~bash
-cd aka-cristi-skills && python3 -m aka_skills update --apply
+sh ./update.sh
 ~~~
 
-`update` 会拉最新 main 再同步全部已发现宿主。已装 `aka-skills` 命令行（`pip install .`）时，`aka-skills update --apply` 效果相同。更新完重启宿主再生效：Codex 开新会话，WorkBuddy 要重启整个应用。详细用法（只预览、只更新某宿主）见下文「第 5 步」。
+更新程序会检查仓库来源、当前分支和本地修改；拒绝脏工作区及非快进更新，先显示变更摘要，再要求确认。随后启动现有交互安装器，预览并单独确认规则、Skills 与角色配置变更。若只更新 Git 源码、不安装到宿主，可在 Windows 脚本后加 `-SkipSetup`。
+
+**注意：** 不要在旧版本直接运行 `py -3 -m aka_skills update --apply`；本地尚无 `aka_skills` 模块时会报 `No module named aka_skills`。更新完成后重新开启宿主会话；WorkBuddy 需重启整个应用。源码更新／文件完整性检查不等于 Agent 已真实激活。
 
 **网页设计动效 / Web Motion**
 
