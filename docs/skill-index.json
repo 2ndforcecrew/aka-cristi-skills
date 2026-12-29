@@ -1,7 +1,7 @@
 {
   "counts": {
-    "installable": 38,
-    "native": 38,
+    "installable": 39,
+    "native": 39,
     "reference_only": 0
   },
   "generated_by": "tools/generate_skill_index.py",
@@ -50,6 +50,16 @@
       "triggers": "Use when building or debugging anything that runs in a browser. Use when you need to inspect the DOM, capture console errors, analyze network requests, profile performance, or verify visual output with real runtime data. Requires the chrome-devtools MCP server to be configured."
     },
     {
+      "description": "Designs safe, observable and idempotent business workflows with least-privilege permissions, approval gates, bounded retries, compensating actions and operational monitoring.",
+      "installable": true,
+      "name": "business-automation-engine",
+      "phase": "Build",
+      "route_note": "business process automation; idempotent writes, least-privilege scopes, approval gates, bounded retries, compensation and auditability",
+      "sha256": "900c3f014b13a31f2e2869813dfaf0dfc74c0159fe27e5a199b7b1c18011c692",
+      "source": "native",
+      "triggers": "Use when the user requests business process automation, order or inventory workflows, fulfillment orchestration, CRM operations, data synchronization or recurring business reporting."
+    },
+    {
       "description": "Track actual Agent work using portable task events, summarize progress, failures, retries and verification evidence, and require explicit approval for consequential actions.",
       "installable": true,
       "name": "chef-control-center",
@@ -65,7 +75,7 @@
       "name": "chef-orchestrator",
       "phase": "Orchestrate",
       "route_note": "",
-      "sha256": "8abcff8185661e1d0221766878f064f6cba4a4d2f9f993700516c1eab99d518e",
+      "sha256": "7d643464a25cdc75cee4178ef10379f7f1c3754f24ce9a4c17eac792937436fa",
       "source": "native",
       "triggers": "Use when a task spans research, creative design, programming, automation, or multiple agents, or when the user asks CHEF to own the outcome rather than teach implementation."
     },
@@ -365,7 +375,7 @@
       "name": "using-agent-skills",
       "phase": "Meta",
       "route_note": "meta — discovery flowchart reference, not a task skill",
-      "sha256": "cdf7aa3303891840df5788edd44cbb38645a6c53eff4aa546a54bae59ea1550b",
+      "sha256": "5e565e433a31426247ab3f29fb487dc9bedc6ca8a60751638806990858e2ce67",
       "source": "native",
       "triggers": "Use when starting a session, or when you need to decide which skill or workflow applies to the piece of work at hand. This is the meta-skill that governs how all other skills are discovered and invoked."
     },

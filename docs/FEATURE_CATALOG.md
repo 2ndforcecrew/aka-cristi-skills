@@ -20,6 +20,17 @@
 
 源码：[Premium Commercial Web Design](../skills/premium-commercial-web-design/SKILL.md)
 
+## Business Automation Engine｜业务流程自动化
+
+**状态：Skill、工作流契约校验器、模板与路由集成已实现；真实店铺连接、生产执行和运营验收仍为 NOT_RUN。**
+
+- 安全门禁：写操作必须具备幂等键、补偿/人工恢复路径和失败路由；金融、破坏性、外部写入及客户消息必须显式审批。
+- 运行边界：限制重试次数、退避、并发和速率；高风险重试前先核对未知结果；只接受 secret:// 引用，不保存明文凭据。
+- 起始模板：独立商城、单仓、CNY、每月约 100–1000 张订单；聚焦支付完成后的库存预留、拣货单、订单状态和审计事件，不接管现有结账/支付。
+- 校验器只检查 JSON 契约，不执行工作流、不连接供应商、不验证真实权限或生产行为。
+
+源码：[Business Automation Engine](../skills/business-automation-engine/SKILL.md) · [Workflow Contract Validator](../skills/business-automation-engine/scripts/workflow_contract.py)
+
 ## Industry Research Engine｜产业研究与行业情报
 
 **状态：技能、证据校验器与路由测试正在开发；外部行业数据采集和真实研究报告验收尚未完成。**

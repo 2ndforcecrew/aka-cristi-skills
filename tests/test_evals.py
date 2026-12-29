@@ -6,10 +6,10 @@ Two layers:
    text prove the runner logic itself — section aliases, frontmatter
    parsing, routing matching, exit-code contract.
 
-2. Final-state gates for the real repo: 38 skills (13 format-standard
+2. Final-state gates for the real repo: 39 skills (14 format-standard
    with all six structure concepts, 25 legacy-format with frontmatter
    only), every routing case resolved by chef-orchestrator, and the
-   generated index covering all 38. These gates are green on main; a
+   generated index covering all 39. These gates are green on main; a
    failure here is a todo list, not a broken runner — do not weaken
    the assertions to force green.
 """
@@ -44,6 +44,7 @@ INDEX_PATH = REPO_ROOT / "docs" / "skill-index.json"
 # chef-control-center and dual-engine-routing now have cases too.
 FORMAT_STANDARD_WITH_CASES = (
     "awwwards-web-design",
+    "business-automation-engine",
     "chef-control-center",
     "chef-orchestrator",
     "dual-engine-routing",
@@ -155,9 +156,9 @@ class RoutingCasesTests(unittest.TestCase):
             "no unexpected skills",
         )
 
-    def test_routing_cases_total_65(self):
+    def test_routing_cases_total_68(self):
         cases = load_routing_cases(CASES_PATH)
-        self.assertEqual(len(cases), 65)
+        self.assertEqual(len(cases), 68)
 
     def test_bad_cases_file_is_rejected(self):
         with tempfile.TemporaryDirectory() as d:
@@ -265,7 +266,7 @@ class RoutingCheckFixtureTests(unittest.TestCase):
 
 class RunnerCliTests(unittest.TestCase):
     def _fixture_repo(self, d, with_red_flags=True):
-        # A complete fixture repo: all 38 final skills, each fully
+        # A complete fixture repo: all 39 final skills, each fully
         # conforming, plus a generated index. run_all hard-fails on an
         # expected skill that is absent and on a missing/stale index,
         # so a partial fixture would (correctly) exit 1.
@@ -493,7 +494,7 @@ class IndexFixtureTests(unittest.TestCase):
 class IndexFinalStateTests(unittest.TestCase):
     """Final-state gates for the generated index and routing table."""
 
-    def test_chef_routing_names_all_38_skills(self):
+    def test_chef_routing_names_all_39_skills(self):
         index = json.loads(INDEX_PATH.read_text(encoding="utf-8"))
         chef_text = (
             REPO_ROOT / "skills" / "chef-orchestrator" / "SKILL.md"
@@ -509,9 +510,9 @@ class IndexFinalStateTests(unittest.TestCase):
         # PHASES coverage lock (WP4 issue 2): every collected skill
         # must carry a non-empty routing phase; a missing entry raises
         # in build_index (see test_missing_phase_raises), this gate
-        # pins the real repo at 38/38.
+        # pins the real repo at 39/39.
         index = build_index(REPO_ROOT)
-        self.assertEqual(len(index["skills"]), 38)
+        self.assertEqual(len(index["skills"]), 39)
         missing = [
             f"{e['source']}/{e['name']}"
             for e in index["skills"]
