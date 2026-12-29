@@ -20,6 +20,18 @@
 
 源码：[Premium Commercial Web Design](../skills/premium-commercial-web-design/SKILL.md)
 
+## Industry Research Engine｜产业研究与行业情报
+
+**状态：技能、证据校验器与路由测试正在开发；外部行业数据采集和真实研究报告验收尚未完成。**
+
+- 目标：将行业研究变成可复现的决策简报，逐条记录来源、发布时间、访问时间、独立来源组和证据状态。
+- 初始行业：食品加工、医疗器械、物流仓储、工业机器人、能源服务、企业软件与 AI 集成、宠物经济、跨境供应链、设施清洁、循环经济、银发经济。
+- 证据纪律：事实、估算、预测、假设和建议分开；高重要性结论需要至少两个独立来源组；冲突与未知项必须披露。
+- 校验边界：本地 validator 检查结构、引用关系、日期和来源组，不联网验证 URL，也不证明来源真实性或结论正确性；最终仍需人工检查来源与结论。
+- 产物：版本化 JSON 研究简报、来源注册表、claim-to-source 映射和可审阅的行业决策报告。
+
+源码：[Industry Research Engine](../skills/industry-research-engine/SKILL.md) · [Evidence Validator](../skills/industry-research-engine/scripts/research_evidence.py)
+
 ## 01｜CHEF Orchestrator：总指挥与工作规则
 
 **状态：本地安装已实现；自动跨 Agent 调度尚未完全实现。**
