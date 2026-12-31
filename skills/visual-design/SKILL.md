@@ -196,7 +196,7 @@ the inspiration. For free/public material, still record the source and check
 its licence before reuse. Do not bypass paywalls.
 
 **离线兜底 (offline fallback):** This repository keeps its own component
-index — `apps/motion-library/` (86 live prototypes with category, effect
+index — `apps/motion-library/` (106 live prototypes with category, effect
 description, inspiration source and our own reimplementation). When a
 reference site is unreachable, pick from the local index instead of guessing.
 New reimplemented components should be added to that index so the library
